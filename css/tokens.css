@@ -59,3 +59,31 @@
 /* Traductions : toujours Andika (Comic Neue n'a ni cyrillique ni lettres polonaises) */
 .trad { font: var(--t-traduction); color: var(--ink-muted); }
 :lang(uk), :lang(pl), :lang(es), :lang(rn) { font-family: var(--font-trad) !important; }
+
+/* Couleur par chapitre (rang du chapitre dans sa matière), pour que chaque module ait sa teinte. */
+[data-chap="0"] { --espace: #8a4b16; --espace-clair: #f6e8d8; }
+[data-chap="1"] { --espace: #b5432a; --espace-clair: #fbe3dc; }
+[data-chap="2"] { --espace: #946000; --espace-clair: #fbefd6; }
+[data-chap="3"] { --espace: #5e7d1f; --espace-clair: #ecf3dc; }
+[data-chap="4"] { --espace: #2f7d4f; --espace-clair: #dcf0e3; }
+[data-chap="5"] { --espace: #1b7a7a; --espace-clair: #d8efef; }
+[data-chap="6"] { --espace: #2563a8; --espace-clair: #dce8f6; }
+[data-chap="7"] { --espace: #4b4fae; --espace-clair: #e3e4f7; }
+[data-chap="8"] { --espace: #7a45a8; --espace-clair: #eee3f6; }
+[data-chap="9"] { --espace: #9b3a78; --espace-clair: #f6e0ee; }
+[data-chap="10"] { --espace: #b8325a; --espace-clair: #f8dee6; }
+[data-chap="11"] { --espace: #4a5d70; --espace-clair: #e3e8ee; }
+[data-chap="12"] { --espace: #6d5a1e; --espace-clair: #f1ebd6; }
+[data-chap="13"] { --espace: #8a4b16; --espace-clair: #f6e8d8; }
+[data-chap="14"] { --espace: #b5432a; --espace-clair: #fbe3dc; }
+[data-chap="15"] { --espace: #946000; --espace-clair: #fbefd6; }
+[data-chap="16"] { --espace: #5e7d1f; --espace-clair: #ecf3dc; }
+[data-chap="17"] { --espace: #2f7d4f; --espace-clair: #dcf0e3; }
+[data-chap="18"] { --espace: #1b7a7a; --espace-clair: #d8efef; }
+[data-chap="19"] { --espace: #2563a8; --espace-clair: #dce8f6; }
+[data-chap="20"] { --espace: #4b4fae; --espace-clair: #e3e4f7; }
+[data-chap="21"] { --espace: #7a45a8; --espace-clair: #eee3f6; }
+[data-chap="22"] { --espace: #9b3a78; --espace-clair: #f6e0ee; }
+[data-chap="23"] { --espace: #b8325a; --espace-clair: #f8dee6; }
+[data-chap="24"] { --espace: #4a5d70; --espace-clair: #e3e8ee; }
+[data-chap="25"] { --espace: #6d5a1e; --espace-clair: #f1ebd6; }

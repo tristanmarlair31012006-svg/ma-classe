@@ -230,7 +230,7 @@
   };
   function chapitreFerme(ch, ci) {
     const msg = ch.recompense ? T_FERME.bonus : T_FERME.verrou;
-    return `<section class="bloc chapitre ferme">
+    return `<section class="bloc chapitre ferme" data-chap="${rangChap(ch)}">
       <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${ch.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : ""}</h2>${ligneTrad(ch.titre)}
       <p class="msg-ferme">${ic("verrou")} ${texte(msg)}</p>
       <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>
@@ -270,7 +270,7 @@
       }
       const dejaVu = (ch.dejaVu || []).length ? `<div class="deja-vu"><h3>${ic("fini")} ${esc(fr(T.dejaVu))}</h3>${ligneTrad(T.dejaVu)}
           <ul>${ch.dejaVu.map(x => `<li>${texte(x)}</li>`).join("")}</ul></div>` : "";
-      return `<section class="bloc chapitre">
+      return `<section class="bloc chapitre" data-chap="${rangChap(ch)}">
         <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${exemple(ch)}</h2>${ligneTrad(ch.titre)}
         ${dejaVu}
         <ol class="parcours">${seqs}${bilan}</ol>
@@ -582,7 +582,18 @@
   }
 
   const titreSeq = id => { const s = seq(id); return s ? fr(s.titre) : ""; };
+  /* Couleur par chapitre : chaque chapitre d'une matière reçoit sa teinte (data-chap = rang dans la matière). */
+  const rangChap = ch => ch ? tousChapitresDe(ch.discipline).indexOf(ch) : -1;
+  function chapDeRoute(h) {
+    h = (h || "").replace(/^#/, "");
+    let ch = null;
+    if (h.startsWith("seq-")) ch = chapitreDeSeq(h.slice(4));
+    else if (h.startsWith("res-")) ch = chapitreDeSeq(h.slice(4).split("--")[0]);
+    else if (h.startsWith("test-")) { const id = h.slice(5); ch = chapitreDeBilan(id) || P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.test === id))); }
+    else if (h.startsWith("act-")) { const id = h.slice(4); ch = P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.activite === id))); }
+    return rangChap(ch);
+  }
   const espaceSeq = id => { const ch = chapitreDeSeq(id); return ch ? ch.discipline : ""; };
 
-  window.LECONS = { ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
+  window.LECONS = { chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
 })();

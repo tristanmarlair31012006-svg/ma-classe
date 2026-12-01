@@ -159,3 +159,10 @@ a.ligne-seq:active { transform: translate(4px, 4px); box-shadow: none; }
 .chapitre.ferme .ligne-seq.verrou { border-style: dashed; box-shadow: none; }
 .msg-ferme { display: flex; gap: var(--s-2); align-items: flex-start; margin: var(--s-2) 0 var(--s-3); font: 700 16px/22px var(--font-fr); }
 .etiquette.bonus { background: #fff1c2; border-color: #c99a00; }
+
+/* Chapitres colorés */
+.chapitre[data-chap] { border-left: 10px solid var(--espace); padding-left: var(--s-3); border-radius: var(--r-sm); }
+.chapitre[data-chap] > h2 { color: var(--espace); }
+.chapitre[data-chap] > h2 .petit { display: inline-block; background: var(--espace); color: #fff; border-radius: var(--r-pill); padding: 2px 10px; margin-right: 6px; font-size: 13px; vertical-align: middle; }
+.chapitre.ferme[data-chap] { opacity: .85; }
+main[data-chap] .bandeau { background: var(--espace); }

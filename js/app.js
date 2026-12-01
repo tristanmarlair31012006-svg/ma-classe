@@ -163,7 +163,7 @@
         <span class="qui">${p ? `<b>${esc(p.prenom)}</b> · tablette N°${esc(p.tablette)}` : "Mode découverte"}</span>
         ${l !== "fr" ? `<button class="langue" id="bascule-trad" aria-pressed="${S.trad}" aria-label="Afficher ou masquer la traduction">${ic("langues")}<span class="code">FR</span><span class="code trad-code">${D.langues[l].code}</span></button>` : ""}
       </header>
-      <main data-espace="${espace || ""}">${contenu}</main>
+      <main data-espace="${espace || ""}"${(() => { const n = window.LECONS && LECONS.chapDeRoute ? LECONS.chapDeRoute(location.hash) : -1; return n >= 0 ? ` data-chap="${n}"` : ""; })()}>${contenu}</main>
       <nav class="nav">${nav.map(([h, i, k, e]) => `<a href="#${h}" data-espace="${e}" ${actif === h ? 'aria-current="page"' : ""}>${ic(i)}<span>${esc(fr(D.ui[k]))}</span>${l !== "fr" && tr(D.ui[k]) ? `<span class="trad" lang="${l}">${esc(tr(D.ui[k]))}</span>` : ""}</a>`).join("")}</nav>
       <button class="coin-prof" id="ouvrir-prof">Prof</button>`;
   }

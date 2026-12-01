@@ -83,10 +83,19 @@
      recompense: { nb, min }    → BONUS : s'ouvre quand « nb » tests de fin de module (chapitres avec verrou) sont réussis.
      Le prof peut ouvrir un chapitre pour une tablette : S.parcours.ouverts[id] = true. */
   const reussi = (id, min) => { const r = E().tests[id]; return !!r && r.total > 0 && r.meilleurNb / r.total >= (min == null ? 0.5 : min); };
+  const surChemin = c => /^pr-/.test(c.id) || !!c.verrou;
+  function precedent(ch) {
+    const l = P.chapitres.filter(c => c.discipline === ch.discipline && surChemin(c));
+    const i = l.indexOf(ch);
+    return i > 0 ? l[i - 1] : null;
+  }
   function ouvert(ch) {
     if ((E().ouverts || {})[ch.id]) return true;
     if (A.S.profil && A.S.profil.demo) return true; // profil de démonstration : tout est ouvert pour que le prof voie tout
     if (ch.verrou && !reussi(ch.verrou.test, ch.verrou.min)) return false;
+    // Parcours dans l'ordre (comme un jeu) : un module s'ouvre quand le test de fin du module d'avant est réussi.
+    const prec = precedent(ch);
+    if (ch.verrou && prec && prec.bilan && !reussi(prec.bilan, ch.verrou.min)) return false;
     if (ch.recompense) {
       const faits = P.chapitres.filter(c => c.verrou && c.bilan && reussi(c.bilan, ch.recompense.min)).length;
       if (faits < ch.recompense.nb) return false;
@@ -226,13 +235,16 @@
   /* Chapitre encore fermé : on montre ce qui arrive (titres) et comment l'ouvrir. */
   const T_FERME = {
     verrou: { fr: "Réussis d'abord le test des rappels pour ouvrir ce module.", uk: "Спочатку склади тест повторення, щоб відкрити цей модуль.", pl: "Najpierw zalicz test powtórki, żeby otworzyć ten moduł.", es: "Primero aprueba la prueba de repaso para abrir este módulo.", rn: null },
+    ordre: { fr: "Réussis d'abord le test de fin du chapitre d'avant :", uk: "Спочатку склади підсумковий тест попереднього розділу:", pl: "Najpierw zalicz test końcowy poprzedniego rozdziału:", es: "Primero aprueba la prueba final del capítulo anterior:", rn: null },
     bonus: { fr: "Module bonus : réussis 2 tests de fin de module pour l'ouvrir.", uk: "Бонусний модуль: склади 2 тести в кінці модулів, щоб його відкрити.", pl: "Moduł bonusowy: zalicz 2 testy końcowe modułów, żeby go otworzyć.", es: "Módulo extra: aprueba 2 pruebas de fin de módulo para abrirlo.", rn: null }
   };
   function chapitreFerme(ch, ci) {
-    const msg = ch.recompense ? T_FERME.bonus : T_FERME.verrou;
+    const prec = precedent(ch);
+    const parOrdre = !ch.recompense && ch.verrou && reussi(ch.verrou.test, ch.verrou.min) && prec && /^pr-/.test(prec.id) === false;
+    const msg = ch.recompense ? T_FERME.bonus : parOrdre ? T_FERME.ordre : T_FERME.verrou;
     return `<section class="bloc chapitre ferme" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
       <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${ch.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : ""}</h2>${ligneTrad(ch.titre)}
-      <p class="msg-ferme">${ic("verrou")} ${texte(msg)}</p>
+      <p class="msg-ferme">${ic("verrou")} ${parOrdre ? `<span>${esc(fr(msg))} <b>${esc(fr(prec.titre))}</b>${ligneTrad(msg)}</span>` : texte(msg)}</p>
       <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>
     </section>`;
   }

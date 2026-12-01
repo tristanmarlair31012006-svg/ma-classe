@@ -230,7 +230,7 @@
   };
   function chapitreFerme(ch, ci) {
     const msg = ch.recompense ? T_FERME.bonus : T_FERME.verrou;
-    return `<section class="bloc chapitre ferme" data-chap="${rangChap(ch)}">
+    return `<section class="bloc chapitre ferme" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
       <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${ch.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : ""}</h2>${ligneTrad(ch.titre)}
       <p class="msg-ferme">${ic("verrou")} ${texte(msg)}</p>
       <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>
@@ -270,7 +270,7 @@
       }
       const dejaVu = (ch.dejaVu || []).length ? `<div class="deja-vu"><h3>${ic("fini")} ${esc(fr(T.dejaVu))}</h3>${ligneTrad(T.dejaVu)}
           <ul>${ch.dejaVu.map(x => `<li>${texte(x)}</li>`).join("")}</ul></div>` : "";
-      return `<section class="bloc chapitre" data-chap="${rangChap(ch)}">
+      return `<section class="bloc chapitre" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
         <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${exemple(ch)}</h2>${ligneTrad(ch.titre)}
         ${dejaVu}
         <ol class="parcours">${seqs}${bilan}</ol>
@@ -280,9 +280,20 @@
     chapitresDe(id).forEach(ch => seqsDe(ch).forEach(s => s.etapes.forEach((e, i) => {
       if (e.type === "ressource" || e.type === "synthese") res.push(`<a class="ressource-lien" href="#res-${s.id}--${i}" data-retour="disc-${id}">${ic(TYPE_ICONE[e.type])}<span><b>${esc(fr(e.titre))}</b><span class="petit">${esc(fr(s.titre))}</span></span></a>`);
     })));
-    cadre(entete(d.t, "lecons", resume) + (chapitres || `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`)
+    const carte = window.CARTEJEU ? window.CARTEJEU.html({
+      disc: id, chapitres: tousChapitresDe(id), ouvert, rang: rangChap, resume: av ? resume.replace('class="resume-av"', 'class="resume-av sur-carte"') : "",
+      etat: ch => {
+        let f = 0, n = 0;
+        seqsDe(ch).forEach(s => { const a = avSeq(s); if (a) { f += a.f; n += a.n; } });
+        const b = ch.bilan && test(ch.bilan);
+        if (b) { n++; if (E().tests[ch.bilan]) f++; }
+        return { fait: b ? !!E().tests[ch.bilan] : (n > 0 && f === n), pct: n ? Math.round((f / n) * 100) : 0 };
+      }
+    }) : "";
+    cadre(entete(d.t, "lecons", carte ? "" : resume) + carte + (chapitres || `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`)
       + (res.length ? `<section class="bloc"><h2>${ic("lire")} ${esc(fr(T.ressources))}${ligneTrad(T.ressources)}</h2><div class="ressources">${res.join("")}</div></section>` : ""),
       id, "lecons");
+    if (carte) window.CARTEJEU.animer(id);
   }
 
   /* ---------- Écran 4 : une séquence ---------- */

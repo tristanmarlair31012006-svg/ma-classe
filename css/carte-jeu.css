@@ -1,0 +1,61 @@
+/* Carte de jeu d'une matière (js/carte-jeu.js) */
+.carte-jeu { padding: 12px 12px 16px; background: #f3ecdc; border: 2px solid var(--ink); border-radius: 22px; }
+.carte-svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: manipulation; }
+.carte-svg .route-fond { fill: none; stroke: #e2d6bb; stroke-width: 26; stroke-linecap: round; }
+.carte-svg .route { fill: none; stroke: #b9a77f; stroke-width: 5; stroke-dasharray: 2 16; stroke-linecap: round; }
+.carte-svg .niveau { cursor: pointer; }
+.carte-svg .niveau .pastille { fill: var(--espace, #6b6b6b); stroke: var(--ink); stroke-width: 4; }
+.carte-svg .niveau.ouvert .pastille { fill: var(--espace-clair, #ddd); }
+.carte-svg .niveau.ouvert .num { fill: var(--espace, #333); }
+.carte-svg .niveau.ferme { cursor: default; }
+.carte-svg .niveau.ferme .pastille { fill: #b9b3a6; stroke: #8d877a; }
+.carte-svg .niveau.ferme .nom { fill: #77715f; }
+.carte-svg .num { fill: #fff; font: 700 28px var(--font-fr); text-anchor: middle; }
+.carte-svg .nom { fill: var(--ink); font: 700 19px var(--font-fr); text-anchor: middle; }
+.carte-svg .pct { fill: var(--espace, #333); font: 700 18px var(--font-fr); text-anchor: middle; }
+.carte-svg .halo { fill: none; stroke: var(--espace, #333); stroke-width: 5; opacity: .55; animation: halo 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes halo { 50% { transform: scale(1.18); opacity: .15; } }
+.carte-svg .arrivee .pastille { fill: #b9b3a6; stroke: var(--ink); }
+.carte-svg .arrivee.fait .pastille { fill: #d4a017; }
+.carte-svg .confetti { animation: confetti 1.6s ease-in infinite; transform-box: fill-box; }
+@keyframes confetti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(120px) rotate(300deg); opacity: 0; } }
+
+#bonhomme { transition: transform .8s ease-in-out; pointer-events: none; }
+#bonhomme .etiquette-nom rect { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+#bonhomme .etiquette-nom text { fill: var(--ink); font: 700 20px var(--font-fr); text-anchor: middle; }
+#bonhomme .anim { animation: respire 2.4s ease-in-out infinite; }
+@keyframes respire { 50% { transform: translateY(-2px); } }
+#bonhomme .jambe, #bonhomme .bras { transform-box: fill-box; transform-origin: 50% 0; }
+#bonhomme.marche .anim { animation: rebond .4s ease-in-out infinite alternate; }
+#bonhomme.marche .jg, #bonhomme.marche .bd { animation: pas .4s ease-in-out infinite alternate; }
+#bonhomme.marche .jd, #bonhomme.marche .bg { animation: pas .4s ease-in-out infinite alternate-reverse; }
+@keyframes rebond { to { transform: translateY(-6px); } }
+@keyframes pas { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+#bonhomme.arrive .anim { animation: saut .45s ease-out 2; }
+@keyframes saut { 50% { transform: translateY(-16px); } }
+
+.carte-fin { text-align: center; font: 700 20px var(--font-fr); margin: 4px 0 8px; }
+.carte-pied { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 4px; }
+.resume-av.sur-carte { margin: 0; min-width: 260px; flex: 1; color: var(--ink); }
+.resume-av.sur-carte .barre { border-color: var(--ink); background: #fff; }
+.resume-av.sur-carte .barre i { background: var(--ink); }
+.btn-perso { display: inline-flex; align-items: center; gap: 8px; }
+.perso-mini { width: 34px; height: 54px; }
+
+.panneau-perso { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; padding: 16px; background: var(--papier); border: 2px solid var(--ink); border-radius: 18px; }
+.panneau-perso .apercu { flex: 0 0 140px; display: flex; align-items: center; justify-content: center; background: #f3ecdc; border-radius: 14px; }
+.panneau-perso .apercu .perso-mini { width: 120px; height: 190px; }
+.panneau-perso .reglages { flex: 1; min-width: 260px; }
+.panneau-perso h3 { font: 700 17px var(--font-fr); margin: 12px 0 6px; }
+.consigne-perso { font: 700 17px var(--font-fr); margin: 0; }
+.nuancier { display: flex; flex-wrap: wrap; gap: 10px; }
+.pastille-c { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--ink); }
+.pastille-c[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px #f2b705; }
+.coiffures { display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-coiffure { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 6px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font: 700 14px var(--font-fr); }
+.choix-coiffure .perso-mini { width: 40px; height: 64px; }
+.choix-coiffure[aria-pressed="true"] { background: #fff3c4; box-shadow: 0 0 0 3px #f2b705; }
+
+@media (prefers-reduced-motion: reduce) {
+  .carte-svg .halo, .carte-svg .confetti, #bonhomme .anim, #bonhomme .jambe, #bonhomme .bras { animation: none !important; }
+}

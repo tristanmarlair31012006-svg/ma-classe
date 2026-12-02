@@ -84,6 +84,14 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .tete-cl h2{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.015em}
 .tete-cl .surnom{color:var(--acc);font-weight:500}
 
+/* sauvegardes */
+#info-save{font-size:13px;color:var(--muted);max-width:110px;line-height:1.2}
+.sv{display:flex;flex-direction:column;gap:8px}
+.sv .btn{justify-content:flex-start;text-align:left;min-height:58px;width:100%;flex-wrap:wrap;font-size:16px}
+.sv .btn small{display:block;color:var(--muted);font-weight:400;font-size:13px;width:100%}
+.sv .btn.pri small{color:#efe6f7}
+@media(max-width:900px){#info-save{display:none}}
+
 /* questions de la séquence */
 #bandeau-q{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 #bandeau-q[hidden]{display:none}
@@ -197,7 +205,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
 #menu{position:absolute;bottom:calc(100% + 8px);right:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow2);padding:8px;display:none;flex-direction:column;gap:6px;z-index:40;min-width:230px}
 #menu.ouvert{display:flex}#menu .btn{justify-content:flex-start}
 @media(max-width:1300px){.lib{display:none}#titre-l{display:none}}
-@media(max-width:900px){.btn{min-width:44px;min-height:46px;padding:0 8px}#b-tout,#b-rien,#compteur,#chip-cl{display:none}.grp{border-right:none;padding:0}#barre{gap:4px;padding:6px}}
+@media(max-width:900px){.btn{min-width:48px;min-height:48px;padding:0 8px}#b-tout,#b-rien,#compteur,#chip-cl{display:none}body.a-q #b-tout,body.a-q #compteur{display:inline-flex}.grp{border-right:none;padding:0}#barre{gap:4px;padding:6px}}
 
 /* fenêtres */
 .voile{position:fixed;inset:0;background:rgba(20,12,30,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
@@ -227,7 +235,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
 #jauge div{height:100%;width:100%;background:var(--ok);transition:width .3s linear}
 #minuteur.bientot #jauge div{background:var(--orange)}
 .choix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
-.choix .btn,#minuteur .ligne .btn{min-height:42px;font-size:14px;padding:0 6px}
+.choix .btn,#minuteur .ligne .btn{min-height:48px;font-size:14px;padding:0 6px}
 #minuteur .ligne{flex-wrap:nowrap}#minuteur .ligne .btn{flex:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -337,6 +345,11 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="b-tirage" title="Tirer un élève au sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="lib">Élève</span></button>
       <button class="btn" id="b-minu" title="Minuteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span class="lib">Minuteur</span></button>
     </div>
+    <div class="grp" id="grp-sauv">
+      <button class="btn" id="b-enreg" title="Enregistrer l'état de la leçon (annotations, réponses montrées, étape, minuteur)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7"/></svg><span class="lib">Enregistrer</span></button>
+      <button class="btn" id="b-repr" title="Reprendre une sauvegarde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><span class="lib">Reprendre</span></button>
+      <span id="info-save" aria-live="polite"></span>
+    </div>
     <div class="grp">
       <button class="btn" id="b-daspa" hidden title="Ouvrir la version DASPA de cette leçon"><span aria-hidden="true">🌍</span><span class="lib">Version DASPA</span></button>
       <button class="btn" id="b-noter" title="Noter ce cours dans mon Suivi"><span aria-hidden="true">📝</span><span class="lib">Noter ce cours</span></button>
@@ -356,6 +369,9 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-auto">Remettre les cadres automatiques</button>
       <button class="btn" id="m-dossier">Joindre un dossier documentaire</button>
       <button class="btn" id="m-questions">Joindre les questions et les liens</button>
+      <button class="btn" id="m-export">Exporter la leçon (.json)</button>
+      <label class="btn" id="m-import">Importer un fichier (.json)<input type="file" id="f-etat" accept=".json,application/json" hidden></label>
+      <button class="btn" id="m-pdf">Exporter en PDF</button>
     </div>
   </nav>
 </section>
@@ -401,6 +417,13 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <p class="aide">Je choisis la leçon adaptée (vocabulaire, consignes simplifiées, pictos). Elle s'ouvrira en un clic pendant le cours.</p>
   <select id="vd-choix" style="width:100%;margin:12px 0"></select>
   <div class="ligne"><button class="btn" id="vd-aucune">Aucune</button><button class="btn pri" id="vd-ok">Lier</button></div>
+</div></div>
+
+<div class="voile" id="v-repr"><div class="fen" style="width:min(560px,100%)">
+  <button class="btn fermer" data-ferme="v-repr" title="Fermer">✕</button>
+  <h3>Reprendre</h3>
+  <p class="aide" id="repr-info"></p>
+  <div class="sv" id="repr-liste" style="margin-top:12px"></div>
 </div></div>
 
 <div class="voile" id="v-q"><div class="fen" style="width:min(560px,100%)">
@@ -599,7 +622,7 @@ async function ouvrir(id,page){
   trKey=CL+"__"+id;TR={};
   if(DB){try{const s=await DB.doc("traits/"+trKey).get();if(s.exists)TR=clone((s.data()||{}).p||{})}catch(e){}}else TR=loc.lire("tr-"+trKey,{});
   if(lecon.type==="tableau"&&mode!=="crayon")changerMode("crayon");
-  qvues=new Set((PROG[lecon.id]||{}).qv||[]);qpistes=new Set((PROG[lecon.id]||{}).qp||[]);$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";
+  qvues=new Set((PROG[lecon.id]||{}).qv||[]);qpistes=new Set((PROG[lecon.id]||{}).qp||[]);$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";document.body.classList.toggle("a-q",aQ());
   allerPage(Math.min(Math.max(page||0,0),lecon.pages.length-1));
   $("#grp-dos").hidden=!aDossier();dZoom=1;docA=-1;quitterCompare();
   if(aDossier()){dAller(((PROG[lecon.id]||{}).dp)||0);changerVue(loc.lire("cote",true)&&innerWidth>=900?"cote":"")}else changerVue("");
@@ -1055,18 +1078,172 @@ const qUI={
       const D=lecon.dossier.docs=(lecon.dossier.docs||[]).filter(d=>!R.docs.some(x=>String(x.n)===String(d.n)));D.push(...R.docs);D.sort((a,b)=>(a.p-b.p)||((a.y||0)-(b.y||0)));
     }
     sauverLecon(lecon);qvues=new Set();qpistes=new Set();enregistrerProg();
-    $("#v-q").classList.remove("ouvert");majBandeau();$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";majOnglets();allerPage(nPage);
+    $("#v-q").classList.remove("ouvert");majBandeau();$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";document.body.classList.toggle("a-q",aQ());majOnglets();allerPage(nPage);
     toast(`Joint : ${pl(R.questions.length,"question")}, ${pl(R.liens.length,"lien")}.`+(R.avert.length?` ${R.avert.length} avertissement(s).`:""));
     if(R.avert.length)console.warn(R.avert.join("\n"));
   },
   async retirer(){
     if(!await demander(`Retirer les questions et les liens de « ${lecon.titre} » ?`,{ok:"Retirer"}))return;
     delete lecon.questions;delete lecon.liens;delete lecon.etapes;sauverLecon(lecon);qvues=new Set();qpistes=new Set();enregistrerProg();
-    $("#v-q").classList.remove("ouvert");$("#b-tout").textContent="Tout montrer";allerPage(nPage);
+    $("#v-q").classList.remove("ouvert");$("#b-tout").textContent="Tout montrer";document.body.classList.remove("a-q");allerPage(nPage);
   }
 };
 $("#m-questions").onclick=()=>{$("#menu").classList.remove("ouvert");if(lecon&&lecon.type!=="tableau")qUI.ouvrir()};
 $("#vq-ok").onclick=()=>qUI.joindre();$("#vq-retirer").onclick=()=>qUI.retirer();
+
+/* ---------- sauvegarde : Enregistrer, Reprendre (5 par classe), automatique, fichier .json, PDF ---------- */
+const MAXSAVES=5,pad2=n=>String(n).padStart(2,"0");
+const quand=t=>{const d=new Date(t);return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+const cleSaves=auto=>"saves/"+CL+(auto?"__auto":"");
+async function lireSaves(auto){
+  if(!DB)return loc.lire("saves-"+CL+(auto?"-auto":""),[]);
+  try{const d=await DB.doc(cleSaves(auto)).get();return d.exists?clone((d.data()||{}).list||[]):[]}catch(e){return []}
+}
+async function ecrireSaves(L,auto){
+  if(!DB){loc.ecrire("saves-"+CL+(auto?"-auto":""),L);return}
+  await DB.doc(cleSaves(auto)).set({list:L});
+}
+function instantane(auto){
+  enregistrerProg();
+  return {t:Date.now(),auto:!!auto,classe:cls().nom,leconId:lecon.id,titre:lecon.titre,etape:nPage+1,nEt:lecon.pages.length,
+    prog:clone(PROG[lecon.id]||{}),tr:clone(TR),minu:{total:minu.total,reste:minu.id?Math.max(0,(minu.fin-Date.now())/1000):minu.reste},
+    vue,compare,sel:[...sel],docA};
+}
+async function enregistrer(){
+  if(!lecon)return;const info=$("#info-save");
+  try{
+    let L=await lireSaves(false);L.unshift(instantane(false));L=L.slice(0,MAXSAVES);await ecrireSaves(L,false);
+    info.textContent="Enregistré à "+quand(L[0].t).slice(6);toast(`Enregistré (${quand(L[0].t)}). Je garde les ${MAXSAVES} dernières de la classe ${cls().nom}.`);
+  }catch(e){toast(MesDonnees.estPlein(e)?"Plus de place sur l'appareil pour enregistrer.":"Échec de l'enregistrement.")}
+}
+let dernierAuto="";
+async function autoEnregistrer(){
+  if(!lecon||!DB)return;
+  try{const s=instantane(true),k=JSON.stringify([s.leconId,s.prog,s.tr,s.minu.total,Math.round(s.minu.reste/5)]);
+    if(k===dernierAuto)return;dernierAuto=k;await ecrireSaves([s],true);$("#info-save").textContent="Auto "+quand(s.t).slice(6)}catch(e){}
+}
+setInterval(autoEnregistrer,30000);
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autoEnregistrer()});
+async function appliquer(snap){
+  const l=trouver(snap.leconId)||LECONS.find(x=>x.titre===snap.titre);
+  if(!l){toast("Cette leçon n'est pas sur cet appareil.");return false}
+  const c=snap.classe&&CLASSES.find(x=>x.nom===snap.classe);if(c&&c.id!==CL){CL=c.id;loc.ecrire("classe",CL);await chargerProg()}
+  PROG[l.id]=clone(snap.prog||{});sauverProg();await vider("prog/"+CL);
+  trKey=CL+"__"+l.id;delete files["traits/"+trKey];clearTimeout(files["t:traits/"+trKey]);
+  if(DB)await DB.doc("traits/"+trKey).set({p:clone(snap.tr||{})});else loc.ecrire("tr-"+trKey,snap.tr||{});
+  minu.stop();if(snap.minu){minu.total=snap.minu.total||300;minu.reste=Math.min(snap.minu.reste??minu.total,minu.total);minu.affiche()}
+  await ouvrir(l.id,(snap.prog||{}).page||0);
+  docA=snap.docA??-1;
+  if(snap.compare&&snap.sel&&snap.sel.length===2&&aDossier()){compare=true;sel=snap.sel.slice();if(vue==="")changerVue(innerWidth>=900?"cote":"dossier");montrerCompare()}
+  else if(snap.vue!==undefined&&aDossier())changerVue(snap.vue==="cote"&&innerWidth<900?"dossier":snap.vue);
+  return true;
+}
+async function ouvrirReprendre(){
+  const L=[...await lireSaves(false),...await lireSaves(true)].sort((a,b)=>b.t-a.t),box=$("#repr-liste");box.innerHTML="";
+  $("#repr-info").textContent=L.length?`Sauvegardes de la classe ${cls().nom} : les ${MAXSAVES} dernières, plus l'automatique (toutes les 30 secondes).`:`Aucune sauvegarde pour la classe ${cls().nom}. Je touche « Enregistrer » pour en faire une.`;
+  L.forEach((sv,i)=>{
+    const b=document.createElement("button");b.className="btn"+(i===0?" pri":"");
+    b.innerHTML="<span></span><small></small>";b.firstChild.textContent=(i===0?"Reprendre la dernière : ":"")+quand(sv.t)+(sv.auto?" · automatique":"");
+    b.querySelector("small").textContent=`${sv.titre} · étape ${sv.etape}/${sv.nEt}`;
+    b.onclick=async()=>{$("#v-repr").classList.remove("ouvert");if(await appliquer(sv))toast("Sauvegarde du "+quand(sv.t)+" reprise.")};box.appendChild(b);
+  });
+  $("#v-repr").classList.add("ouvert");
+}
+$("#b-enreg").onclick=enregistrer;$("#b-repr").onclick=ouvrirReprendre;
+function telecharger(blob,nom){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const nomFichier=t=>String(t).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"lecon";
+const jourIso=()=>{const d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())};
+$("#m-export").onclick=async()=>{
+  $("#menu").classList.remove("ouvert");if(!lecon)return;
+  const o={app:"lecons-au-tableau",v:1,t:Date.now(),etat:instantane(false),sauvegardes:await lireSaves(false)};
+  telecharger(new Blob([JSON.stringify(o)],{type:"application/json"}),`${nomFichier(lecon.titre)}_${nomFichier(cls().nom)}_${jourIso()}.json`);toast("Fichier exporté.");
+};
+$("#f-etat").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";$("#menu").classList.remove("ouvert");if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());if(o.app!=="lecons-au-tableau"||!o.etat)throw new Error("ce n'est pas un fichier de Leçons au tableau");
+    const c=CLASSES.find(x=>x.nom===o.etat.classe);if(c&&c.id!==CL){CL=c.id;loc.ecrire("classe",CL);await chargerProg()}
+    let L=await lireSaves(false);if(!L.some(x=>x.t===o.etat.t)){L.unshift(o.etat);L.sort((a,b)=>b.t-a.t);L=L.slice(0,MAXSAVES);await ecrireSaves(L,false)}
+    if(await appliquer(o.etat))toast("Fichier importé : "+o.etat.titre+" · "+o.etat.classe);
+  }catch(err){toast("Import impossible : "+((err&&err.message)||err))}
+};
+
+/* export PDF : une page A4 paysage par étape (feuille + documents annotés + écritures) */
+const imgDe=u=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+const nouveauCv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);return[c,x]};
+async function cvFeuille(i){
+  const pg=lecon.pages[i],img=await imgDe(urlDe(pg.l)),W=1100,H=Math.round(W*pg.ratio),[c,x]=nouveauCv(W,H),pr=PROG[lecon.id]||{};
+  x.drawImage(img,0,0,W,H);
+  if(pg.c){const ic=await imgDe(urlDe(pg.c)),vz=new Set((pr.vues||{})[i]||[]),iw=ic.naturalWidth,ih=ic.naturalHeight;
+    (pg.zones||[]).forEach(([zx,zy,zw,zh],k)=>{if(vz.has(k))x.drawImage(ic,zx*iw,zy*ih,zw*iw,zh*ih,zx*W,zy*H,zw*W,zh*H)})}
+  const qv=new Set(pr.qv||[]);
+  (lecon.questions||[]).filter(q=>((+q.page||1)-1)===i&&q.zone).forEach(q=>{
+    const[zx,zy,zw,zh]=q.zone,X=zx*W,Y=zy*H,ZW=zw*W,ZH=zh*H;
+    if(q.type==="construire"){
+      x.save();x.strokeStyle="#b7abcf";x.setLineDash([8,6]);x.lineWidth=2;x.strokeRect(X,Y,ZW,ZH);x.restore();
+      const[sc,sx]=nouveauCv(Math.round(ZW),Math.round(ZH));sx.clearRect(0,0,sc.width,sc.height);for(const t of TR["q"+q.n]||[])tracer(sx,t,sc);x.drawImage(sc,X,Y);
+    }else{
+      const n=Math.max(1,(q.reps||[]).length),rh=ZH/n;
+      (q.reps||[]).forEach((r,k)=>{if(!qv.has(q.n+":"+k))return;const col=couleurRep(q,k),y0=Y+k*rh;
+        x.save();x.globalAlpha=.16;x.fillStyle=col;x.fillRect(X,y0,ZW,rh);x.restore();x.fillStyle=col;x.fillRect(X,y0,8,rh);
+        x.fillStyle="#1f1530";x.font=`700 ${Math.round(Math.max(18,Math.min(34,rh*.58)))}px Lexend,system-ui,sans-serif`;x.textBaseline="middle";x.fillText(`${k+1}.  ${r.texte}`,X+20,y0+rh/2,ZW-30)});
+    }
+  });
+  for(const t of TR[i]||[])tracer(x,t,c);
+  return c;
+}
+async function cvDoc(p,i,qual){
+  const ps=lecon.dossier.pages,pg=ps[p],img=await imgDe(urlDe(pg.l)),W=900,H=Math.round(W*pg.ratio),[c,x]=nouveauCv(W,H),pr=PROG[lecon.id]||{},qv=new Set(pr.qv||[]);
+  x.drawImage(img,0,0,W,H);
+  if(i!=null)(lecon.questions||[]).filter(q=>((+q.page||1)-1)===i&&q.type!=="construire").forEach(q=>(q.reps||[]).forEach((r,k)=>{
+    if(!qv.has(q.n+":"+k)||!r.zone||pageDeRep(r)!==p)return;const[zx,zy,zw,zh]=r.zone,col=couleurRep(q,k);
+    x.save();x.globalAlpha=.22;x.fillStyle=col;if(r.forme==="cercle"){x.beginPath();x.ellipse((zx+zw/2)*W,(zy+zh/2)*H,zw*W/2,zh*H/2,0,0,7);x.fill()}else x.fillRect(zx*W,zy*H,zw*W,zh*H);x.restore();
+    x.strokeStyle=col;x.lineWidth=5;if(r.forme==="cercle"){x.beginPath();x.ellipse((zx+zw/2)*W,(zy+zh/2)*H,zw*W/2,zh*H/2,0,0,7);x.stroke()}else x.strokeRect(zx*W,zy*H,zw*W,zh*H);
+    x.fillStyle=col;x.font="700 20px Lexend,system-ui,sans-serif";x.fillText(String(k+1),zx*W,Math.max(20,zy*H-6));
+  }));
+  const cle="d"+p+(i!=null&&lecon.questions&&lecon.questions.length?"@"+i:"");
+  for(const t of TR[cle]||[])tracer(x,t,c);
+  return{c,annote:(TR[cle]||[]).length>0};
+}
+function contenir(x,img,bx,by,bw,bh){const r=Math.min(bw/img.width,bh/img.height),w=img.width*r,h=img.height*r;x.drawImage(img,bx+(bw-w)/2,by+(bh-h)/2,w,h);x.strokeStyle="#cfc6dd";x.lineWidth=2;x.strokeRect(bx+(bw-w)/2,by+(bh-h)/2,w,h)}
+const jpegDe=c=>new Promise(ok=>c.toBlob(async b=>ok(new Uint8Array(await b.arrayBuffer())),"image/jpeg",.86));
+function pdfDepuisJpegs(pages){
+  const enc=new TextEncoder(),parts=[],xref=[];let off=0;
+  const push=b=>{const u=typeof b==="string"?enc.encode(b):b;parts.push(u);off+=u.length};
+  const obj=(num,corps)=>{xref[num]=off;push(`${num} 0 obj\n`);push(corps);push("\nendobj\n")};
+  const n=pages.length;push("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");obj(2,`<< /Type /Pages /Kids [${pages.map((_,k)=>`${3+3*k} 0 R`).join(" ")}] /Count ${n} >>`);
+  pages.forEach((p,k)=>{
+    obj(3+3*k,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${5+3*k} 0 R >> >> /Contents ${4+3*k} 0 R >>`);
+    const cs="q 842 0 0 595 0 0 cm /Im0 Do Q";obj(4+3*k,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    xref[5+3*k]=off;push(`${5+3*k} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);push(p.bytes);push("\nendstream\nendobj\n");
+  });
+  const total=3*n+3,xo=off;let t=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)t+=String(xref[i]).padStart(10,"0")+" 00000 n \n";
+  push(t);push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+async function exporterPdf(){
+  if(!lecon||lecon.type==="tableau")return toast("L'export PDF concerne les leçons et les documents.");
+  enregistrerProg();toast("Je prépare le PDF…");
+  try{
+    const PW=1754,PH=1240,pages=[],date=new Date().toLocaleDateString("fr-BE"),D=docsD();
+    const entete=(x,txt)=>{x.fillStyle="#2a1f35";x.font="600 24px Lexend,system-ui,sans-serif";x.textBaseline="alphabetic";x.fillText(txt,24,42)};
+    for(let i=0;i<lecon.pages.length;i++){
+      const[c,x]=nouveauCv(PW,PH);entete(x,`${lecon.titre} · ${cls().nom} · étape ${i+1}/${lecon.pages.length} · ${date}`);
+      const f=await cvFeuille(i),docs=[];
+      const ps=new Set();(lecon.questions||[]).filter(q=>((+q.page||1)-1)===i).forEach(q=>{(q.docs||[]).forEach(n=>{const d=D.find(d=>String(d.n)===String(n));if(d)ps.add(d.p)});(q.reps||[]).forEach(r=>{const pg=pageDeRep(r);if(pg!=null)ps.add(pg)})});
+      for(const p of [...ps].slice(0,2)){const r=await cvDoc(p,i);docs.push(r.c)}
+      if(docs.length){contenir(x,f,20,64,840,PH-84);const bw=(PW-900-20-(docs.length-1)*12)/docs.length;docs.forEach((d,k)=>contenir(x,d,880+k*(bw+12),64,bw,PH-84))}
+      else contenir(x,f,20,64,PW-40,PH-84);
+      pages.push({w:PW,h:PH,bytes:await jpegDe(c)});
+    }
+    if(aDossier()&&!(lecon.questions||[]).length){ // dossier annoté, une page par document annoté
+      for(let p=0;p<lecon.dossier.pages.length;p++){const r=await cvDoc(p,null);if(!r.annote)continue;const[c,x]=nouveauCv(PW,PH);entete(x,`${lecon.titre} · ${cls().nom} · dossier, page ${p+1} · ${date}`);contenir(x,r.c,20,64,PW-40,PH-84);pages.push({w:PW,h:PH,bytes:await jpegDe(c)})}
+    }
+    telecharger(pdfDepuisJpegs(pages),`${nomFichier(lecon.titre)}_${nomFichier(cls().nom)}_${jourIso()}.pdf`);toast(`PDF prêt : ${pl(pages.length,"page")}.`);
+  }catch(e){console.error(e);toast("Je n'ai pas pu créer le PDF : "+((e&&e.message)||e))}
+}
+$("#m-pdf").onclick=()=>{$("#menu").classList.remove("ouvert");exporterPdf()};
 
 /* ---------- boutons ---------- */
 $("#b-acc").onclick=fermer;

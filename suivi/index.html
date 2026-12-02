@@ -342,7 +342,7 @@ dash(){
   const obl=OBL.map(o=>{const d=S.missions.some(m=>m.obl===o[0]);return `<div class="${d?'ok':'ko'}">${d?'✓':'○'} ${o[1]}</div>`}).join('');
   const objs=(S.objectifs[latestObj()]||[]);
   return `<h2>Où j'en suis</h2><p class="lead">Où j'en suis, bilan après bilan. Ce qu'on attend de moi, c'est une progression : si la courbe monte, c'est bon signe.</p>
-  ${oblAlert()}<div class="card"><div class="row" style="justify-content:space-between"><h3>Ma progression par famille</h3>
+  ${oblAlert()}${seqAlert()}<div class="card"><div class="row" style="justify-content:space-between"><h3>Ma progression par famille</h3>
   <div class="seg">${WHO.map(w=>`<button data-src="${w[0]}" class="${cur.src===w[0]?'on':''}">${w[1]}</button>`).join('')}</div></div>
   <div class="fig" style="color:var(--ink)"><svg id="chart" role="img" aria-label="Courbes d'évolution des 4 familles"></svg></div>
   <div class="legend">${FAM.map(f=>`<span><i style="background:${famC(f.id)}"></i>${f.id}. ${esc(f.nom)}</span>`).join('')}</div>
@@ -350,6 +350,7 @@ dash(){
   ${kpis()}
   <div class="two" style="gap:0 14px">${echeances()}${rappels()}</div>
   ${rencontre()}
+  ${weekCard()}
   ${seqCard()}
   <div class="two"><div class="card"><h3>Ce que je travaille en ce moment</h3>${objs.length?objs.map(o=>`<p style="margin:6px 0"><span class="tag" style="--c:${famC(CM[o.comp]?.[1]||3)}">${esc(o.comp)}</span> ${esc(o.objectif)}${nbLec(o.comp)}</p>`).join(''):'<p class="note">Rien de fixé pour l\'instant.</p>'}</div>
   <div class="card"><h3>Les 3 obligatoires</h3>${obl}<p class="note">Attention : une activité dans une autre école ou un entretien seul avec un parent ne comptent pas.</p></div></div>
@@ -707,7 +708,7 @@ function tlClasses(){return [...new Set(["1D","1E","1B","1H","DASPA",...HOR.map(
 V.seq=function(){
   const v=cur.sv||'fiche';
   const sw=`<div class="seg" style="margin-bottom:12px"><button data-svw="fiche" class="${v==='fiche'?'on':''}">Fiches</button><button data-svw="temps" class="${v==='temps'?'on':''}">Lignes du temps</button></div>`;
-  return sw+(v==='temps'?seqTemps():V.seqF())};
+  return sw+(v==='temps'?seqTemps():seqAlert()+V.seqF())};
 function seqTemps(){
   const cls=tlClasses(),cl=cls.includes(cur.tcl)?cur.tcl:cls[0];cur.tcl=cl;
   const head=`<h2>Lignes du temps</h2><p class="lead">Une ligne par classe, tirée de mon horaire : les 14 semaines, mes séquences, et chaque créneau où je vois la classe. Je touche un créneau pour dire ce que je vois et dans quelle séquence.</p>`;
@@ -736,6 +737,37 @@ function seqTemps(){
    <tr><td class="lb"><b>Créneaux</b><div class="note">${esc(cl)}</div></td>${SEM.map((_,si)=>`<td>${W[si].map(c=>cell(si,c)).join('')||'<span class="note">–</span>'}</td>`).join('')}</tr>
    <tr><td class="lb note">Programmés</td>${SEM.map((_,si)=>{const L=W[si].filter(c=>!c.x);return `<td class="note">${L.filter(c=>crOf(si,c.j,c.p).seqId).length}/${L.length}</td>`}).join('')}</tr></table></div>
    <p class="note" style="margin-bottom:0">Les barres viennent des semaines de début et de fin de chaque fiche. Les créneaux barrés sont annulés dans l'horaire.</p></div>`}
+
+/* ---------- Alertes séquences et « Cette semaine » ---------- */
+function seqAlert(){
+  const today=todayI(),wd=weeksDone(),out=[];
+  S.sequences.forEach(q=>{
+    const di=SEM.findIndex(x=>x[0]===q.debut),fi=SEM.findIndex(x=>x[0]===q.fin),n=etapesN(q),R=[];
+    const manque=ETAPES.filter(e=>!(q.etapes||{})[e[0]]).map(e=>e[1].toLowerCase());
+    if(di>=0&&fi>=di){
+      if(wd>fi+1&&n<ETAPES.length)R.push(`semaines terminées, il manque : ${manque.join(', ')}`);
+      else{const len=fi-di+1,ec=Math.max(0,Math.min(len,wd-di));if(ec>0&&ec/len-n/ETAPES.length>.3)R.push(`les étapes avancent moins vite que le calendrier (${n}/${ETAPES.length})`)}}
+    const late=(q.taches||[]).filter(x=>!x.fait&&x.date&&x.date<today).length;
+    if(late)R.push(`${late} tâche${late>1?'s':''} en retard`);
+    if(R.length)out.push({q,R})});
+  if(!out.length)return'';
+  return `<div class="alert warn"><b>${out.length} séquence${out.length>1?'s':''} à surveiller</b>${out.map(o=>`<div style="margin-top:4px"><button class="chip" data-seqgo="${esc(o.q.id)}">${esc((o.q.titre||'Sans titre').slice(0,26))}${o.q.classe?' · '+esc(o.q.classe):''}</button> ${o.R.join(' · ')}</div>`).join('')}</div>`}
+function weekCard(){
+  const n=new Date();n.setHours(0,0,0,0);const si=n<WK[0]?0:Math.min(13,weekNow());
+  const mon=WK[si],fri=addD(mon,4),dm=d=>`${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  const bad={},tot={};
+  for(let j=1;j<=5;j++)for(let p=0;p<PERS.length;p++){const c=courseAt(si,j,p);if(!c||gType(si,j,p)==='X')continue;
+    const e=crOf(si,j,p);tot[c.classe]=(tot[c.classe]||0)+1;if(!e.seqId)(bad[c.classe]=bad[c.classe]||[]).push(HJ[j-1].slice(0,3)+' P'+(p+1))}
+  const nb=Object.values(bad).reduce((a,x)=>a+x.length,0);
+  const fr=isoD(fri),mo=isoD(mon);
+  const prep=S.lecons.filter(l=>l.statut==='À préparer');
+  const prepSem=prep.filter(l=>{const d=toIso(l.date);return d&&d>=mo&&d<=fr});
+  const tach=[];S.sequences.forEach(q=>(q.taches||[]).forEach(x=>{if(!x.fait&&x.date&&x.date<=fr)tach.push({q,x})}));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Cette semaine</h3><span class="note">Semaine ${si+1} · du ${dm(mon)} au ${dm(fri)}${n<WK[0]?' (prévisionnel)':''}</span></div>
+  ${HOR.length?(nb?`<p style="margin:6px 0"><b>${nb}</b> créneau${nb>1?'x':''} sans séquence : ${Object.keys(bad).map(c=>`${esc(c)} ${bad[c].length}/${tot[c]}`).join(' · ')}.</p><div class="chips">${Object.keys(bad).map(c=>`<span>${esc(c)} : ${bad[c].slice(0,6).join(', ')}${bad[c].length>6?'…':''}</span>`).join('')}</div>`:`<p class="ok" style="margin:6px 0">Tous les créneaux de la semaine ont une séquence.</p>`):'<p class="note">Horaire pas encore chargé.</p>'}
+  <p style="margin:8px 0 4px">${prepSem.length?`Leçons à préparer cette semaine : <b>${prepSem.map(l=>esc(l.titre||'sans titre')).join(', ')}</b>.`:`${prep.length} leçon${prep.length>1?'s':''} à préparer au total.`}</p>
+  ${tach.length?`<p style="margin:4px 0">Tâches à faire : ${tach.slice(0,5).map(t=>`<b>${esc(t.x.txt)}</b> <span class="note">(${esc(t.q.titre||'séquence')}, ${fmtI(t.x.date)})</span>`).join(' · ')}</p>`:'<p class="note" style="margin:4px 0">Aucune tâche de séquence à faire cette semaine.</p>'}
+  <div class="row" style="margin-top:8px"><button class="btn alt sm" data-wkgo="${si}">Horaire de la semaine</button><button class="btn alt sm" data-tab="seq" data-tl="1">Lignes du temps</button></div></div>`}
 function sumSem(){const t={obs:0,acc:0,auto:0};SEM.forEach((_,i)=>['obs','acc','auto'].forEach(k=>t[k]+=wkVal(i,k)));return t}
 function keep(b,c){if(cur.filt==='todo')return !ev(b,c).moi;if(cur.filt==='obj'){const o=[...(S.objectifs[b]||[]),...(S.objectifs[prevB(b)]||[])];return o.some(x=>x.comp===c)}return true}
 function prevB(b){return BIL[Math.max(0,BIL.findIndex(x=>x[0]===b)-1)][0]}
@@ -841,6 +873,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.delech){const i=S.echperso.findIndex(x=>x.id===d.delech);if(i>=0)del(S.echperso,i,'Échéance retirée');return}
   if(d.addaide){const[ci,j]=d.addaide.split('|').map(Number),el=S.classes[ci].eleves[j],box=t.closest('details'),g=n=>box.querySelector(`[data-aidf="${n}"]`).value.trim();if(!g('t'))return;el.aides=[...(el.aides||[]),{id:'a'+Date.now(),date:g('d')||todayDM(),txt:g('t'),effet:g('e')}];cur.elOpen=el.id;mark();rr();return}
   if(d.delaide){const[ci,j,x]=d.delaide.split('|').map(Number);del(S.classes[ci].eleves[j].aides,x,'Aide retirée');return}
+  if(d.wkgo!=null){cur.wk=+d.wkgo;cur.gc=null;cur.gconf=false;tab='hrs';location.hash=tab;render();window.scrollTo(0,0);return}
+  if(d.tl&&d.tab==='seq'){cur.sv='temps';tab='seq';location.hash=tab;render();window.scrollTo(0,0);return}
   if(d.svw){cur.sv=d.svw;rr();return}
   if(d.tcl){cur.tcl=d.tcl;cur.cr=null;rr();return}
   if(d.cr){const[si,j,p]=d.cr.split('|').map(Number);cur.cr={cl:cur.tcl,si,j,p};rr();return}

@@ -84,6 +84,42 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .tete-cl h2{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.015em}
 .tete-cl .surnom{color:var(--acc);font-weight:500}
 
+/* questions de la séquence */
+#bandeau-q{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bandeau-q[hidden]{display:none}
+.bq-n{flex:none;width:48px;height:48px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700}
+#bq-titre{flex:1;font-size:clamp(18px,2.2vw,26px);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#bq-compteur{flex:none;font-size:20px;font-weight:600;color:var(--muted)}
+#qz{position:absolute;inset:0;pointer-events:none;z-index:3}
+.qz{position:absolute}
+.qz.dir{display:flex;flex-direction:column}
+.qrep{flex:1;display:flex;align-items:center;gap:10px;min-height:0;padding:0 10px;text-align:left;font-weight:700;line-height:1.1;pointer-events:auto;cursor:pointer;border:0;border-bottom:3px dotted #9a8fb0;background:transparent;color:var(--ink);overflow:hidden}
+.qrep .num{flex:none;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;font-size:.7em;border:2px solid #9a8fb0;color:#6b5f80}
+.qrep .txt{visibility:hidden;min-width:0;overflow-wrap:anywhere}
+.qrep.vue{background:color-mix(in srgb,var(--qc) 16%,#fff);border-bottom:3px solid var(--qc);border-left:8px solid var(--qc);color:#1f1530}
+.qrep.vue .txt{visibility:visible}
+.qrep.vue .num{background:var(--qc);border-color:var(--qc);color:#fff}
+body.crayon .qrep,body.loupe .qrep,body.edition .qrep{pointer-events:none}
+.qz.ecr{border:2px dashed #b7abcf;border-radius:8px;background:rgba(255,255,255,.55)}
+.qz .lignes{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-evenly;pointer-events:none}
+.qz .lignes i{display:block;border-bottom:3px dotted #c4b9d8}
+.qecr{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:auto;cursor:crosshair}
+body.edition .qecr,body.loupe .qecr{pointer-events:none}
+.pistes-btn{position:absolute;right:6px;top:6px;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:16px;pointer-events:auto;z-index:2}
+.pistes-btn.actif{background:var(--acc2);border-color:var(--acc)}
+.pistes{position:absolute;left:10px;right:150px;bottom:6px;display:flex;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:600;color:#8d86a0;pointer-events:none;z-index:2}
+.pistes span{background:rgba(255,255,255,.8);border-radius:8px;padding:2px 10px}
+.hlbox{position:absolute;inset:0;pointer-events:none}
+.hl{position:absolute;border:4px solid var(--qc);background:color-mix(in srgb,var(--qc) 22%,transparent);border-radius:6px}
+.hl.rond{border-radius:50%}
+.hl::after{content:attr(data-n);position:absolute;left:-4px;top:-26px;min-width:24px;height:24px;border-radius:12px;background:var(--qc);color:#fff;font-size:15px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+#liens{position:absolute;inset:0;pointer-events:none}
+.lien{position:absolute;pointer-events:auto;cursor:pointer;border-bottom:3px dotted var(--acc);background:rgba(123,79,160,.07);border-radius:4px}
+body.discret .lien{border-bottom-color:transparent;background:none}
+body.crayon .lien,body.loupe .lien,body.edition .lien{pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(var(--barre-h) + 90px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:99px;font-size:17px;z-index:80;display:none;max-width:90vw;text-align:center}
+#toast.on{display:block}
+
 /* leçon */
 #lecon{display:none;height:100%;flex-direction:column;position:relative}
 body.en-lecon{overflow:hidden}body.en-lecon #accueil{display:none}body.en-lecon #lecon{display:flex}
@@ -221,13 +257,15 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
 </section>
 
 <section id="lecon">
+  <div id="bandeau-q" hidden><span id="bq-n" class="bq-n"></span><span id="bq-titre"></span><span id="bq-compteur"></span></div>
   <div id="bandeau-ed">Mode édition : je glisse sur la page pour ajouter un cadre, je touche un cadre pour le supprimer.</div>
   <div id="plan">
   <div id="scene">
     <div id="feuille">
       <img id="img-l" alt=""><img id="img-c" alt="">
-      <div id="zones"></div><div id="trace"></div>
+      <div id="zones"></div><div id="liens"></div><div id="trace"></div>
       <canvas id="dessin"></canvas>
+      <div id="qz"></div>
       <div id="rideau"><div class="poig">⇕ Glisse le rideau</div></div>
       <div id="capture"></div>
     </div>
@@ -246,10 +284,10 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div id="d-onglets" role="tablist" aria-label="Documents du dossier" hidden></div>
     <div id="d-panes">
       <div id="d-scene">
-        <div id="d-feuille"><img id="d-img" alt=""><div id="d-mark"></div><canvas id="d-dessin"></canvas></div>
+        <div id="d-feuille"><img id="d-img" alt=""><div id="d-hl" class="hlbox"></div><div id="d-mark"></div><canvas id="d-dessin"></canvas></div>
       </div>
       <div id="d2-scene" hidden>
-        <div id="d2-feuille"><img id="d2-img" alt=""><canvas id="d2-dessin"></canvas></div>
+        <div id="d2-feuille"><img id="d2-img" alt=""><div id="d2-hl" class="hlbox"></div><canvas id="d2-dessin"></canvas></div>
       </div>
     </div>
   </div>
@@ -317,6 +355,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-ed">Éditer les cadres</button>
       <button class="btn" id="m-auto">Remettre les cadres automatiques</button>
       <button class="btn" id="m-dossier">Joindre un dossier documentaire</button>
+      <button class="btn" id="m-questions">Joindre les questions et les liens</button>
     </div>
   </nav>
 </section>
@@ -364,6 +403,17 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <div class="ligne"><button class="btn" id="vd-aucune">Aucune</button><button class="btn pri" id="vd-ok">Lier</button></div>
 </div></div>
 
+<div class="voile" id="v-q"><div class="fen" style="width:min(560px,100%)">
+  <button class="btn fermer" data-ferme="v-q" title="Fermer">✕</button>
+  <h3>Questions et liens de « <span id="vq-titre"></span> »</h3>
+  <p class="aide" id="vq-info"></p>
+  <div class="form" style="margin-top:12px">
+    <label>Fichier(s) .json : questions de la séquence et/ou liens<input id="vq-f" type="file" accept=".json,application/json" multiple></label>
+    <div class="ligne"><button class="btn" id="vq-retirer">Retirer</button><button class="btn pri" id="vq-ok">Joindre</button></div>
+    <p class="aide" id="vq-etat" style="text-align:center"></p>
+  </div>
+</div></div>
+
 <div class="voile" id="v-dos"><div class="fen" style="width:min(520px,100%)">
   <button class="btn fermer" data-ferme="v-dos" title="Fermer">✕</button>
   <h3>Dossier documentaire de « <span id="vdo-titre"></span> »</h3>
@@ -379,6 +429,8 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <p id="dlg-msg"></p><input id="dlg-in" hidden>
   <div class="ligne"><button class="btn" id="dlg-non">Annuler</button><button class="btn pri" id="dlg-oui">OK</button></div>
 </div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="minuteur">
   <div class="haut"><span>Minuteur</span><button id="b-min-x" title="Fermer">✕</button></div>
@@ -547,6 +599,7 @@ async function ouvrir(id,page){
   trKey=CL+"__"+id;TR={};
   if(DB){try{const s=await DB.doc("traits/"+trKey).get();if(s.exists)TR=clone((s.data()||{}).p||{})}catch(e){}}else TR=loc.lire("tr-"+trKey,{});
   if(lecon.type==="tableau"&&mode!=="crayon")changerMode("crayon");
+  qvues=new Set((PROG[lecon.id]||{}).qv||[]);qpistes=new Set((PROG[lecon.id]||{}).qp||[]);$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";
   allerPage(Math.min(Math.max(page||0,0),lecon.pages.length-1));
   $("#grp-dos").hidden=!aDossier();dZoom=1;docA=-1;quitterCompare();
   if(aDossier()){dAller(((PROG[lecon.id]||{}).dp)||0);changerVue(loc.lire("cote",true)&&innerWidth>=900?"cote":"")}else changerVue("");
@@ -569,11 +622,12 @@ function allerPage(i){
   $("#num").textContent=`${i+1} / ${lecon.pages.length}`;$("#b-prec").disabled=i===0;$("#b-suiv").disabled=i===lecon.pages.length-1;
   traits=TR[i]||[];rideauY=.12;placerRideau();
   if(aDossier()&&lecon.questions&&lecon.questions.length){dTraits=TR[cleD(dPage)]||[];dRedessiner();if(compare){d2Traits=TR[cleD(d2Page)]||[];d2Redessiner()}}
-  dimensionner();dessinerZones();$("#scene").scrollTop=0;$("#scene").scrollLeft=0;
+  dimensionner();dessinerZones();majBandeau();$("#scene").scrollTop=0;$("#scene").scrollLeft=0;
 }
 function enregistrerProg(){
   if(!lecon)return;const p=PROG[lecon.id]=PROG[lecon.id]||{vues:{}};p.vues=p.vues||{};p.page=nPage;
-  if(vues.size)p.vues[nPage]=[...vues];else delete p.vues[nPage];sauverProg();
+  if(vues.size)p.vues[nPage]=[...vues];else delete p.vues[nPage];
+  if(qvues.size)p.qv=[...qvues];else delete p.qv;if(qpistes.size)p.qp=[...qpistes];else delete p.qp;sauverProg();
 }
 const zonesDe=()=>lecon.pages[nPage].zones||[];
 function dessinerZones(){
@@ -602,11 +656,15 @@ function majZones(){
   vues.forEach(k=>{if(k>=zs.length)vues.delete(k)});
   const pro=zs.findIndex((_,k)=>!vues.has(k));
   zs.forEach((d,k)=>{d.classList.toggle("vue",vues.has(k));d.classList.toggle("suiv",k===pro&&vues.size>0)});
-  $("#compteur").textContent=zs.length?`${vues.size}/${zs.length}`:"—";$("#b-une").disabled=pro<0;
+  const rp=repsPage(),rv=rp.filter(x=>qvues.has(x.id)).length,tot=zs.length+rp.length;
+  $("#compteur").textContent=tot?`${vues.size+rv}/${tot}`:"—";$("#b-une").disabled=pro<0&&rv>=rp.length;
   enregistrerProg();
 }
 function reponseSuivante(){
-  if(!lecon||lecon.type!=="lecon")return;const z=zonesDe();
+  if(!lecon||lecon.type==="tableau")return;
+  const x=repsPage().find(x=>!qvues.has(x.id));
+  if(x){qvues.add(x.id);montrerDocRep(x.r);const z=x.q.zone;if(z&&corps.classList.contains("rideau")&&z[1]+z[3]>rideauY){rideauY=Math.min(1,z[1]+z[3]+.01);placerRideau()}majQ();return}
+  if(lecon.type!=="lecon")return;const z=zonesDe();
   for(let k=0;k<z.length;k++)if(!vues.has(k)){vues.add(k);if(corps.classList.contains("rideau")&&z[k][1]+z[k][3]>rideauY){rideauY=Math.min(1,z[k][1]+z[k][3]+.01);placerRideau()}break}
   majZones();
 }
@@ -631,7 +689,7 @@ function dAller(i,y){
   if(!aDossier())return;const ps=lecon.dossier.pages;dPage=Math.min(Math.max(i||0,0),ps.length-1);
   $("#d-img").src=urlDe(ps[dPage].l);$("#d-mark").classList.remove("on");
   $("#d-num").textContent=`${dPage+1} / ${ps.length}`;$("#d-prec").disabled=dPage===0;$("#d-suiv").disabled=dPage===ps.length-1;
-  dTraits=TR[cleD(dPage)]||[];majOnglets();
+  dTraits=TR[cleD(dPage)]||[];majOnglets();majHL();
   dDimensionner();const sc=$("#d-scene");sc.scrollLeft=0;
   sc.scrollTop=y?Math.max(0,$("#d-feuille").offsetTop+y*$("#d-feuille").offsetHeight-12):0;
   if(lecon.id!=="tableau"){const p=PROG[lecon.id]=PROG[lecon.id]||{vues:{}};if(p.dp!==dPage){p.dp=dPage;sauverProg()}}
@@ -676,7 +734,7 @@ function quitterCompare(){compare=false;sel=[];corps.classList.remove("compare")
 function d2Aller(i,y){
   if(!aDossier())return;const ps=lecon.dossier.pages;d2Page=Math.min(Math.max(i||0,0),ps.length-1);
   $("#d2-img").src=urlDe(ps[d2Page].l);d2Traits=TR[cleD(d2Page)]||[];
-  d2Dimensionner();const sc=$("#d2-scene");sc.scrollLeft=0;sc.scrollTop=y?Math.max(0,$("#d2-feuille").offsetTop+y*$("#d2-feuille").offsetHeight-12):0;majOnglets();
+  d2Dimensionner();majHL();const sc=$("#d2-scene");sc.scrollLeft=0;sc.scrollTop=y?Math.max(0,$("#d2-feuille").offsetTop+y*$("#d2-feuille").offsetHeight-12):0;majOnglets();
 }
 function d2Dimensionner(){
   if(!aDossier()||!compare)return;const sc=$("#d2-scene"),L=sc.clientWidth-28,H=sc.clientHeight-28;if(L<=0||H<=0)return;
@@ -707,7 +765,7 @@ function dimensionner(){
   const r=lecon.type==="tableau"?Math.max(.4,H/L):lecon.pages[nPage].ratio;
   const w=(modeLarg?L:Math.min(L,H/r))*zoom,f=$("#feuille");
   f.style.width=w+"px";f.style.height=w*r+"px";f.style.setProperty("--pas",w/26+"px");
-  const c=$("#dessin"),e=Math.min(devicePixelRatio,2);c.width=Math.round(w*e);c.height=Math.round(w*r*e);redessiner();
+  const c=$("#dessin"),e=Math.min(devicePixelRatio,2);c.width=Math.round(w*e);c.height=Math.round(w*r*e);redessiner();dessinerQ();dessinerLiens();
 }
 const roS=new ResizeObserver(()=>dimensionner());roS.observe($("#scene"));
 function zoomer(z,fx=.5,fy=.5){
@@ -787,12 +845,12 @@ function gommer(api,p,c){
 }
 /* Branche crayon, surligneur, gomme et « entourer » sur une surface (feuille, document A, document B) */
 function brancher(toile,api){
-  let cur=null,gom=false,dep=null;
+  let cur=null,gom=false,dep=null;const O=()=>api.libre&&!corps.classList.contains("crayon")?"stylo":outil;
   toile.addEventListener("pointerdown",e=>{
     surface=api.surf;toile.setPointerCapture(e.pointerId);const p=arr(pos(e,toile));
-    if(outil==="gomme"){gom=true;if(gommer(api,p,toile)){api.garder();api.redessiner()}return}
-    if(outil==="entourer"){dep=p;cur={k:"o",c:couleur,w:epaisseur,p:[p,p]}}
-    else cur={k:outil==="surligneur"?"s":"p",c:couleur,w:epaisseur,p:[p]};
+    if(O()==="gomme"){gom=true;if(gommer(api,p,toile)){api.garder();api.redessiner()}return}
+    if(O()==="entourer"){dep=p;cur={k:"o",c:couleur,w:epaisseur,p:[p,p]}}
+    else cur={k:O()==="surligneur"?"s":"p",c:couleur,w:epaisseur,p:[p]};
     api.get().push(cur);api.redessiner();
   });
   toile.addEventListener("pointermove",e=>{
@@ -865,26 +923,172 @@ document.querySelectorAll("[data-min]").forEach(b=>b.onclick=()=>minu.regler(+b.
 $("#b-go").onclick=()=>minu.go();$("#b-plus").onclick=()=>minu.ajouter(30);$("#b-moins").onclick=()=>minu.ajouter(-30);
 $("#b-minu").onclick=()=>minu.ouvrir();$("#b-min-x").onclick=()=>{minu.stop();minu.ouvrir()};minu.affiche();
 
+/* ---------- questions de la séquence : réponses colorées, écriture à la main, liens ----------
+   lecon.questions = [{n, page (1 = première), consigne, type "directe"|"construire", docs:[n°], zone:[x,y,w,h] (ligne(s) de réponse sur la feuille, 0..1),
+                       reps:[{texte, doc:n°, p:page du dossier (1 = première, facultatif), zone:[x,y,w,h] sur cette page, forme:"cercle"|"surlignage", couleur}], pistes:[mots]}]
+   lecon.liens = [{page, zone, cible:"doc-6" | "fiche-outil-2"}] ; lecon.etapes = [{page, titre}] */
+const COULEURS_Q=["#c2410c","#1d4ed8","#15803d","#7e22ce","#be185d","#0f766e"];
+let qvues=new Set(),qpistes=new Set();
+const aQ=()=>!!(lecon&&Array.isArray(lecon.questions)&&lecon.questions.length);
+const qsPage=()=>aQ()?lecon.questions.filter(q=>((+q.page||1)-1)===nPage):[];
+const couleurRep=(q,k)=>(q.reps&&q.reps[k]&&q.reps[k].couleur)||COULEURS_Q[k%COULEURS_Q.length];
+const repsPage=()=>{const L=[];qsPage().forEach(q=>{if(q.type!=="construire")(q.reps||[]).forEach((r,k)=>L.push({q,k,r,id:q.n+":"+k}))});return L};
+const pageDeRep=r=>{if(r.p)return r.p-1;const d=docsD().find(d=>String(d.n)===String(r.doc));return d?d.p:null};
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
+function garderQ(n){if(!(TR["q"+n]||[]).length)delete TR["q"+n];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR)}
+function redessinerQ(n){const c=document.querySelector(`#qz canvas[data-n="${n}"]`);if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of TR["q"+n]||[])tracer(x,t,c)}
+function dessinerQ(){
+  const box=$("#qz");if(!box)return;box.innerHTML="";
+  if(!aQ()||!lecon||lecon.type==="tableau")return;
+  const f=$("#feuille"),W=f.offsetWidth,H=f.offsetHeight,e=Math.min(devicePixelRatio,2);if(!W||!H)return;
+  qsPage().forEach(q=>{
+    const z=q.zone;if(!z||z.length<4)return;const[x,y,w,h]=z;
+    const d=document.createElement("div");d.className="qz "+(q.type==="construire"?"ecr":"dir");
+    Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
+    if(q.type==="construire"){
+      d.innerHTML='<div class="lignes">'+"<i></i>".repeat(Math.max(2,Math.round(h*H/42)))+"</div>";
+      const c=document.createElement("canvas");c.className="qecr";c.dataset.n=q.n;c.width=Math.round(w*W*e);c.height=Math.round(h*H*e);d.appendChild(c);
+      brancher(c,{surf:"q:"+q.n,libre:true,get:()=>TR["q"+q.n]||(TR["q"+q.n]=[]),garder:()=>garderQ(q.n),redessiner:()=>redessinerQ(q.n),img:()=>null});
+      if((q.pistes||[]).length){
+        const b=document.createElement("button");b.type="button";b.className="pistes-btn"+(qpistes.has(q.n)?" actif":"");b.textContent="Pistes";b.setAttribute("aria-pressed",qpistes.has(q.n));
+        b.onpointerdown=ev=>ev.stopPropagation();
+        b.onclick=()=>{qpistes.has(q.n)?qpistes.delete(q.n):qpistes.add(q.n);enregistrerProg();dessinerQ()};d.appendChild(b);
+        if(qpistes.has(q.n)){const l=document.createElement("div");l.className="pistes";q.pistes.forEach(m=>{const sp=document.createElement("span");sp.textContent=m;l.appendChild(sp)});d.appendChild(l)}
+      }
+      box.appendChild(d);redessinerQ(q.n);
+    }else{
+      const reps=q.reps||[],fs=Math.round(Math.max(18,Math.min(34,H*h/Math.max(1,reps.length)*.58)));
+      reps.forEach((r,k)=>{
+        const id=q.n+":"+k,row=document.createElement("button");row.type="button";row.className="qrep"+(qvues.has(id)?" vue":"");row.dataset.id=id;
+        row.style.fontSize=fs+"px";row.style.setProperty("--qc",couleurRep(q,k));row.setAttribute("aria-label","Réponse "+(k+1));
+        row.innerHTML='<span class="num"></span><span class="txt"></span>';row.querySelector(".num").textContent=k+1;row.querySelector(".txt").textContent=r.texte;
+        row.onpointerdown=ev=>{ev.stopPropagation()};row.onclick=()=>basculerRep(q,k);d.appendChild(row);
+      });
+      box.appendChild(d);
+    }
+  });
+  majHL();
+}
+function basculerRep(q,k){
+  const id=q.n+":"+k;
+  if(qvues.has(id))qvues.delete(id);else{qvues.add(id);montrerDocRep(q.reps[k])}
+  majQ();
+}
+function majQ(){
+  document.querySelectorAll("#qz .qrep").forEach(r=>r.classList.toggle("vue",qvues.has(r.dataset.id)));
+  majHL();majZones();
+}
+/* surlignage coloré de la réponse, à l'endroit du document où elle se trouve */
+function majHL(){
+  [["d-hl",()=>dPage,()=>true],["d2-hl",()=>d2Page,()=>compare]].forEach(([id,pg,ok])=>{
+    const box=$("#"+id);if(!box)return;box.innerHTML="";if(!aDossier()||!ok()||!aQ())return;
+    repsPage().forEach(x=>{
+      if(!qvues.has(x.id)||!x.r.zone||(x.r.doc==null&&!x.r.p)||pageDeRep(x.r)!==pg())return;
+      const[zx,zy,zw,zh]=x.r.zone,d=document.createElement("div");d.className="hl"+(x.r.forme==="cercle"?" rond":"");d.dataset.n=x.k+1;
+      d.style.cssText=`left:${zx*100}%;top:${zy*100}%;width:${zw*100}%;height:${zh*100}%;--qc:${couleurRep(x.q,x.k)}`;box.appendChild(d);
+    });
+  });
+}
+function montrerDocRep(r){
+  if(!aDossier()||!r||(r.doc==null&&!r.p))return;const pg=pageDeRep(r);if(pg==null)return;
+  if(pg===dPage||(compare&&pg===d2Page))return;
+  if(vue==="")changerVue(innerWidth>=900?"cote":"dossier");
+  docA=docsD().findIndex(d=>String(d.n)===String(r.doc));dAller(pg,r.zone?r.zone[1]:0);
+}
+function majBandeau(){
+  const b=$("#bandeau-q");b.hidden=!aQ()||lecon.type==="tableau";if(b.hidden)return;
+  const et=(lecon.etapes||[]).find(e=>((+e.page||1)-1)===nPage),qs=qsPage();
+  $("#bq-n").textContent=nPage+1;$("#bq-titre").textContent=(et&&et.titre)||(qs[0]&&qs[0].consigne)||"Étape "+(nPage+1);$("#bq-compteur").textContent=`${nPage+1} / ${lecon.pages.length}`;
+}
+/* liens cliquables (zones de la feuille → document ou fiche-outil) */
+function ouvrirCible(c){
+  const D=docsD();let k=-1,m;
+  if(m=/^doc-(.+)$/i.exec(c))k=D.findIndex(d=>String(d.n)===m[1]||String(d.cle||"").toLowerCase()===c.toLowerCase());
+  else k=D.findIndex(d=>String(d.cle||"").toLowerCase()===c.toLowerCase()||String(d.n).toLowerCase().replace(/\s+/g,"-")===c.toLowerCase());
+  if(k<0){toast(m?`Document ${m[1]} : introuvable dans le dossier.`:`« ${c} » n'est pas jointe à cette leçon.`);return}
+  ouvrirDoc(k);
+}
+function dessinerLiens(){
+  const box=$("#liens");if(!box)return;box.innerHTML="";if(!lecon||!Array.isArray(lecon.liens))return;
+  lecon.liens.filter(l=>(+l.page||1)-1===nPage).forEach(l=>{
+    const[x,y,w,h]=l.zone,d=document.createElement("div");d.className="lien";d.title=l.cible;
+    Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
+    d.onpointerdown=e=>{if(mode)return;e.stopPropagation();ouvrirCible(l.cible)};box.appendChild(d);
+  });
+}
+/* lecture des fichiers (formats tolérants) */
+function nz(z){
+  if(!z)return null;let a=Array.isArray(z)?z.slice(0,4):[z.x??z.left,z.y??z.top,z.w??z.width,z.h??z.height];
+  a=a.map(Number);if(a.length<4||a.some(isNaN))return null;if(a.some(v=>v>1.0001))a=a.map(v=>v/100);return a.map(v=>Math.round(v*1e4)/1e4);
+}
+function analyserQ(o){
+  const R={questions:[],liens:[],docs:[],etapes:[],avert:[]};
+  if(Array.isArray(o))o=(o[0]&&(o[0].cible||o[0].target||o[0].vers||o[0].href))?{liens:o}:{questions:o};
+  (o.questions||o.items||[]).forEach((q,i)=>{
+    const n=q.n??q.numero??i+1;
+    const reps=(q.reps??q.reponses??(q.reponse!=null?[q.reponse]:[])).map(r=>typeof r==="string"?{texte:r}:{texte:String(r.texte??r.reponse??r.r??""),doc:r.doc??r.document,p:r.p??r.page,zone:nz(r.zone??r.surligne??r.zoneDoc),couleur:r.couleur,forme:r.forme});
+    const type=/constr|r[eé]dig|expliq|d[eé]cri|hypoth|[eé]cri/i.test(String(q.type||""))?"construire":"directe",zone=nz(q.zone??q.zoneReponse);
+    if(!zone)R.avert.push(`Question ${n} : pas de zone de réponse sur la feuille (elle ne s'affichera pas).`);
+    R.questions.push({n,page:+(q.page??1)||1,consigne:String(q.consigne??q.titre??""),type,docs:(q.docs??q.documents??[]).map(String),zone,reps,pistes:(q.pistes??q.motsCles??[]).map(String)});
+  });
+  (o.liens||o.links||[]).forEach(l=>{const z=nz(l.zone??l),c=String(l.cible??l.target??l.vers??l.href??"");if(z&&c)R.liens.push({page:+(l.page??l.p??1)||1,zone:z,cible:c});else R.avert.push("Un lien sans zone ou sans cible a été ignoré.")});
+  (o.docs||[]).forEach(d=>R.docs.push({n:d.n??d.nom,cle:d.cle,p:Math.max(0,(+d.p||1)-1),y:+d.y||0}));
+  (o.etapes||[]).forEach(e=>R.etapes.push({page:+e.page||1,titre:String(e.titre||"")}));
+  return R;
+}
+const qUI={
+  ouvrir(){
+    const n=(lecon.questions||[]).length,m=(lecon.liens||[]).length;$("#vq-titre").textContent=lecon.titre;$("#vq-etat").textContent="";$("#vq-f").value="";
+    $("#vq-info").textContent=n||m?`Joint : ${pl(n,"question")}, ${pl(m,"lien")}. Je peux les remplacer par de nouveaux fichiers.`:"Rien de joint pour l'instant. Je choisis le fichier des questions de la séquence et, si j'en ai un, celui des liens (liens.json).";
+    $("#v-q").classList.add("ouvert");
+  },
+  async joindre(){
+    const et=t=>$("#vq-etat").textContent=t,fs=[...$("#vq-f").files];if(!fs.length)return et("Il manque le fichier.");
+    const R={questions:[],liens:[],docs:[],etapes:[],avert:[]};
+    try{for(const f of fs){const r=analyserQ(JSON.parse(await f.text()));for(const k of Object.keys(R))R[k].push(...r[k])}}
+    catch(e){return et("Je ne peux pas lire ce fichier : "+((e&&e.message)||e))}
+    if(!R.questions.length&&!R.liens.length&&!R.docs.length)return et("Je ne trouve ni question ni lien dans ce fichier.");
+    if(R.questions.length){lecon.questions=R.questions}
+    if(R.liens.length)lecon.liens=R.liens;
+    if(R.etapes.length)lecon.etapes=R.etapes;
+    if(R.docs.length&&aDossier()){
+      const D=lecon.dossier.docs=(lecon.dossier.docs||[]).filter(d=>!R.docs.some(x=>String(x.n)===String(d.n)));D.push(...R.docs);D.sort((a,b)=>(a.p-b.p)||((a.y||0)-(b.y||0)));
+    }
+    sauverLecon(lecon);qvues=new Set();qpistes=new Set();enregistrerProg();
+    $("#v-q").classList.remove("ouvert");majBandeau();$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";majOnglets();allerPage(nPage);
+    toast(`Joint : ${pl(R.questions.length,"question")}, ${pl(R.liens.length,"lien")}.`+(R.avert.length?` ${R.avert.length} avertissement(s).`:""));
+    if(R.avert.length)console.warn(R.avert.join("\n"));
+  },
+  async retirer(){
+    if(!await demander(`Retirer les questions et les liens de « ${lecon.titre} » ?`,{ok:"Retirer"}))return;
+    delete lecon.questions;delete lecon.liens;delete lecon.etapes;sauverLecon(lecon);qvues=new Set();qpistes=new Set();enregistrerProg();
+    $("#v-q").classList.remove("ouvert");$("#b-tout").textContent="Tout montrer";allerPage(nPage);
+  }
+};
+$("#m-questions").onclick=()=>{$("#menu").classList.remove("ouvert");if(lecon&&lecon.type!=="tableau")qUI.ouvrir()};
+$("#vq-ok").onclick=()=>qUI.joindre();$("#vq-retirer").onclick=()=>qUI.retirer();
+
 /* ---------- boutons ---------- */
 $("#b-acc").onclick=fermer;
 $("#b-prec").onclick=()=>nPage>0&&allerPage(nPage-1);
 $("#b-suiv").onclick=()=>nPage<lecon.pages.length-1&&allerPage(nPage+1);
 $("#b-une").onclick=reponseSuivante;
-$("#b-tout").onclick=()=>{zonesDe().forEach((_,k)=>vues.add(k));majZones()};
-$("#b-rien").onclick=()=>{vues.clear();majZones();$("#feuille").classList.remove("complet");$("#b-complet").classList.remove("actif")};
+$("#b-tout").onclick=()=>{zonesDe().forEach((_,k)=>vues.add(k));repsPage().forEach(x=>{qvues.add(x.id);montrerDocRep(x.r)});majQ()};
+$("#b-rien").onclick=()=>{vues.clear();repsPage().forEach(x=>qvues.delete(x.id));majQ();$("#feuille").classList.remove("complet");$("#b-complet").classList.remove("actif")};
 $("#b-complet").onclick=e=>{e.currentTarget.classList.toggle("actif",$("#feuille").classList.toggle("complet"))};
 $("#b-crayon").onclick=()=>changerMode("crayon");$("#b-loupe").onclick=()=>changerMode("loupe");
 $("#b-rideau").onclick=e=>{const on=corps.classList.toggle("rideau");e.currentTarget.classList.toggle("actif",on);if(on){rideauY=.12;placerRideau()}};
 // Annuler / Effacer agissent sur la surface où j'ai écrit en dernier (feuille ou dossier)
 const surDossier=()=>aDossier()&&vue!==""&&(vue==="dossier"||surface==="d"||surface==="d2");
-$("#b-gomme").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits=[];d2Garder();d2Redessiner()}else{dTraits=[];dGarder();dRedessiner()}}else{traits=[];garderTraits();redessiner()}};
-$("#b-annul").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits.pop();d2Garder();d2Redessiner()}else{dTraits.pop();dGarder();dRedessiner()}}else{traits.pop();garderTraits();redessiner()}};
+const surQ=()=>typeof surface==="string"&&surface.startsWith("q:")&&aQ()?surface.slice(2):null;
+$("#b-gomme").onclick=()=>{const q=surQ();if(q){TR["q"+q]=[];garderQ(q);redessinerQ(q);return}if(surDossier()){if(compare&&surface==="d2"){d2Traits=[];d2Garder();d2Redessiner()}else{dTraits=[];dGarder();dRedessiner()}}else{traits=[];garderTraits();redessiner()}};
+$("#b-annul").onclick=()=>{const q=surQ();if(q){(TR["q"+q]||[]).pop();garderQ(q);redessinerQ(q);return}if(surDossier()){if(compare&&surface==="d2"){d2Traits.pop();d2Garder();d2Redessiner()}else{dTraits.pop();dGarder();dRedessiner()}}else{traits.pop();garderTraits();redessiner()}};
 document.querySelectorAll(".coul").forEach(b=>b.onclick=()=>{document.querySelectorAll(".coul").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");couleur=b.dataset.c});
 document.querySelectorAll(".outil").forEach(b=>b.onclick=()=>{outil=b.dataset.o;document.querySelectorAll(".outil").forEach(x=>{x.classList.toggle("actif",x===b);x.setAttribute("aria-pressed",x===b)})});
 $("#b-epais").onclick=e=>{epaisseur=epaisseur?0:1;e.currentTarget.textContent=epaisseur?"Épais":"Fin";e.currentTarget.setAttribute("aria-pressed",!!epaisseur)};
 $("#b-menu").onclick=e=>{e.stopPropagation();majMenu();$("#menu").classList.toggle("ouvert")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#menu,#b-menu"))$("#menu").classList.remove("ouvert")});
-function majMenu(){$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
+function majMenu(){$("#m-questions").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
 $("#m-zoom").onclick=()=>{modeLarg=!modeLarg;loc.ecrire("largeur",modeLarg);majMenu();dimensionner()};
 $("#m-cadres").onclick=()=>{loc.ecrire("discret",corps.classList.toggle("discret"));majMenu()};
 $("#m-ed").onclick=()=>{$("#menu").classList.remove("ouvert");changerMode("edition")};

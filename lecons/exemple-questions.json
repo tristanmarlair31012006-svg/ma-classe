@@ -1,0 +1,8 @@
+{"questions":[
+ {"n":1,"page":1,"consigne":"Relève l'exposition de chaque zone du document 7.","type":"directe","docs":[7],
+  "zone":[0.08,0.30,0.84,0.12],
+  "reps":[{"texte":"Exposition forte","doc":7,"zone":[0.37,0.20,0.28,0.10],"forme":"cercle"},
+          {"texte":"Exposition faible","doc":7,"zone":[0.09,0.40,0.28,0.10],"forme":"surlignage"}]},
+ {"n":2,"page":1,"consigne":"Explique pourquoi.","type":"construire","zone":[0.08,0.50,0.84,0.25],"pistes":["soleil","pente","altitude"]}
+],
+"liens":[{"page":1,"zone":[0.08,0.10,0.3,0.05],"cible":"doc-7"}]}

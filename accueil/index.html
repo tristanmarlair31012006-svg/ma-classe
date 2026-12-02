@@ -34,6 +34,10 @@
     <p class="note">Je lis mon horaire…</p>
   </div>
 
+  <!-- Mes classes : séquences et leçons -->
+  <h2 class="etiquette">Mes classes</h2>
+  <div class="classes" id="mes-classes"></div>
+
   <h2 class="etiquette">Mes outils</h2>
   <div class="tuiles">
     <a class="tuile" href="/daspa/" style="--c: var(--c-daspa)"><span class="pic" data-icone="daspa"></span><span><b>Ma classe DASPA</b><p>L'appli de la classe, en mode prof</p></span></a>
@@ -97,6 +101,17 @@
   .petit-bouton svg { width: 18px; height: 18px; margin-right: 6px; }
   .a-noter { margin: 16px 0 4px; font-size: 16px; }
   @media (max-width: 560px) { .cours { grid-template-columns: 56px minmax(0, 1fr); } .cours .actions { grid-column: 1 / -1; justify-content: flex-start; } }
+  /* Mes classes */
+  .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .classe { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--panneau); border: 1px solid var(--trait); box-shadow: var(--ombre); color: var(--encre); text-decoration: none; min-height: 44px; }
+  .classe .nom { font-size: 28px; line-height: 1.1; letter-spacing: -.015em; color: var(--c-suivi); }
+  :root[data-mode="dark"] .classe .nom { color: #d9c3ee; }
+  .classe .chiffres { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--gris); }
+  .classe .chiffres b { font-size: 20px; color: var(--encre); font-weight: 700; margin-right: 2px; }
+  .classe .barre { display: block; height: 6px; border-radius: 99px; background: var(--mauve-clair); overflow: hidden; margin-top: 2px; }
+  .classe .barre i { display: block; height: 100%; background: var(--c-suivi); border-radius: 99px; }
+  .classe:hover { border-color: color-mix(in srgb, var(--c-suivi) 45%, var(--trait)); }
+  .classe:active { background: color-mix(in srgb, var(--c-suivi) 6%, var(--panneau)); }
   /* Mon horaire */
   #horaire summary { cursor: pointer; list-style: none; }
   #horaire summary::-webkit-details-marker { display: none; }

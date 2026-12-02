@@ -14,7 +14,8 @@
   var $ = function (s) { return document.querySelector(s); };
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   var MATIERES = ["FHGS", "FES", "DASPA"];
-  var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
+  var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [], SEQUENCES = [];
+  var ETAPES_CLES = ["feuille", "dossier", "corrige", "struct", "num", "fiche"];
   var CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -45,6 +46,7 @@
       if (!CLASSES.length) CLASSES = ["1D", "1E", "DASPA"];
       var d = await MesDonnees.doc("meta/dernieres").get(); DERNIERES = d.exists ? d.data() || {} : {};
       var s = await MesDonnees.doc("carnet/lecons").get(); LECONS_SUIVI = s.exists ? (s.data().v || []) : [];
+      var q = await MesDonnees.doc("carnet/sequences").get(); SEQUENCES = q.exists ? JSON.parse(JSON.stringify(q.data().v || [])) : [];
       LECONS = (await MesDonnees.collection("lecons").get()).map(function (x) { var o = x.data() || {}; return { id: x.id, titre: o.titre }; });
     } catch (e) { HORAIRE = []; }
   }
@@ -96,6 +98,26 @@
     }
     if (manque.length) html += '<h3 class="a-noter">À noter dans mon Suivi</h3><p class="note">' + manque.map(function (m) { return m.lib + " (" + JOURS[m.d.getDay()] + " " + jjmm(m.d) + ")"; }).join(" · ") + ' · <a href="/suivi/#les">Ouvrir Mes leçons</a></p>';
     box.innerHTML = html;
+  }
+
+  /* ---------- Mes classes : séquences et leçons par classe ---------- */
+  function mesClasses() {
+    var box = $("#mes-classes"); if (!box) return;
+    var noms = CLASSES.slice();
+    [].concat(HORAIRE, SEQUENCES, LECONS_SUIVI).forEach(function (x) { if (x && x.classe && noms.indexOf(x.classe) < 0) noms.push(x.classe); });
+    box.innerHTML = noms.map(function (nom) {
+      var seqs = SEQUENCES.filter(function (q) { return q.classe === nom; });
+      var lecs = LECONS_SUIVI.filter(function (l) { return l.classe === nom; });
+      var finies = seqs.filter(function (q) { return ETAPES_CLES.every(function (k) { return q.etapes && q.etapes[k]; }); }).length;
+      var faites = seqs.reduce(function (n, q) { return n + ETAPES_CLES.filter(function (k) { return q.etapes && q.etapes[k]; }).length; }, 0);
+      var pct = seqs.length ? Math.round(faites / (seqs.length * ETAPES_CLES.length) * 100) : 0;
+      return '<a class="classe" href="/suivi/#seq">' +
+        '<b class="nom">' + esc(nom) + "</b>" +
+        '<span class="chiffres"><span><b>' + seqs.length + "</b> séquence" + (seqs.length > 1 ? "s" : "") + "</span>" +
+        "<span><b>" + lecs.length + "</b> leçon" + (lecs.length > 1 ? "s" : "") + "</span></span>" +
+        (seqs.length ? '<span class="barre" role="img" aria-label="' + pct + ' % des étapes faites"><i style="width:' + pct + '%"></i></span><span class="note">' + finies + " terminée" + (finies > 1 ? "s" : "") + " · " + pct + " % des étapes</span>" : '<span class="note">Pas encore de séquence</span>') +
+        "</a>";
+    }).join("");
   }
 
   /* ---------- Mon horaire ---------- */
@@ -150,14 +172,14 @@
   }
 
   // Retour arrière depuis Leçons ou Suivi : je relis mes données
-  function recharger() { return charger().then(function () { coursDuJour(); editeur(); editeurSans(); }); }
+  function recharger() { return charger().then(function () { coursDuJour(); mesClasses(); editeur(); editeurSans(); }); }
   addEventListener("pageshow", function (e) { if (e.persisted) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
   window.Aujourdhui = { recharger: recharger };
 
   document.addEventListener("DOMContentLoaded", async function () {
     await charger();
-    coursDuJour(); editeur(); editeurSans();
+    coursDuJour(); mesClasses(); editeur(); editeurSans();
     // Coller mon horaire : le texte (JSON) que Claude m'a donné, ou un fichier de sauvegarde
     $("#h-coller").addEventListener("click", function () { var c = $("#coller"); c.hidden = !c.hidden; if (!c.hidden) $("#coller-texte").focus(); });
     var confirme = false;

@@ -151,9 +151,10 @@ body.vue-dossier .rep,body.vue-dossier #grp-pages{display:none}
 #titre-l{font-weight:600;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chip-cl{background:var(--acc);color:#fff;font-weight:600;border-radius:10px;padding:6px 12px;font-size:15px;white-space:nowrap}
 #compteur{color:var(--muted);font-size:14px;min-width:46px;text-align:center}
-.coul{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
+.coul{width:48px;height:48px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
+.btn.outil.actif{background:var(--acc);color:#fff;border-color:var(--acc)}
 .coul.actif{box-shadow:0 0 0 3px var(--ink)}
-#couleurs{display:none;gap:6px;align-items:center}body.crayon #couleurs{display:flex}
+#couleurs{display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}body.crayon #couleurs{display:flex}
 body.document .rep,body.document #m-cadres,body.document #m-ed{display:none}
 .tbo{display:none!important}body.tableau .tbo{display:flex!important}
 body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-ed{display:none}
@@ -279,12 +280,17 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div class="grp">
       <button class="btn" id="b-crayon" title="Écrire sur la page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg><span class="lib">Crayon</span></button>
       <div id="couleurs">
-        <button class="coul actif" style="--c:#dc2626" data-c="#dc2626" title="Rouge"></button>
-        <button class="coul" style="--c:#2563eb" data-c="#2563eb" title="Bleu"></button>
-        <button class="coul" style="--c:#16a34a" data-c="#16a34a" title="Vert"></button>
-        <button class="coul" style="--c:rgba(250,204,21,.45)" data-c="rgba(250,204,21,.45)" data-epais="1" title="Surligneur"></button>
-        <button class="btn" id="b-annul" title="Effacer le dernier trait">↶</button>
-        <button class="btn" id="b-gomme" title="Effacer tous les traits de la page">Effacer</button>
+        <button class="btn outil actif" data-o="stylo" title="Crayon : trait libre" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c4-9 6 3 9-4s5-6 9-1"/></svg><span class="lib">Crayon</span></button>
+        <button class="btn outil" data-o="surligneur" title="Surligneur transparent" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3l12 12-5 5L4 8zM4 21h7"/></svg><span class="lib">Surligneur</span></button>
+        <button class="btn outil" data-o="entourer" title="Entourer une case ou une zone" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9.5" ry="6"/></svg><span class="lib">Entourer</span></button>
+        <button class="btn outil" data-o="gomme" title="Gomme : touche un trait pour l'effacer" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 21h12M5 15l8-9 6 6-6 6H8z"/></svg><span class="lib">Gomme</span></button>
+        <button class="coul actif" style="--c:#1f1f1f" data-c="#1f1f1f" title="Noir" aria-label="Noir"></button>
+        <button class="coul" style="--c:#dc2626" data-c="#dc2626" title="Rouge" aria-label="Rouge"></button>
+        <button class="coul" style="--c:#2563eb" data-c="#2563eb" title="Bleu" aria-label="Bleu"></button>
+        <button class="coul" style="--c:#16a34a" data-c="#16a34a" title="Vert" aria-label="Vert"></button>
+        <button class="btn" id="b-epais" title="Épaisseur du trait" aria-pressed="false">Fin</button>
+        <button class="btn" id="b-annul" title="Annuler le dernier trait">↶</button>
+        <button class="btn" id="b-gomme" title="Effacer tous les traits de la page">Tout effacer</button>
       </div>
       <button class="btn" id="b-loupe" title="Loupe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg><span class="lib">Loupe</span></button>
       <button class="btn" id="b-rideau" title="Cacher le bas de la page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 11h18"/><path d="M3 15h18M3 19h18" opacity=".5"/></svg><span class="lib">Rideau</span></button>
@@ -562,6 +568,7 @@ function allerPage(i){
   $("#feuille").classList.remove("complet");$("#b-complet").classList.remove("actif");$("#b-complet").disabled=!p.c;
   $("#num").textContent=`${i+1} / ${lecon.pages.length}`;$("#b-prec").disabled=i===0;$("#b-suiv").disabled=i===lecon.pages.length-1;
   traits=TR[i]||[];rideauY=.12;placerRideau();
+  if(aDossier()&&lecon.questions&&lecon.questions.length){dTraits=TR[cleD(dPage)]||[];dRedessiner();if(compare){d2Traits=TR[cleD(d2Page)]||[];d2Redessiner()}}
   dimensionner();dessinerZones();$("#scene").scrollTop=0;$("#scene").scrollLeft=0;
 }
 function enregistrerProg(){
@@ -610,6 +617,7 @@ function reponseSuivante(){
    Mes traits sur le dossier sont gardés avec ceux de la feuille, sous les clés "d0", "d1"… */
 let vue="",dPage=0,dZoom=1,dTraits=[],surface="f";
 let docA=-1,compare=false,sel=[],d2Page=0,d2Traits=[];
+const cleD=p=>"d"+p+(lecon&&lecon.questions&&lecon.questions.length?"@"+nPage:"");
 const aDossier=()=>!!(lecon&&lecon.dossier&&Array.isArray(lecon.dossier.pages)&&lecon.dossier.pages.length);
 function changerVue(v){
   vue=v;corps.classList.toggle("vue-dossier",v==="dossier");corps.classList.toggle("vue-cote",v==="cote");
@@ -623,7 +631,7 @@ function dAller(i,y){
   if(!aDossier())return;const ps=lecon.dossier.pages;dPage=Math.min(Math.max(i||0,0),ps.length-1);
   $("#d-img").src=urlDe(ps[dPage].l);$("#d-mark").classList.remove("on");
   $("#d-num").textContent=`${dPage+1} / ${ps.length}`;$("#d-prec").disabled=dPage===0;$("#d-suiv").disabled=dPage===ps.length-1;
-  dTraits=TR["d"+dPage]||[];majOnglets();
+  dTraits=TR[cleD(dPage)]||[];majOnglets();
   dDimensionner();const sc=$("#d-scene");sc.scrollLeft=0;
   sc.scrollTop=y?Math.max(0,$("#d-feuille").offsetTop+y*$("#d-feuille").offsetHeight-12):0;
   if(lecon.id!=="tableau"){const p=PROG[lecon.id]=PROG[lecon.id]||{vues:{}};if(p.dp!==dPage){p.dp=dPage;sauverProg()}}
@@ -640,7 +648,7 @@ function dZoomer(z){
   dZoom=Math.min(4,Math.max(1,z));dDimensionner();d2Dimensionner();sc.scrollLeft=fx*sc.scrollWidth-sc.clientWidth/2;sc.scrollTop=fy*sc.scrollHeight-sc.clientHeight/2;
 }
 function dRedessiner(){const c=$("#d-dessin"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of dTraits)tracer(x,t,c)}
-function dGarder(){if(dTraits.length)TR["d"+dPage]=dTraits;else delete TR["d"+dPage];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(compare&&d2Page===dPage){d2Traits=dTraits;d2Redessiner()}}
+function dGarder(){if(dTraits.length)TR[cleD(dPage)]=dTraits;else delete TR[cleD(dPage)];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(compare&&d2Page===dPage){d2Traits=dTraits;d2Redessiner()}}
 
 /* onglets de documents, deux documents côte à côte */
 const docsD=()=>(aDossier()&&lecon.dossier.docs)||[];
@@ -667,7 +675,7 @@ function montrerCompare(){
 function quitterCompare(){compare=false;sel=[];corps.classList.remove("compare");$("#d2-scene").hidden=true;if(surface==="d2")surface="d"}
 function d2Aller(i,y){
   if(!aDossier())return;const ps=lecon.dossier.pages;d2Page=Math.min(Math.max(i||0,0),ps.length-1);
-  $("#d2-img").src=urlDe(ps[d2Page].l);d2Traits=TR["d"+d2Page]||[];
+  $("#d2-img").src=urlDe(ps[d2Page].l);d2Traits=TR[cleD(d2Page)]||[];
   d2Dimensionner();const sc=$("#d2-scene");sc.scrollLeft=0;sc.scrollTop=y?Math.max(0,$("#d2-feuille").offsetTop+y*$("#d2-feuille").offsetHeight-12):0;majOnglets();
 }
 function d2Dimensionner(){
@@ -678,7 +686,7 @@ function d2Dimensionner(){
 }
 new ResizeObserver(()=>d2Dimensionner()).observe($("#d2-scene"));
 function d2Redessiner(){const c=$("#d2-dessin"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of d2Traits)tracer(x,t,c)}
-function d2Garder(){if(d2Traits.length)TR["d"+d2Page]=d2Traits;else delete TR["d"+d2Page];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(d2Page===dPage){dTraits=d2Traits;dRedessiner()}}
+function d2Garder(){if(d2Traits.length)TR[cleD(d2Page)]=d2Traits;else delete TR[cleD(d2Page)];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(d2Page===dPage){dTraits=d2Traits;dRedessiner()}}
 $("#d-onglets").addEventListener("click",e=>{const b=e.target.closest(".onglet");if(b)ouvrirDoc(+b.dataset.k)});
 $("#d-compare").onclick=()=>{
   compare=!compare;
@@ -724,28 +732,93 @@ const placerRideau=()=>{$("#rideau").style.top=rideauY*100+"%"};
  rid.addEventListener("pointerup",()=>g=false);rid.addEventListener("pointercancel",()=>g=false);}
 
 /* ---------- crayon ---------- */
-let couleur="#dc2626",epais=false,enTrait=null;
+let couleur="#dc2626",outil="stylo",epaisseur=0;
 function garderTraits(){if(traits.length)TR[nPage]=traits;else delete TR[nPage];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR)}
 function redessiner(){const c=$("#dessin"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of traits)tracer(x,t,c)}
-function tracer(x,t,c){x.strokeStyle=t.c;x.lineCap=x.lineJoin="round";x.lineWidth=(t.e?.022:.004)*c.width;x.beginPath();
-  t.p.forEach(([a,b],i)=>i?x.lineTo(a*c.width,b*c.height):x.moveTo(a*c.width,b*c.height));if(t.p.length===1)x.lineTo(t.p[0][0]*c.width+.5,t.p[0][1]*c.height);x.stroke()}
+/* Un trait : {k:"p" crayon | "s" surligneur | "o" ellipse, c couleur, w 0 fin / 1 épais, p points}. Les anciens traits {c,e,p} restent valables. */
+function tracer(x,t,c){
+  const k=t.k||(t.e?"s":"p"),w=t.w||0;x.save();x.strokeStyle=t.c;x.lineCap=x.lineJoin="round";
+  if(k==="o"){
+    const[a,b]=t.p,cx=(a[0]+b[0])/2*c.width,cy=(a[1]+b[1])/2*c.height,rx=Math.max(2,Math.abs(b[0]-a[0])/2*c.width),ry=Math.max(2,Math.abs(b[1]-a[1])/2*c.height);
+    x.lineWidth=(w?.0085:.0045)*c.width;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.stroke();x.restore();return;
+  }
+  x.lineWidth=(k==="s"?(w?.04:.022):(w?.0085:.004))*c.width;if(k==="s"&&!/^rgba/.test(t.c))x.globalAlpha=.38;
+  x.beginPath();t.p.forEach(([a,b],i)=>i?x.lineTo(a*c.width,b*c.height):x.moveTo(a*c.width,b*c.height));
+  if(t.p.length===1)x.lineTo(t.p[0][0]*c.width+.5,t.p[0][1]*c.height);x.stroke();x.restore();
+}
 const arr=([a,b])=>[Math.round(a*1e4)/1e4,Math.round(b*1e4)/1e4];
-const toile=$("#dessin");
-toile.addEventListener("pointerdown",e=>{toile.setPointerCapture(e.pointerId);enTrait={c:couleur,e:epais,p:[arr(pos(e,toile))]};traits.push(enTrait);redessiner()});
-toile.addEventListener("pointermove",e=>{if(!enTrait)return;enTrait.p.push(arr(pos(e,toile)));redessiner()});
-const finTrait=()=>{if(enTrait){enTrait=null;garderTraits()}};
-toile.addEventListener("pointerup",finTrait);toile.addEventListener("pointercancel",finTrait);
-toile.addEventListener("pointerdown",()=>surface="f",true);
-const dToile=$("#d-dessin");let dTrait=null;
-dToile.addEventListener("pointerdown",e=>{surface="d";dToile.setPointerCapture(e.pointerId);dTrait={c:couleur,e:epais,p:[arr(pos(e,dToile))]};dTraits.push(dTrait);dRedessiner()});
-dToile.addEventListener("pointermove",e=>{if(!dTrait)return;dTrait.p.push(arr(pos(e,dToile)));dRedessiner()});
-const dFin=()=>{if(dTrait){dTrait=null;dGarder()}};
-const d2Toile=$("#d2-dessin");let d2Trait=null;
-d2Toile.addEventListener("pointerdown",e=>{surface="d2";d2Toile.setPointerCapture(e.pointerId);d2Trait={c:couleur,e:epais,p:[arr(pos(e,d2Toile))]};d2Traits.push(d2Trait);d2Redessiner()});
-d2Toile.addEventListener("pointermove",e=>{if(!d2Trait)return;d2Trait.p.push(arr(pos(e,d2Toile)));d2Redessiner()});
-const d2Fin=()=>{if(d2Trait){d2Trait=null;d2Garder()}};
-d2Toile.addEventListener("pointerup",d2Fin);d2Toile.addEventListener("pointercancel",d2Fin);
-dToile.addEventListener("pointerup",dFin);dToile.addEventListener("pointercancel",dFin);
+/* Détecte la case (rectangle délimité par des traits) autour d'un point de l'image : remplissage par couleur voisine. null si rien de net. */
+function cellule(img,fx,fy){
+  if(!img||!img.naturalWidth)return null;
+  const W=420,H=Math.round(W*img.naturalHeight/img.naturalWidth),cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const x=cv.getContext("2d",{willReadFrequently:true});let d;
+  try{x.drawImage(img,0,0,W,H);d=x.getImageData(0,0,W,H).data}catch(e){return null}
+  const lum=i=>(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+  let sx=Math.min(W-1,Math.max(0,Math.round(fx*W))),sy=Math.min(H-1,Math.max(0,Math.round(fy*H)));
+  if(lum(sy*W+sx)<150){ // je suis tombé sur une lettre ou un trait : je cherche un fond clair tout près
+    let ok=false;for(let r=1;r<=7&&!ok;r++)for(let dy=-r;dy<=r&&!ok;dy++)for(let dx=-r;dx<=r&&!ok;dx++){const a=sx+dx,b=sy+dy;if(a>=0&&b>=0&&a<W&&b<H&&lum(b*W+a)>=200){sx=a;sy=b;ok=true}}
+    if(!ok)return null;
+  }
+  const i0=sy*W+sx,R=d[i0*4],G=d[i0*4+1],B=d[i0*4+2],vu=new Uint8Array(W*H),pile=[i0],max=W*H*.3;let n=0,x1=sx,x2=sx,y1=sy,y2=sy;
+  vu[i0]=1;
+  while(pile.length){
+    const i=pile.pop();n++;if(n>max)return null;const px=i%W,py=(i-px)/W;
+    if(px<x1)x1=px;if(px>x2)x2=px;if(py<y1)y1=py;if(py>y2)y2=py;
+    for(const j of [i-1,i+1,i-W,i+W]){
+      if(j<0||j>=W*H||vu[j])continue;if((j===i-1&&px===0)||(j===i+1&&px===W-1))continue;
+      if(Math.abs(d[j*4]-R)+Math.abs(d[j*4+1]-G)+Math.abs(d[j*4+2]-B)<90){vu[j]=1;pile.push(j)}
+    }
+  }
+  const w=(x2-x1+1)/W,h=(y2-y1+1)/H;if(w<.02||h<.008||w>.7||h>.5)return null;
+  return [x1/W,y1/H,w,h];
+}
+const cl01=v=>Math.min(1,Math.max(0,v));
+/* Gomme : retire le trait touché */
+function gommer(api,p,c){
+  const L=api.get(),tol=.022*c.width;let touche=false;
+  const px=([a,b])=>[a*c.width,b*c.height],P=px(p);
+  for(let n=L.length-1;n>=0;n--){
+    const t=L[n],k=t.k||(t.e?"s":"p");let hit=false;
+    if(k==="o"){const[a,b]=t.p.map(px),mx=Math.min(a[0],b[0])-tol,Mx=Math.max(a[0],b[0])+tol,my=Math.min(a[1],b[1])-tol,My=Math.max(a[1],b[1])+tol;hit=P[0]>=mx&&P[0]<=Mx&&P[1]>=my&&P[1]<=My}
+    else{const q=t.p.map(px);for(let i=0;i<q.length&&!hit;i++){const A=q[i],B=q[i+1]||A,dx=B[0]-A[0],dy=B[1]-A[1],l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/l));hit=Math.hypot(P[0]-(A[0]+u*dx),P[1]-(A[1]+u*dy))<tol+(k==="s"?c.width*.012:0)}}
+    if(hit){L.splice(n,1);touche=true;break}
+  }
+  return touche;
+}
+/* Branche crayon, surligneur, gomme et « entourer » sur une surface (feuille, document A, document B) */
+function brancher(toile,api){
+  let cur=null,gom=false,dep=null;
+  toile.addEventListener("pointerdown",e=>{
+    surface=api.surf;toile.setPointerCapture(e.pointerId);const p=arr(pos(e,toile));
+    if(outil==="gomme"){gom=true;if(gommer(api,p,toile)){api.garder();api.redessiner()}return}
+    if(outil==="entourer"){dep=p;cur={k:"o",c:couleur,w:epaisseur,p:[p,p]}}
+    else cur={k:outil==="surligneur"?"s":"p",c:couleur,w:epaisseur,p:[p]};
+    api.get().push(cur);api.redessiner();
+  });
+  toile.addEventListener("pointermove",e=>{
+    const p=arr(pos(e,toile));
+    if(gom){if(gommer(api,p,toile)){api.garder();api.redessiner()}return}
+    if(!cur)return;
+    if(cur.k==="o")cur.p=[dep,p];else cur.p.push(p);api.redessiner();
+  });
+  const fin=()=>{
+    if(gom){gom=false;return}
+    if(!cur)return;
+    if(cur.k==="o"){
+      const[a,b]=cur.p,bouge=Math.hypot((b[0]-a[0])*toile.width,(b[1]-a[1])*toile.height)>toile.width*.02;
+      if(!bouge){ // un simple toucher : j'entoure proprement la case touchée
+        const z=cellule(api.img(),a[0],a[1]);
+        if(z){const[x,y,w,h]=z,mx=w*.2+.004,my=h*.2+.004;cur.p=[[cl01(x-mx),cl01(y-my)],[cl01(x+w+mx),cl01(y+h+my)]].map(arr)}
+        else cur.p=[[cl01(a[0]-.07),cl01(a[1]-.03)],[cl01(a[0]+.07),cl01(a[1]+.03)]].map(arr);
+      }else cur.p=[[Math.min(a[0],b[0]),Math.min(a[1],b[1])],[Math.max(a[0],b[0]),Math.max(a[1],b[1])]].map(arr);
+    }
+    cur=null;dep=null;api.garder();api.redessiner();
+  };
+  toile.addEventListener("pointerup",fin);toile.addEventListener("pointercancel",fin);
+}
+brancher($("#dessin"),{surf:"f",get:()=>traits,garder:()=>garderTraits(),redessiner:()=>redessiner(),img:()=>$("#img-l")});
+brancher($("#d-dessin"),{surf:"d",get:()=>dTraits,garder:()=>dGarder(),redessiner:()=>dRedessiner(),img:()=>$("#d-img")});
+brancher($("#d2-dessin"),{surf:"d2",get:()=>d2Traits,garder:()=>d2Garder(),redessiner:()=>d2Redessiner(),img:()=>$("#d2-img")});
 
 /* ---------- édition des cadres ---------- */
 let debut=null;const feuille=$("#feuille"),trace=$("#trace");
@@ -806,7 +879,9 @@ $("#b-rideau").onclick=e=>{const on=corps.classList.toggle("rideau");e.currentTa
 const surDossier=()=>aDossier()&&vue!==""&&(vue==="dossier"||surface==="d"||surface==="d2");
 $("#b-gomme").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits=[];d2Garder();d2Redessiner()}else{dTraits=[];dGarder();dRedessiner()}}else{traits=[];garderTraits();redessiner()}};
 $("#b-annul").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits.pop();d2Garder();d2Redessiner()}else{dTraits.pop();dGarder();dRedessiner()}}else{traits.pop();garderTraits();redessiner()}};
-document.querySelectorAll(".coul").forEach(b=>b.onclick=()=>{document.querySelectorAll(".coul").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");couleur=b.dataset.c;epais=!!b.dataset.epais});
+document.querySelectorAll(".coul").forEach(b=>b.onclick=()=>{document.querySelectorAll(".coul").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");couleur=b.dataset.c});
+document.querySelectorAll(".outil").forEach(b=>b.onclick=()=>{outil=b.dataset.o;document.querySelectorAll(".outil").forEach(x=>{x.classList.toggle("actif",x===b);x.setAttribute("aria-pressed",x===b)})});
+$("#b-epais").onclick=e=>{epaisseur=epaisseur?0:1;e.currentTarget.textContent=epaisseur?"Épais":"Fin";e.currentTarget.setAttribute("aria-pressed",!!epaisseur)};
 $("#b-menu").onclick=e=>{e.stopPropagation();majMenu();$("#menu").classList.toggle("ouvert")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#menu,#b-menu"))$("#menu").classList.remove("ouvert")});
 function majMenu(){$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}

@@ -1024,12 +1024,21 @@ function majBandeau(){
   $("#bq-n").textContent=nPage+1;$("#bq-titre").textContent=(et&&et.titre)||(qs[0]&&qs[0].consigne)||"Étape "+(nPage+1);$("#bq-compteur").textContent=`${nPage+1} / ${lecon.pages.length}`;
 }
 /* liens cliquables (zones de la feuille → document ou fiche-outil) */
+function indexCible(c,D){
+  D=D||docsD();let m;
+  if(m=/^doc-(.+)$/i.exec(c))return D.findIndex(d=>String(d.n)===m[1]||String(d.cle||"").toLowerCase()===c.toLowerCase());
+  return D.findIndex(d=>String(d.cle||"").toLowerCase()===c.toLowerCase()||String(d.n).toLowerCase().replace(/\s+/g,"-")===c.toLowerCase());
+}
 function ouvrirCible(c){
-  const D=docsD();let k=-1,m;
-  if(m=/^doc-(.+)$/i.exec(c))k=D.findIndex(d=>String(d.n)===m[1]||String(d.cle||"").toLowerCase()===c.toLowerCase());
-  else k=D.findIndex(d=>String(d.cle||"").toLowerCase()===c.toLowerCase()||String(d.n).toLowerCase().replace(/\s+/g,"-")===c.toLowerCase());
-  if(k<0){toast(m?`Document ${m[1]} : introuvable dans le dossier.`:`« ${c} » n'est pas jointe à cette leçon.`);return}
+  const k=indexCible(c),m=/^doc-(.+)$/i.exec(c);
+  if(k<0){toast(!aDossier()?"Je joins d'abord le dossier documentaire (menu « … »), puis ce lien s'ouvrira.":m?`Document ${m[1]} : introuvable dans le dossier.`:`« ${c} » n'est pas jointe à cette leçon.`);return}
   ouvrirDoc(k);
+}
+/* ce qui ne marchera pas encore : liens hors de la feuille ou sans document */
+function bilanLiens(){
+  const L=lecon.liens||[],hors=L.filter(l=>(+l.page||1)>lecon.pages.length).length,D=docsD();
+  const sans=L.filter(l=>(+l.page||1)<=lecon.pages.length&&indexCible(l.cible,D)<0).length;
+  return {hors,sans};
 }
 function dessinerLiens(){
   const box=$("#liens");if(!box)return;box.innerHTML="";if(!lecon||!Array.isArray(lecon.liens))return;
@@ -1038,6 +1047,11 @@ function dessinerLiens(){
     Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
     d.onpointerdown=e=>{if(mode)return;e.stopPropagation();ouvrirCible(l.cible)};box.appendChild(d);
   });
+}
+function fusionnerDocs(l){
+  if(!l.dossier||!(l.docsPlus||[]).length)return;
+  const P=l.docsPlus,D=(l.dossier.docs||[]).filter(d=>!P.some(x=>String(x.n)===String(d.n)));
+  D.push(...P.filter(x=>x.p<l.dossier.pages.length));D.sort((a,b)=>(a.p-b.p)||((a.y||0)-(b.y||0)));l.dossier.docs=D;
 }
 /* lecture des fichiers (formats tolérants) */
 function nz(z){
@@ -1074,12 +1088,16 @@ const qUI={
     if(R.questions.length){lecon.questions=R.questions}
     if(R.liens.length)lecon.liens=R.liens;
     if(R.etapes.length)lecon.etapes=R.etapes;
-    if(R.docs.length&&aDossier()){
-      const D=lecon.dossier.docs=(lecon.dossier.docs||[]).filter(d=>!R.docs.some(x=>String(x.n)===String(d.n)));D.push(...R.docs);D.sort((a,b)=>(a.p-b.p)||((a.y||0)-(b.y||0)));
+    if(R.docs.length){
+      lecon.docsPlus=[...(lecon.docsPlus||[]).filter(d=>!R.docs.some(x=>String(x.n)===String(d.n))),...R.docs];
+      if(aDossier())fusionnerDocs(lecon);
     }
     sauverLecon(lecon);qvues=new Set();qpistes=new Set();enregistrerProg();
     $("#v-q").classList.remove("ouvert");majBandeau();$("#b-tout").textContent=aQ()?"Correction":"Tout montrer";document.body.classList.toggle("a-q",aQ());majOnglets();allerPage(nPage);
-    toast(`Joint : ${pl(R.questions.length,"question")}, ${pl(R.liens.length,"lien")}.`+(R.avert.length?` ${R.avert.length} avertissement(s).`:""));
+    const bl=bilanLiens();let msg=`Joint : ${pl(R.questions.length,"question")}, ${pl(R.liens.length,"lien")}.`;
+    if(R.liens.length&&!aDossier())msg+=" Je joins aussi le dossier documentaire (menu « … ») pour que les liens s'ouvrent.";
+    else{if(bl.sans)msg+=` ${pl(bl.sans,"lien")} sans document trouvé dans le dossier.`;if(bl.hors)msg+=` ${pl(bl.hors,"lien")} sur des pages absentes de la feuille.`}
+    toast(msg+(R.avert.length?` ${R.avert.length} avertissement(s).`:""));
     if(R.avert.length)console.warn(R.avert.join("\n"));
   },
   async retirer(){
@@ -1482,7 +1500,7 @@ const dossierUI={
     $("#v-dos").classList.add("ouvert");
   },
   async enregistrer(l,dossier){
-    const ancien=l.dossier;if(dossier)l.dossier=dossier;else delete l.dossier;
+    const ancien=l.dossier;if(dossier){l.dossier=dossier;fusionnerDocs(l)}else delete l.dossier;
     if(DB){const o=clone(l);delete o.id;await DB.doc("lecons/"+l.id).set(o)}
     if(AS&&ancien)(ancien.pages||[]).forEach(p=>{if(p.l)AS.delete(p.l).catch(()=>{})});
     if(lecon&&lecon.id===l.id){lecon=l;$("#grp-dos").hidden=!aDossier();if(aDossier()){dAller(0);changerVue("dossier")}else changerVue("")}

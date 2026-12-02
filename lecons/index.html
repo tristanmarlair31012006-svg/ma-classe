@@ -116,9 +116,23 @@ body.rideau #rideau{display:block}
 body.vue-dossier #scene{display:none}body.vue-dossier #dossier{display:flex;border-left:none}
 body.vue-cote #dossier{display:flex}
 #d-barre{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
-#d-barre .btn{min-height:44px;min-width:44px}
+#d-barre .btn{min-height:48px;min-width:48px}
 #d-titre{font-weight:600;color:var(--acc)}#d-num{font-weight:600;min-width:58px;text-align:center}
 #d-docs{min-height:44px;max-width:200px}
+#d-onglets{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.onglet{min-height:48px;min-width:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:16px;color:var(--ink)}
+.onglet:hover{border-color:var(--acc)}
+.onglet.a{background:var(--acc);color:#fff;border-color:var(--acc)}
+.onglet.b{background:#b45309;color:#fff;border-color:#b45309}
+#d-panes{flex:1;display:flex;min-height:0}
+#d2-scene{flex:1;overflow:auto;display:flex;align-items:flex-start;padding:14px;background:var(--bg);border-left:3px solid #b45309}
+#d2-feuille{position:relative;background:#fff;box-shadow:var(--shadow);flex:none;margin:0 auto;user-select:none;-webkit-user-select:none}
+#d2-feuille>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#d2-dessin{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none}
+body.crayon #d2-dessin{pointer-events:auto;cursor:crosshair}
+body.compare #d-prec,body.compare #d-num,body.compare #d-suiv{display:none}
+body.inverse #plan{flex-direction:row-reverse}
+body.inverse #dossier{border-left:none;border-right:3px solid var(--acc2)}
 #d-scene{flex:1;overflow:auto;display:flex;align-items:flex-start;padding:14px;background:var(--bg)}
 #d-feuille{position:relative;background:#fff;box-shadow:var(--shadow);flex:none;margin:0 auto;user-select:none;-webkit-user-select:none}
 #d-feuille>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -128,7 +142,7 @@ body.vue-cote #dossier{display:flex}
 body.crayon #d-dessin{pointer-events:auto;cursor:crosshair}
 body.vue-dossier .rep,body.vue-dossier #grp-pages{display:none}
 #grp-dos .btn{font-weight:600}
-@media(max-width:899px){#b-cote{display:none}body.vue-cote #dossier{display:none}}
+@media(max-width:899px){#b-cote,#b-inverser,#d-compare{display:none}body.vue-cote #dossier{display:none}}
 #bandeau-ed{display:none;background:#fff1e3;color:#8a4b00;text-align:center;padding:8px;font-size:15px}body.edition #bandeau-ed{display:block}
 
 #barre{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;position:relative}
@@ -223,12 +237,19 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="d-prec" title="Page précédente du dossier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button>
       <span id="d-num"></span>
       <button class="btn" id="d-suiv" title="Page suivante du dossier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button>
-      <select id="d-docs" aria-label="Aller au document"></select>
+      <select id="d-docs" aria-label="Aller au document" hidden></select>
+      <button class="btn" id="d-compare" title="Afficher deux documents en même temps" hidden>Comparer</button>
       <button class="btn" id="d-moins" title="Dézoomer">−</button>
       <button class="btn" id="d-plus" title="Zoomer">+</button>
     </div>
-    <div id="d-scene">
-      <div id="d-feuille"><img id="d-img" alt=""><div id="d-mark"></div><canvas id="d-dessin"></canvas></div>
+    <div id="d-onglets" role="tablist" aria-label="Documents du dossier" hidden></div>
+    <div id="d-panes">
+      <div id="d-scene">
+        <div id="d-feuille"><img id="d-img" alt=""><div id="d-mark"></div><canvas id="d-dessin"></canvas></div>
+      </div>
+      <div id="d2-scene" hidden>
+        <div id="d2-feuille"><img id="d2-img" alt=""><canvas id="d2-dessin"></canvas></div>
+      </div>
     </div>
   </div>
   </div>
@@ -241,6 +262,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div class="grp" id="grp-dos" hidden>
       <button class="btn" id="b-dossier" title="Passer de la feuille au dossier documentaire (D)">Dossier</button>
       <button class="btn" id="b-cote" title="Feuille et dossier côte à côte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span class="lib">Côte à côte</span></button>
+      <button class="btn" id="b-inverser" title="Inverser la feuille et le dossier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span class="lib">Inverser</span></button>
     </div>
     <div class="grp" id="grp-pages">
       <button class="btn" id="b-prec" title="Page précédente (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -520,13 +542,13 @@ async function ouvrir(id,page){
   if(DB){try{const s=await DB.doc("traits/"+trKey).get();if(s.exists)TR=clone((s.data()||{}).p||{})}catch(e){}}else TR=loc.lire("tr-"+trKey,{});
   if(lecon.type==="tableau"&&mode!=="crayon")changerMode("crayon");
   allerPage(Math.min(Math.max(page||0,0),lecon.pages.length-1));
-  $("#grp-dos").hidden=!aDossier();dZoom=1;
-  if(aDossier()){dAller(((PROG[lecon.id]||{}).dp)||0);changerVue(loc.lire("cote",false)?"cote":"")}else changerVue("");
+  $("#grp-dos").hidden=!aDossier();dZoom=1;docA=-1;quitterCompare();
+  if(aDossier()){dAller(((PROG[lecon.id]||{}).dp)||0);changerVue(loc.lire("cote",true)&&innerWidth>=900?"cote":"")}else changerVue("");
   location.hash=id;
 }
 function fermer(){
   lecon=null;if(mode)changerMode(mode);
-  corps.classList.remove("en-lecon","rideau","tableau","document","vue-dossier","vue-cote");vue="";document.documentElement.removeAttribute("data-projection");$("#b-rideau").classList.remove("actif");
+  corps.classList.remove("en-lecon","rideau","tableau","document","vue-dossier","vue-cote");vue="";quitterCompare();document.documentElement.removeAttribute("data-projection");$("#b-rideau").classList.remove("actif");
   appliquerFond();if(location.hash)history.replaceState(null,"",location.pathname);accueil();
 }
 let traits=[];
@@ -587,6 +609,7 @@ function reponseSuivante(){
    vue : "" = feuille seule, "dossier" = dossier seul, "cote" = les deux côte à côte
    Mes traits sur le dossier sont gardés avec ceux de la feuille, sous les clés "d0", "d1"… */
 let vue="",dPage=0,dZoom=1,dTraits=[],surface="f";
+let docA=-1,compare=false,sel=[],d2Page=0,d2Traits=[];
 const aDossier=()=>!!(lecon&&lecon.dossier&&Array.isArray(lecon.dossier.pages)&&lecon.dossier.pages.length);
 function changerVue(v){
   vue=v;corps.classList.toggle("vue-dossier",v==="dossier");corps.classList.toggle("vue-cote",v==="cote");
@@ -600,9 +623,7 @@ function dAller(i,y){
   if(!aDossier())return;const ps=lecon.dossier.pages;dPage=Math.min(Math.max(i||0,0),ps.length-1);
   $("#d-img").src=urlDe(ps[dPage].l);$("#d-mark").classList.remove("on");
   $("#d-num").textContent=`${dPage+1} / ${ps.length}`;$("#d-prec").disabled=dPage===0;$("#d-suiv").disabled=dPage===ps.length-1;
-  dTraits=TR["d"+dPage]||[];
-  const docs=lecon.dossier.docs||[],sel=$("#d-docs");sel.hidden=!docs.length;
-  if(docs.length){sel.innerHTML='<option value="">Aller au doc…</option>'+docs.map((d,k)=>`<option value="${k}">Doc ${d.n} · p. ${d.p+1}</option>`).join("");sel.value=""}
+  dTraits=TR["d"+dPage]||[];majOnglets();
   dDimensionner();const sc=$("#d-scene");sc.scrollLeft=0;
   sc.scrollTop=y?Math.max(0,$("#d-feuille").offsetTop+y*$("#d-feuille").offsetHeight-12):0;
   if(lecon.id!=="tableau"){const p=PROG[lecon.id]=PROG[lecon.id]||{vues:{}};if(p.dp!==dPage){p.dp=dPage;sauverProg()}}
@@ -616,16 +637,61 @@ function dDimensionner(){
 new ResizeObserver(()=>dDimensionner()).observe($("#d-scene"));
 function dZoomer(z){
   const sc=$("#d-scene"),fx=(sc.scrollLeft+sc.clientWidth/2)/Math.max(1,sc.scrollWidth),fy=(sc.scrollTop+sc.clientHeight/2)/Math.max(1,sc.scrollHeight);
-  dZoom=Math.min(4,Math.max(1,z));dDimensionner();sc.scrollLeft=fx*sc.scrollWidth-sc.clientWidth/2;sc.scrollTop=fy*sc.scrollHeight-sc.clientHeight/2;
+  dZoom=Math.min(4,Math.max(1,z));dDimensionner();d2Dimensionner();sc.scrollLeft=fx*sc.scrollWidth-sc.clientWidth/2;sc.scrollTop=fy*sc.scrollHeight-sc.clientHeight/2;
 }
 function dRedessiner(){const c=$("#d-dessin"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of dTraits)tracer(x,t,c)}
-function dGarder(){if(dTraits.length)TR["d"+dPage]=dTraits;else delete TR["d"+dPage];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR)}
-$("#b-dossier").onclick=()=>changerVue(vue==="dossier"?(loc.lire("cote",false)&&innerWidth>=900?"cote":""):"dossier");
+function dGarder(){if(dTraits.length)TR["d"+dPage]=dTraits;else delete TR["d"+dPage];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(compare&&d2Page===dPage){d2Traits=dTraits;d2Redessiner()}}
+
+/* onglets de documents, deux documents côte à côte */
+const docsD=()=>(aDossier()&&lecon.dossier.docs)||[];
+const nomDoc=d=>/^\d+$/.test(String(d.n))?"Document "+d.n:String(d.n);
+function docDeLaPage(p){let k=-1;docsD().forEach((d,i)=>{if(d.p<=p)k=i});return k}
+function majOnglets(){
+  const D=docsD(),box=$("#d-onglets");box.hidden=!D.length;$("#d-compare").hidden=D.length<2;$("#d-compare").classList.toggle("actif",compare);
+  const a=compare?sel[0]:(D[docA]&&D[docA].p===dPage?docA:docDeLaPage(dPage)),b=compare?sel[1]:-1;
+  box.innerHTML=D.map((d,k)=>`<button class="onglet${k===a?" a":""}${k===b?" b":""}" role="tab" aria-selected="${k===a||k===b}" data-k="${k}">${escH(nomDoc(d))}${compare&&k===a?" · A":""}${compare&&k===b?" · B":""}</button>`).join("");
+}
+function marquer(d){const m=$("#d-mark");m.style.top=d.y*100+"%";m.classList.remove("on");void m.offsetWidth;m.classList.add("on")}
+function ouvrirDoc(k){
+  const d=docsD()[k];if(!d)return;
+  if(vue==="")changerVue(innerWidth>=900?"cote":"dossier");
+  if(compare){if(!sel.includes(k)){sel.push(k);if(sel.length>2)sel.shift()}montrerCompare();return}
+  docA=k;dAller(d.p,d.y);marquer(d);
+}
+function montrerCompare(){
+  corps.classList.toggle("compare",compare);$("#d2-scene").hidden=!compare;
+  if(!compare){majOnglets();return}
+  const D=docsD(),a=D[sel[0]],b=D[sel[1]];if(!a||!b)return;
+  dAller(a.p,a.y);marquer(a);d2Aller(b.p,b.y);
+}
+function quitterCompare(){compare=false;sel=[];corps.classList.remove("compare");$("#d2-scene").hidden=true;if(surface==="d2")surface="d"}
+function d2Aller(i,y){
+  if(!aDossier())return;const ps=lecon.dossier.pages;d2Page=Math.min(Math.max(i||0,0),ps.length-1);
+  $("#d2-img").src=urlDe(ps[d2Page].l);d2Traits=TR["d"+d2Page]||[];
+  d2Dimensionner();const sc=$("#d2-scene");sc.scrollLeft=0;sc.scrollTop=y?Math.max(0,$("#d2-feuille").offsetTop+y*$("#d2-feuille").offsetHeight-12):0;majOnglets();
+}
+function d2Dimensionner(){
+  if(!aDossier()||!compare)return;const sc=$("#d2-scene"),L=sc.clientWidth-28,H=sc.clientHeight-28;if(L<=0||H<=0)return;
+  const r=lecon.dossier.pages[d2Page].ratio,w=Math.min(L,H/r)*dZoom,f=$("#d2-feuille");
+  f.style.width=w+"px";f.style.height=w*r+"px";
+  const c=$("#d2-dessin"),e=Math.min(devicePixelRatio,2);c.width=Math.round(w*e);c.height=Math.round(w*r*e);d2Redessiner();
+}
+new ResizeObserver(()=>d2Dimensionner()).observe($("#d2-scene"));
+function d2Redessiner(){const c=$("#d2-dessin"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);for(const t of d2Traits)tracer(x,t,c)}
+function d2Garder(){if(d2Traits.length)TR["d"+d2Page]=d2Traits;else delete TR["d"+d2Page];if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);if(d2Page===dPage){dTraits=d2Traits;dRedessiner()}}
+$("#d-onglets").addEventListener("click",e=>{const b=e.target.closest(".onglet");if(b)ouvrirDoc(+b.dataset.k)});
+$("#d-compare").onclick=()=>{
+  compare=!compare;
+  if(compare){const D=docsD(),a=Math.max(0,docDeLaPage(dPage));sel=[a,(a+1)%D.length];if(vue==="")changerVue(innerWidth>=900?"cote":"dossier")}
+  else{docA=sel[0]===undefined?-1:sel[0];quitterCompare()}
+  montrerCompare();requestAnimationFrame(()=>{dDimensionner();d2Dimensionner()});
+};
+$("#b-inverser").onclick=()=>{const on=corps.classList.toggle("inverse");loc.ecrire("inverse",on);$("#b-inverser").classList.toggle("actif",on)};
+corps.classList.toggle("inverse",loc.lire("inverse",false));$("#b-inverser").classList.toggle("actif",loc.lire("inverse",false));
+$("#b-dossier").onclick=()=>changerVue(vue==="dossier"?(loc.lire("cote",true)&&innerWidth>=900?"cote":""):"dossier");
 $("#b-cote").onclick=()=>{const v=vue==="cote"?"":"cote";loc.ecrire("cote",v==="cote");changerVue(v)};
 $("#d-prec").onclick=()=>dAller(dPage-1);$("#d-suiv").onclick=()=>dAller(dPage+1);
 $("#d-plus").onclick=()=>dZoomer(dZoom+.5);$("#d-moins").onclick=()=>dZoomer(dZoom-.5);
-$("#d-docs").onchange=e=>{const d=(lecon.dossier.docs||[])[+e.target.value];if(!d)return;if(vue==="")changerVue("dossier");
-  dAller(d.p,d.y);const m=$("#d-mark");m.style.top=d.y*100+"%";m.classList.remove("on");void m.offsetWidth;m.classList.add("on")}; // repère mauve à hauteur du titre
 
 /* ---------- taille, loupe ---------- */
 function dimensionner(){
@@ -674,6 +740,11 @@ const dToile=$("#d-dessin");let dTrait=null;
 dToile.addEventListener("pointerdown",e=>{surface="d";dToile.setPointerCapture(e.pointerId);dTrait={c:couleur,e:epais,p:[arr(pos(e,dToile))]};dTraits.push(dTrait);dRedessiner()});
 dToile.addEventListener("pointermove",e=>{if(!dTrait)return;dTrait.p.push(arr(pos(e,dToile)));dRedessiner()});
 const dFin=()=>{if(dTrait){dTrait=null;dGarder()}};
+const d2Toile=$("#d2-dessin");let d2Trait=null;
+d2Toile.addEventListener("pointerdown",e=>{surface="d2";d2Toile.setPointerCapture(e.pointerId);d2Trait={c:couleur,e:epais,p:[arr(pos(e,d2Toile))]};d2Traits.push(d2Trait);d2Redessiner()});
+d2Toile.addEventListener("pointermove",e=>{if(!d2Trait)return;d2Trait.p.push(arr(pos(e,d2Toile)));d2Redessiner()});
+const d2Fin=()=>{if(d2Trait){d2Trait=null;d2Garder()}};
+d2Toile.addEventListener("pointerup",d2Fin);d2Toile.addEventListener("pointercancel",d2Fin);
 dToile.addEventListener("pointerup",dFin);dToile.addEventListener("pointercancel",dFin);
 
 /* ---------- édition des cadres ---------- */
@@ -732,9 +803,9 @@ $("#b-complet").onclick=e=>{e.currentTarget.classList.toggle("actif",$("#feuille
 $("#b-crayon").onclick=()=>changerMode("crayon");$("#b-loupe").onclick=()=>changerMode("loupe");
 $("#b-rideau").onclick=e=>{const on=corps.classList.toggle("rideau");e.currentTarget.classList.toggle("actif",on);if(on){rideauY=.12;placerRideau()}};
 // Annuler / Effacer agissent sur la surface où j'ai écrit en dernier (feuille ou dossier)
-const surDossier=()=>aDossier()&&vue!==""&&(vue==="dossier"||surface==="d");
-$("#b-gomme").onclick=()=>{if(surDossier()){dTraits=[];dGarder();dRedessiner()}else{traits=[];garderTraits();redessiner()}};
-$("#b-annul").onclick=()=>{if(surDossier()){dTraits.pop();dGarder();dRedessiner()}else{traits.pop();garderTraits();redessiner()}};
+const surDossier=()=>aDossier()&&vue!==""&&(vue==="dossier"||surface==="d"||surface==="d2");
+$("#b-gomme").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits=[];d2Garder();d2Redessiner()}else{dTraits=[];dGarder();dRedessiner()}}else{traits=[];garderTraits();redessiner()}};
+$("#b-annul").onclick=()=>{if(surDossier()){if(compare&&surface==="d2"){d2Traits.pop();d2Garder();d2Redessiner()}else{dTraits.pop();dGarder();dRedessiner()}}else{traits.pop();garderTraits();redessiner()}};
 document.querySelectorAll(".coul").forEach(b=>b.onclick=()=>{document.querySelectorAll(".coul").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");couleur=b.dataset.c;epais=!!b.dataset.epais});
 $("#b-menu").onclick=e=>{e.stopPropagation();majMenu();$("#menu").classList.toggle("ouvert")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#menu,#b-menu"))$("#menu").classList.remove("ouvert")});

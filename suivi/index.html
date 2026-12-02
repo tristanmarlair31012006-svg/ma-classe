@@ -106,6 +106,29 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .famh{scroll-margin-top:80px}
 .trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
 .trip div{border-radius:8px;padding:5px;background:var(--bg)}
+.hg{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;min-width:660px}
+.hg th{font-weight:600;font-size:13px;text-align:center;padding:4px 0}.hg th small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.hg .ph{width:86px;font-size:12px;color:var(--muted);text-align:left;vertical-align:middle;padding:0}.hg .ph b{display:block;color:var(--ink);font-size:13px}
+.gc{width:100%;height:100%;min-height:58px;border-radius:10px;border:1.5px dashed var(--line);background:none;color:var(--ink);padding:5px 7px;text-align:left;font:500 12.5px/1.25 'Lexend',system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:flex-start}
+.gc:hover{border-color:var(--or)}.gc.sel{outline:3px solid var(--or);outline-offset:1px}
+.gc.full{border:0;background:var(--gcol,#8b87a6);color:var(--gtx,#fff)}
+.gc.auto{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 6px,transparent 6px 13px)}
+.gc.x{opacity:.45}.gc.x b{text-decoration:line-through}
+.gc .gt{font:700 10.5px/1 'Lexend',system-ui,sans-serif;letter-spacing:.04em;opacity:.9}.gc .gn{font-size:11.5px;opacity:.9;overflow-wrap:anywhere}
+.gc.off{background:var(--bg);border-style:solid;color:var(--muted);cursor:default}
+.gleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:8px 0}.gleg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+.wkseg{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}.wkseg button{flex:none;border:2px solid var(--line);background:none;border-radius:10px;padding:6px 10px;font:600 13px 'Lexend',system-ui,sans-serif;cursor:pointer;min-height:36px}.wkseg button.on{background:var(--or);border-color:var(--or);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--bg);border-radius:8px;padding:4px 10px;font-size:13px}.chips b{font-variant-numeric:tabular-nums}
+.printonly{display:none}
+.tl{border-collapse:separate;border-spacing:2px;min-width:1100px;table-layout:fixed}.tl th,.tl td{border:0;padding:3px;font-size:12px;vertical-align:top;text-align:center}.tl th small{display:block;font-weight:400;color:var(--muted)}.tl td.lb{width:130px;text-align:left}.tl .band{border-radius:6px;height:26px;color:#fff;font-weight:600}.tl .cr{display:block;width:100%;margin:2px 0;min-height:30px;padding:2px 4px;font-size:11.5px;border-radius:8px}
+@page{size:A4 landscape;margin:10mm}
+@media print{header,#nav,.noprint,#toast{display:none!important}.printonly{display:block}body{background:#fff;color:#000}main{padding:0;max-width:none}.card{border:0;padding:0}.gc{-webkit-print-color-adjust:exact;print-color-adjust:exact}.hg{min-width:0}}
+.alert{border:2px solid var(--l2);background:var(--bg);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px}.alert.warn{border-color:var(--l1)}.alert b{display:block}
+.wkm{margin:0 0 12px;max-width:420px}.wkl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}.wkl b{color:var(--ink)}
+.wkb{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}.wkb i{height:8px;border-radius:3px;background:var(--line)}.wkb i.d{background:var(--te)}.wkb i.n{background:var(--l1)}
+.srch{display:block;max-width:380px;width:100%;margin:0 0 12px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:400 15px 'Lexend',system-ui,sans-serif}
+button.hit{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;border:0;background:var(--bg);border-radius:10px;padding:10px 12px;margin:6px 0;font:inherit;color:inherit;cursor:pointer}
+mark{background:#e3b15a66;color:inherit;border-radius:3px;padding:0 1px}
 @media(max-width:600px){.who{grid-template-columns:1fr}.savebar{position:static;justify-content:flex-start;margin-bottom:10px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
 .visio{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
@@ -118,6 +141,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div class="savebar"><span class="pill" id="st-pill">Chargement…</span><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Mode nuit" title="Mode jour / mode nuit"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg><i></i></button></div>
   <h1>Mon stage long</h1>
   <p>Mon carnet de bord · M1 à l'Athénée royal de Huy · janvier → avril 2027</p>
+  <div id="wkmeter" class="wkm"></div>
+  <input id="q" type="search" class="srch" placeholder="Rechercher dans tout le carnet" aria-label="Rechercher dans tout le carnet">
   </header>
 <nav id="nav"></nav>
 <main id="main"></main>
@@ -170,9 +195,9 @@ const DEBP={jan:["d1","d2"],fev:["d3"],mar:["d4","d5"],avr:["d6","d7"]};
 const DEB=[["d1","Débriefing 1","S1 – S2"],["d2","Débriefing 2","S3 – S4"],["d3","Débriefing 3","S5 – S6"],["d4","Débriefing 4","S7 – S8"],["d5","Débriefing 5","S9 – S10"],["d6","Débriefing 6","S11 – S12"],["d7","Débriefing 7","S13 – S14"]];
 const CAT={A:"Suivi institutionnel des apprentissages et des élèves",B:"Travail collaboratif et concertation",C:"Relations avec les familles et les partenaires",D:"Participation à la vie de l'établissement",E:"Développement professionnel et connaissance du métier"};
 const OBL=[["conseil","Conseil de classe","B"],["parents","Réunion de parents","C"],["vie","Activité de la vie de l'établissement (projet)","D"]];
-const TABS=[["dash","Tableau de bord"],["les","Mes leçons"],["cla","Mes classes"],["obs","Observations"],["comp","Compétences"],["obj","Objectifs du mois"],["bil","Bilans mensuels"],["deb","Débriefings"],["tra","Traces"],["chg","Charge de stage"],["mem","Mémoire DASPA"]];
+const TABS=[["dash","Tableau de bord"],["les","Mes leçons"],["seq","Séquences"],["cla","Mes classes"],["obs","Observations"],["comp","Compétences"],["obj","Objectifs du mois"],["bil","Bilans mensuels"],["deb","Débriefings"],["tra","Traces"],["hrs","Horaire"],["jou","Journal"],["chg","Charge de stage"],["rdv","Rendez-vous"],["mem","Mémoire DASPA"],["rch","Recherche","h"]];
 const ETAT=["Non abordé","En construction","En voie","Maîtrisé"];
-const RENC=[["obs","Faire le point sur les observations faites et à planifier","obs"],["outil","Présenter mon outil de suivi des objectifs (ce carnet)","dash"],["obj","Présenter les objectifs de développement que je poursuis","obj"],["hor","Montrer mon horaire prévisionnel","chg"],["seq","Parler de l'avancée de mes séquences","les"]];
+const RENC=[["obs","Faire le point sur les observations faites et à planifier","obs"],["outil","Présenter mon outil de suivi des objectifs (ce carnet)","dash"],["obj","Présenter les objectifs de développement que je poursuis","obj"],["hor","Montrer mon horaire prévisionnel","hrs"],["seq","Parler de l'avancée de mes séquences","seq"]];
 const STAT=["À préparer","Préparée","Donnée","Évaluée"];
 const KIND=["Feuille élève","Corrigé","Dossier documentaire","Structuration","Fiche descriptive","Évaluation","Autre"];
 const ATT=["Allophone","Aménagements raisonnables","Besoin de structure","Lenteur","Manque de confiance","Comportement","Absences","Très à l'aise","À surveiller"];
@@ -183,7 +208,7 @@ const famC=(f,light)=>(!light&&isDark()&&FAM[f-1].dk)||FAM[f-1].cs||FAM[f-1].c;
 let S=JSON.parse(document.getElementById('st').textContent);
 const EMB=JSON.parse(JSON.stringify(S));
 let dirty=false,tab=(location.hash||'#dash').slice(1),cur={comp:'init',obj:'init',bil:'init',src:'moi',filt:'all'},openDeb=new Set(),undo=null;
-const DEFS={profil:{},evals:{},bilans:{},objectifs:{},debriefs:{},traces:[],semaines:{},missions:[],lecons:[],classes:[],rappels:[],observations:[],rencontre:{}};
+const DEFS={profil:{},evals:{},bilans:{},objectifs:{},debriefs:{},traces:[],semaines:{},missions:[],lecons:[],classes:[],rappels:[],observations:[],rencontre:{},grille:{},journal:{},echperso:[],rdv:[],sequences:[],creneaux:{}};
 const SECS=Object.keys(DEFS);
 SECS.forEach(k=>{if(S[k]==null)S[k]=JSON.parse(JSON.stringify(DEFS[k]))});
 try{const d=JSON.parse(localStorage.getItem('stageM1-draft')||'null');if(d&&d.s&&d.t>(S.savedAt||0)){SECS.forEach(k=>{if(d.s[k]!=null)S[k]=d.s[k]});dirty=true}}catch(e){}
@@ -243,19 +268,81 @@ function kpis(){
   const lastB=[...BIL].reverse().find(b=>S.evals[b[0]]&&Object.values(S.evals[b[0]]).some(e=>e.moi));
   const nb=lastB?C.filter(c=>ev(lastB[0],c[0]).moi>=3).length:0;
   const debF=DEB.filter(d=>(S.debriefs[d[0]]||{}).date).length;
-  const per=sumSem();const h=S.missions.reduce((a,m)=>a+(+m.h||0),0);
+  const per=sumSem();const h=autresH();
   return `<div class="grid">
    <div class="card kpi"><b>${nb} / ${C.length}</b><span>compétences au moins « Atteint »${lastB?' ('+lastB[1].toLowerCase()+')':''}</span></div>
    <div class="card kpi"><b>${debF} / 7</b><span>débriefings complétés</span></div>
    <div class="card kpi"><b>${per.acc+per.auto} / 154</b><span>périodes d'enseignement</span></div>
    <div class="card kpi"><b>${h} / 56 h</b><span>autres missions</span></div></div>`;
 }
+
+/* ---------- Horaire en grille (idée : carnet de bord de stage, adaptée à mon horaire réel) ---------- */
+const PERS=[["08:15","09:05"],["09:05","09:55"],["10:10","11:00"],["11:00","11:50"],["11:50","12:40"],["12:40","13:30"],["13:30","14:20"],["14:20","15:10"],["15:10","15:55"]];
+const HJ=["Lundi","Mardi","Mercredi","Jeudi","Vendredi"];
+const GT=[["O","Observation"],["EA","Accompagné"],["A","Autonomie"],["S","Service"],["F","Formation"],["TC","Collaboratif"],["X","Annulé"]];
+const MATC={FHGS:["#c95b7a","#fff"],FES:["#5b7bc4","#fff"],DASPA:["#e3a05a","#2a1f35"]};
+let HOR=[],CALN=[];
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hh=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+const pmin=p=>{const[a,b]=PERS[p];const f=x=>+x.slice(0,2)*60+ +x.slice(3);return f(b)-f(a)};
+const dayD=(si,j)=>addD(WK[si],j-1);
+function motifJour(si,j){const k=isoD(dayD(si,j));const x=CALN.find(c=>c.du&&k>=c.du&&k<=(c.au||c.du));return x?(x.motif||'Pas de cours'):null}
+function persOf(debut){return PERS.findIndex(q=>q[0]<=debut&&debut<q[1])}
+function courseAt(si,j,p){if(motifJour(si,j))return null;return HOR.find(c=>c.jour===j&&persOf(c.debut)===p)||null}
+function gCell(si,j,p){const w=S.grille[SEM[si][0]];return(w&&w.cells&&w.cells[j+'-'+p])||{}}
+function gType(si,j,p){const c=gCell(si,j,p);return c.t||(courseAt(si,j,p)?'EA':'')}
+function weekTot(si){
+  const t={O:0,EA:0,A:0,S:0,F:0,TC:0,cats:{}};
+  for(let j=1;j<=5;j++)for(let p=0;p<PERS.length;p++){const ty=gType(si,j,p);if(!ty||ty==='X')continue;
+    if(ty==='O'||ty==='EA'||ty==='A')t[ty]++;else{const h=pmin(p)/60;t[ty]+=h;const c=gCell(si,j,p).cat;if(c)t.cats[c]=(t.cats[c]||0)+h}}
+  return t}
+const wkVal=(si,f)=>{const m=(S.semaines[SEM[si][0]]||{})[f];return(m!==''&&m!=null&&!isNaN(+m))?+m:weekTot(si)[({obs:'O',acc:'EA',auto:'A'})[f]]};
+function gridOther(){return SEM.reduce((a,_,i)=>{const t=weekTot(i);return a+t.S+t.F+t.TC},0)}
+const autresH=()=>S.missions.reduce((a,m)=>a+(+m.h||0),0)+gridOther();
+const catH=k=>S.missions.filter(m=>m.cat===k).reduce((a,m)=>a+(+m.h||0),0)+SEM.reduce((a,_,i)=>a+(weekTot(i).cats[k]||0),0);
+function weekNow(){const n=new Date();let r=0;WK.forEach((w,i)=>{if(n>=w)r=i});return r}
+function hrsView(){
+  const si=Math.min(13,Math.max(0,cur.wk??weekNow()));cur.wk=si;
+  const key=SEM[si][0],w=S.grille[key]||{},t=weekTot(si),g=cur.gc;
+  const label=c=>c?`${esc(c.classe)}${c.matiere?' '+esc(c.matiere):''}`:'';
+  const cell=(j,p)=>{
+    if(motifJour(si,j)&&!gCell(si,j,p).t)return `<button class="gc off" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : ${esc(motifJour(si,j))}"></button>`;
+    const c=gCell(si,j,p),cr=courseAt(si,j,p),ty=gType(si,j,p),sel=g&&g.j===j&&g.p===p?' sel':'';
+    if(!ty)return `<button class="gc${sel}" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : vide"></button>`;
+    const col=cr?(MATC[cr.matiere||cr.classe]||['#8b87a6','#fff']):['#8b87a6','#fff'];
+    const tn=GT.find(x=>x[0]===ty)[1];
+    return `<button class="gc full${sel}${ty==='A'?' auto':''}${ty==='X'?' x':''}" style="--gcol:${col[0]};--gtx:${col[1]}" data-gc="${j}|${p}"><span class="gt">${ty}${c.cat?' · '+c.cat:''}</span>${cr?`<b>${label(cr)}</b><span class="gn">${cr.local?'local '+esc(cr.local):''}</span>`:`<b>${esc(tn)}</b>`}${c.n?`<span class="gn">${esc(c.n)}</span>`:''}${jFilled(key,j,p)?'<span class="gn">Journal rempli</span>':''}</button>`};
+  let ed='';
+  if(g){const c=gCell(si,g.j,g.p),cr=courseAt(si,g.j,g.p),ty=gType(si,g.j,g.p),pp=`grille.${key}.cells.${g.j}-${g.p}`,jk=jKey(key,g.j,g.p);
+    ed=`<div class="card noprint" style="border-color:var(--or)"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">${HJ[g.j-1]} ${dayD(si,g.j).getDate()}/${String(dayD(si,g.j).getMonth()+1).padStart(2,'0')} · P${g.p+1} (${PERS[g.p][0]}–${PERS[g.p][1]})${cr?' · '+label(cr):''}</h3><button class="btn alt sm" data-gx="1">Fermer</button></div>
+    <div class="seg" style="margin:10px 0">${GT.map(x=>`<button data-gt="${x[0]}" class="${ty===x[0]?'on':''}" title="${x[1]}">${x[0]} · ${x[1]}</button>`).join('')}</div>
+    ${['S','F','TC'].includes(ty)?`<label class="f">Catégorie</label><select data-p="${pp}.cat"><option value="">—</option>${Object.keys(CAT).map(k=>`<option value="${k}" ${c.cat===k?'selected':''}>${k} · ${esc(CAT[k])}</option>`).join('')}</select>`:''}
+    <label class="f">Note (séquence, leçon, MDS…)</label><input data-p="${pp}.n" value="${esc(c.n||'')}">
+    ${['O','EA','A'].includes(ty)?`<h3 style="margin:14px 0 6px;font-size:15px">Journal de cette leçon</h3><div class="two">${fld(`journal.${jk}.marche`,'Ce qui a marché',true)}${fld(`journal.${jk}.revoir`,'À revoir',true)}</div>${fld(`journal.${jk}.eleves`,'Élèves à suivre')}`:''}
+    <div class="row" style="margin-top:8px"><button class="btn alt sm" data-gclr="1">Remettre la case par défaut</button></div></div>`}
+  const mon=WK[si],fri=addD(mon,4),dm=d=>`${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  return `<h2 class="noprint">Horaire</h2><p class="lead noprint">Mon horaire réel, semaine par semaine. Je touche une case pour dire si c'est de l'observation, de l'accompagné, de l'autonomie (A), du service, de la formation… Les totaux se calculent seuls et alimentent « Charge de stage ».</p>
+  <div class="noprint">${oblAlert()}</div>
+  ${HOR.length?'':'<div class="empty noprint" style="margin-bottom:12px">Mon horaire n\'est pas encore chargé. Je le charge depuis l\'accueil (« Mon horaire » → Coller mon horaire).</div>'}
+  <div class="wkseg noprint">${SEM.map((x,i)=>`<button data-wk="${i}" class="${i===si?'on':''}">${x[0]}</button>`).join('')}</div>
+  ${ed}
+  <div class="card" style="margin-top:12px"><div class="printonly"><h2>Horaire de stage : semaine du ${dm(mon)} au ${dm(fri)}/2027</h2><p>${esc(S.profil.nom)} · ${esc(S.profil.etab)}</p></div>
+   <div class="row noprint" style="justify-content:space-between;gap:8px"><h3 style="margin:0">Semaine ${si+1} · du ${dm(mon)} au ${dm(fri)}</h3>${si>0?`<button class="btn alt sm" data-gcopy="1">${cur.gconf?'Remplacer les types de cette semaine ?':'Copier les types de la semaine '+si}</button>`:''}</div>
+   <div class="scroll"><table class="hg"><tr><th class="ph"></th>${HJ.map((n,k)=>`<th>${n}<small>${dm(dayD(si,k+1))}${motifJour(si,k+1)?' · '+esc(motifJour(si,k+1)):''}</small></th>`).join('')}</tr>
+   ${PERS.map((q,p)=>`<tr><td class="ph"><b>P${p+1}</b>${q[0]}–${q[1]}</td>${[1,2,3,4,5].map(j=>`<td>${cell(j,p)}</td>`).join('')}</tr>`).join('')}</table></div>
+   <div class="gleg noprint"><span><i style="background:${MATC.FHGS[0]}"></i>FHGS</span><span><i style="background:${MATC.FES[0]}"></i>FES</span><span><i style="background:${MATC.DASPA[0]}"></i>DASPA</span><span>Hachuré : autonomie (A)</span><span>Barré : annulé</span></div>
+   <p style="margin:8px 0 4px"><b>Total :</b></p><div class="chips"><span>Observation <b>${t.O}</b></span><span>Accompagné <b>${t.EA}</b></span><span>Autonomie <b>${t.A}</b></span><span>Service <b>${hh(t.S)}</b></span><span>Formation <b>${hh(t.F)}</b></span><span>Collaboratif <b>${hh(t.TC)}</b></span>${Object.keys(t.cats).sort().map(k=>`<span>Cat. ${k} <b>${hh(t.cats[k])}</b></span>`).join('')}</div>
+   <div class="printonly" style="margin-top:14px;border:1px solid #000;padding:8px 12px;width:260px">Paraphe des maîtres de stage :<br><br><br></div>
+  </div>
+  <div class="card noprint"><div class="row" style="gap:18px"><label class="row" style="gap:8px"><input type="checkbox" class="ck" data-chk="grille.${key}.depose" ${w.depose?'checked':''}> Horaire déposé sur Teams (jeudi précédent)</label><label class="row" style="gap:8px"><input type="checkbox" class="ck" data-chk="semaines.${key}.visa" ${(S.semaines[key]||{}).visa?'checked':''}> Paraphé par les MDS</label></div>
+   <div class="row" style="margin-top:10px"><button class="btn" data-gprint="1">Imprimer / enregistrer en PDF</button><span class="note">Sur iPad : Partager → Imprimer, puis pincer l'aperçu pour obtenir le PDF. Format A4 paysage.</span></div>
+   <p class="note" style="margin-bottom:0">Hors grille (conseil de classe, réunion de parents, projet…) : j'ajoute une mission dans « Charge de stage ».</p></div>`}
 const V={
 dash(){
   const obl=OBL.map(o=>{const d=S.missions.some(m=>m.obl===o[0]);return `<div class="${d?'ok':'ko'}">${d?'✓':'○'} ${o[1]}</div>`}).join('');
   const objs=(S.objectifs[latestObj()]||[]);
   return `<h2>Où j'en suis</h2><p class="lead">Où j'en suis, bilan après bilan. Ce qu'on attend de moi, c'est une progression : si la courbe monte, c'est bon signe.</p>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3>Ma progression par famille</h3>
+  ${oblAlert()}<div class="card"><div class="row" style="justify-content:space-between"><h3>Ma progression par famille</h3>
   <div class="seg">${WHO.map(w=>`<button data-src="${w[0]}" class="${cur.src===w[0]?'on':''}">${w[1]}</button>`).join('')}</div></div>
   <div class="fig" style="color:var(--ink)"><svg id="chart" role="img" aria-label="Courbes d'évolution des 4 familles"></svg></div>
   <div class="legend">${FAM.map(f=>`<span><i style="background:${famC(f.id)}"></i>${f.id}. ${esc(f.nom)}</span>`).join('')}</div>
@@ -263,7 +350,8 @@ dash(){
   ${kpis()}
   <div class="two" style="gap:0 14px">${echeances()}${rappels()}</div>
   ${rencontre()}
-  <div class="two"><div class="card"><h3>Ce que je travaille en ce moment</h3>${objs.length?objs.map(o=>`<p style="margin:6px 0"><span class="tag" style="--c:${famC(CM[o.comp]?.[1]||3)}">${esc(o.comp)}</span> ${esc(o.objectif)}</p>`).join(''):'<p class="note">Rien de fixé pour l\'instant.</p>'}</div>
+  ${seqCard()}
+  <div class="two"><div class="card"><h3>Ce que je travaille en ce moment</h3>${objs.length?objs.map(o=>`<p style="margin:6px 0"><span class="tag" style="--c:${famC(CM[o.comp]?.[1]||3)}">${esc(o.comp)}</span> ${esc(o.objectif)}${nbLec(o.comp)}</p>`).join(''):'<p class="note">Rien de fixé pour l\'instant.</p>'}</div>
   <div class="card"><h3>Les 3 obligatoires</h3>${obl}<p class="note">Attention : une activité dans une autre école ou un entretien seul avec un parent ne comptent pas.</p></div></div>
   <div class="card"><h3>Infos</h3><div class="two">${fld('profil.nom','Stagiaire')}${fld('profil.etab','Établissement')}${fld('profil.mds','Maîtres de stage')}${fld('profil.sup','Superviseurs HECh')}</div></div>
   <div class="card"><h3>Sauvegarde</h3><p class="note">Rien n'est gardé sans « Enregistrer » (ou Ctrl+S). Une copie de secours de temps en temps, ça ne fait pas de mal.</p>
@@ -335,18 +423,19 @@ tra(){
    <div class="row" style="margin-top:10px">${/^https:\/\//.test(t.lien||'')?`<a href="${esc(t.lien)}" target="_blank" rel="noopener">Ouvrir la trace</a>`:''}<button class="btn alt sm" data-deltr="${i}">Supprimer</button></div></div>`).join(''):`<div class="empty">${cur.trf?'Pas encore de trace pour '+cur.trf+'.':'Pas encore de trace.'}</div>`}
   <button class="btn" id="addtr" style="margin-top:6px">Ajouter une trace</button>`;
 },
+hrs(){return hrsView()},
 chg(){
-  const t=sumSem(),h=S.missions.reduce((a,m)=>a+(+m.h||0),0);
-  const byCat=Object.keys(CAT).map(k=>[k,S.missions.filter(m=>m.cat===k).reduce((a,m)=>a+(+m.h||0),0),S.missions.some(m=>m.cat===k)]);
+  const t=sumSem(),h=autresH();
+  const byCat=Object.keys(CAT).map(k=>[k,catH(k),catH(k)>0||S.missions.some(m=>m.cat===k)]);
   const bar=(v,max,c)=>`<div class="bar" style="--c:${c}"><i style="width:${Math.min(100,v/max*100)}%"></i></div>`;
   return `<h2>Charge de stage</h2><p class="lead">Le compte des heures. 14 semaines, 154 périodes (108 accompagnées, 46 seul) et 56 h d'autres missions, avec au moins une fois chaque catégorie.</p>
-  <div class="grid"><div class="card"><h3>Accompagnées : ${t.acc} / 108</h3>${bar(t.acc,108,'var(--or)')}</div><div class="card"><h3>Autonomie : ${t.auto} / 46</h3>${bar(t.auto,46,'var(--te)')}</div><div class="card"><h3>Autres missions : ${h} / 56 h</h3>${bar(h,56,'var(--mu)')}</div></div>
-  <div class="card"><h3>Périodes par semaine</h3><p class="note">Je remplis en même temps que l'horaire du jeudi. Ne pas oublier le paraphe des MDS.</p><div class="scroll"><table><tr><th>Semaine</th><th class="n">Observation</th><th class="n">Accompagné</th><th class="n">Autonomie</th><th>Paraphé</th><th>Horaire signé</th></tr>
-   ${SEM.map(s=>{const k=`semaines.${s[0]}`,w=S.semaines[s[0]]||{};return `<tr><td style="white-space:nowrap"><b>${s[0]}</b> <span class="note">${s[1]}</span></td>${['obs','acc','auto'].map(f=>`<td class="n"><input type="number" min="0" inputmode="numeric" data-p="${k}.${f}" data-num value="${esc(w[f]??'')}" style="width:74px"></td>`).join('')}<td><input type="checkbox" data-chk="${k}.visa" ${w.visa?'checked':''} style="width:22px;height:22px"></td><td style="white-space:nowrap">${fileList(k+'.files',true)}</td></tr>`}).join('')}
+  ${oblAlert()}<div class="grid"><div class="card"><h3>Accompagnées : ${t.acc} / 108</h3>${bar(t.acc,108,'var(--or)')}</div><div class="card"><h3>Autonomie : ${t.auto} / 46</h3>${bar(t.auto,46,'var(--te)')}</div><div class="card"><h3>Autres missions : ${h} / 56 h</h3>${bar(h,56,'var(--mu)')}</div></div>
+  ${rythme()}<div class="card"><h3>Périodes par semaine</h3><p class="note">Ces chiffres viennent tout seuls de l'onglet Horaire (en gris). Je peux écrire un chiffre à la main : il remplace celui de la grille. Ne pas oublier le paraphe des MDS.</p><div class="scroll"><table><tr><th>Semaine</th><th class="n">Observation</th><th class="n">Accompagné</th><th class="n">Autonomie</th><th>Paraphé</th><th>Horaire signé</th></tr>
+   ${SEM.map(s=>{const k=`semaines.${s[0]}`,w=S.semaines[s[0]]||{};return `<tr><td style="white-space:nowrap"><b>${s[0]}</b> <span class="note">${s[1]}</span></td>${['obs','acc','auto'].map(f=>`<td class="n"><input type="number" min="0" inputmode="numeric" data-p="${k}.${f}" data-num value="${esc(w[f]??'')}" placeholder="${weekTot(SEM.indexOf(s))[({obs:'O',acc:'EA',auto:'A'})[f]]}" style="width:74px"></td>`).join('')}<td><input type="checkbox" data-chk="${k}.visa" ${w.visa?'checked':''} style="width:22px;height:22px"></td><td style="white-space:nowrap">${fileList(k+'.files',true)}</td></tr>`}).join('')}
    <tr><td><b>Total</b></td><td class="n"><b>${t.obs}</b></td><td class="n"><b>${t.acc}</b></td><td class="n"><b>${t.auto}</b></td><td></td><td></td></tr></table></div></div>
   <div class="card"><h3>Les cinq catégories</h3>${byCat.map(c=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><b>${c[0]}.</b> ${CAT[c[0]]}</span><span class="${c[2]?'ok':'ko'}" style="white-space:nowrap">${c[2]?'✓':'○'} ${c[1]} h</span></div>`).join('')}
    <h3 style="margin-top:14px">Activités obligatoires</h3>${OBL.map(o=>{const d=S.missions.some(m=>m.obl===o[0]);return `<div class="${d?'ok':'ko'}">${d?'✓':'○'} ${o[1]} (cat. ${o[2]})</div>`}).join('')}</div>
-  <div class="card"><h3>Mes missions</h3>${S.missions.length?`<div class="scroll"><table><tr><th>Date</th><th>Cat.</th><th>Description</th><th class="n">Heures</th><th>Obligatoire</th><th></th></tr>${S.missions.map((m,i)=>`<tr><td><input data-p="missions.${i}.date" value="${esc(m.date)}" placeholder="jj/mm" style="width:84px"></td><td><select data-p="missions.${i}.cat" style="width:70px">${Object.keys(CAT).map(k=>`<option ${m.cat===k?'selected':''}>${k}</option>`).join('')}</select></td><td><input data-p="missions.${i}.desc" value="${esc(m.desc)}"></td><td class="n"><input type="number" min="0" step="0.5" data-p="missions.${i}.h" data-num value="${esc(m.h??'')}" style="width:74px"></td><td><select data-p="missions.${i}.obl" style="width:150px"><option value="">Non</option>${OBL.map(o=>`<option value="${o[0]}" ${m.obl===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></td><td><button class="btn alt sm" data-delm="${i}">×</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Pas encore de mission.</div>'}
+  <div class="card"><h3>Mes missions</h3>${S.missions.length?`<div class="scroll"><table><tr><th>Date</th><th>Cat.</th><th>Description</th><th>De – à</th><th class="n">Heures</th><th>Obligatoire</th><th></th></tr>${S.missions.map((m,i)=>`<tr><td><input data-p="missions.${i}.date" value="${esc(m.date)}" placeholder="jj/mm" style="width:84px"></td><td><select data-p="missions.${i}.cat" style="width:70px">${Object.keys(CAT).map(k=>`<option ${m.cat===k?'selected':''}>${k}</option>`).join('')}</select></td><td><input data-p="missions.${i}.desc" value="${esc(m.desc)}"></td><td style="white-space:nowrap"><input type="time" data-p="missions.${i}.deb" data-mt="${i}" value="${esc(m.deb||'')}" style="width:104px"> <input type="time" data-p="missions.${i}.fin" data-mt="${i}" value="${esc(m.fin||'')}" style="width:104px"></td><td class="n"><input type="number" min="0" step="any" data-p="missions.${i}.h" data-num value="${esc(m.h??'')}" style="width:74px"></td><td><select data-p="missions.${i}.obl" style="width:150px"><option value="">Non</option>${OBL.map(o=>`<option value="${o[0]}" ${m.obl===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></td><td><button class="btn alt sm" data-delm="${i}">×</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Pas encore de mission.</div>'}
   <button class="btn" id="addm" style="margin-top:10px">Ajouter une mission</button></div>`;
 }};
 function rappels(){
@@ -358,21 +447,24 @@ function rappels(){
   <div class="rm"><span></span><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="newrem" placeholder="Nouveau rappel, puis Entrée"><input type="date" id="newremd" style="width:auto"></div><span></span></div></div>`;
 }
 function rencontre(){
-  const auto={obs:`${S.observations.filter(o=>o.statut==='Réalisée').length} faite(s), ${S.observations.filter(o=>o.statut!=='Réalisée').length} prévue(s)`,outil:'',obj:`${(S.objectifs[latestObj()]||[]).length} objectif(s) en cours`,hor:`${Object.values(S.semaines).filter(w=>+w.acc||+w.auto||+w.obs).length}/14 semaines remplies`,seq:`${S.lecons.length} leçon(s), ${S.lecons.filter(l=>l.statut!=='À préparer').length} prête(s)`};
+  const auto={obs:`${S.observations.filter(o=>o.statut==='Réalisée').length} faite(s), ${S.observations.filter(o=>o.statut!=='Réalisée').length} prévue(s)`,outil:'',obj:`${(S.objectifs[latestObj()]||[]).length} objectif(s) en cours`,hor:`${Object.values(S.semaines).filter(w=>+w.acc||+w.auto||+w.obs).length}/14 semaines remplies`,seq:`${S.sequences.length} séquence(s), ${S.sequences.filter(q=>etapesN(q)===ETAPES.length).length} terminée(s) ; ${S.lecons.length} leçon(s)`};
   const n=RENC.filter(r=>S.rencontre[r[0]]).length;
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Première rencontre avec le superviseur</h3><span class="note">${n} / ${RENC.length} prêts</span></div>
   ${RENC.map(r=>`<div class="rm"><input type="checkbox" class="ck" data-renc="${r[0]}" ${S.rencontre[r[0]]?'checked':''} aria-label="Prêt"><span>${r[1]}${auto[r[0]]?` <span class="note">· ${auto[r[0]]}</span>`:''}</span><button class="btn alt sm" style="min-height:30px" data-tab="${r[2]}">Voir</button></div>`).join('')}</div>`;
 }
 function echeances(){
   const now=new Date();now.setHours(0,0,0,0);const L=[];
-  WK.forEach((w,i)=>L.push({d:addD(w,-4),t:`Déposer l'horaire de la semaine ${i+1} sur Teams`,tab:'chg'}));
+  WK.forEach((w,i)=>L.push({d:addD(w,-4),t:`Déposer l'horaire de la semaine ${i+1} sur Teams`,tab:'hrs',done:!!(S.grille[SEM[i][0]]||{}).depose}));
   DEB.forEach((d,i)=>L.push({d:addD(WK[i*2+1],4),t:`${d[1]} avec les maîtres de stage (${d[2]})`,tab:'deb',done:!!(S.debriefs[d[0]]||{}).date}));
   Object.entries(BILW).forEach(([k,i])=>L.push({d:addD(WK[i],4),t:`${BIL.find(b=>b[0]===k)[1]} : bilan mensuel`,tab:'bil',done:!!(S.bilans[k]||{}).date}));
   L.push({d:addD(WK[13],4),t:`Fin du stage : vérifier les 3 activités obligatoires et les 56 h`,tab:'chg'});
-  const next=L.filter(e=>e.d>=now&&!e.done).sort((a,b)=>a.d-b.d).slice(0,4);
+  S.sequences.forEach(q=>(q.taches||[]).forEach(x=>{if(x.date)L.push({d:new Date(x.date+'T00:00:00'),t:`Séquence « ${q.titre||'sans titre'} » : ${x.txt}`,tab:'seq',done:!!x.fait})}));
+  S.echperso.forEach(x=>{if(x.date)L.push({d:new Date(x.date+'T00:00:00'),t:x.t,id:x.id,perso:true})});
+  const next=L.filter(e=>e.d>=now&&!e.done).sort((a,b)=>a.d-b.d).slice(0,5);
   const start=Math.round((WK[0]-now)/864e5);
   return `<div class="card"><h3>À venir</h3>${start>0?`<p class="note" style="margin-top:0">Début du stage le lundi 4 janvier, dans ${start} jours. Le cahier des charges signé doit partir au moins 10 jours ouvrables avant.</p>`:''}
-  ${next.length?next.map(e=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span><b>${(x=>x[0].toUpperCase()+x.slice(1))(fmtD(e.d))}</b><br>${esc(e.t)}</span><button class="btn alt sm" data-tab="${e.tab}">Ouvrir</button></div>`).join(''):'<p class="note">Plus rien à l\'horizon : stage terminé.</p>'}</div>`;
+  ${next.length?next.map(e=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span><b>${(x=>x[0].toUpperCase()+x.slice(1))(fmtD(e.d))}</b><br>${esc(e.t)}</span>${e.perso?`<button class="btn alt sm" data-delech="${esc(e.id)}">Retirer</button>`:`<button class="btn alt sm" data-tab="${e.tab}">Ouvrir</button>`}</div>`).join(''):'<p class="note">Plus rien à l\'horizon : stage terminé.</p>'}
+  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:nowrap"><input id="newech" placeholder="Nouvelle échéance"><input type="date" id="newechd" style="width:auto"><button class="btn sm" id="addech">Ajouter</button></div></div>`;
 }
 function ecarts(b){
   return C.map(c=>{const e=ev(b,c[0]);const d=[];if(e.moi&&e.mds&&Math.abs(e.moi-e.mds)>=2)d.push(['Maître de stage',e.mds]);if(e.moi&&e.sup&&Math.abs(e.moi-e.sup)>=2)d.push(['Superviseur',e.sup]);return d.length?{c,e,d}:null}).filter(Boolean);
@@ -401,7 +493,7 @@ V.les=function(){
   <div class="grid" style="margin-bottom:14px">${STAT.map(k=>`<div class="card kpi"><b>${cnt(k)}</b><span>${k.toLowerCase()}</span></div>`).join('')}</div>
   <div class="row" style="margin-bottom:12px"><div class="seg"><button data-lesf="" class="${!f?'on':''}">Toutes</button>${cls.map(c=>`<button data-lesf="${esc(c)}" class="${f===c?'on':''}">${esc(c)}</button>`).join('')}</div><button class="btn" id="addles">Ajouter une leçon</button></div>
   ${L.length?L.map(([l,i])=>{const k=`lecons.${i}`;return `<details class="card" data-les="${l.id}" ${cur.lesOpen===l.id?'open':''}><summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag" style="--c:${['#c95b7a','#e3b15a','#7b4fa0','#5b3a8c'][Math.max(0,STAT.indexOf(l.statut))]}">${esc(l.statut)}</span><b style="font-size:17px">${esc(l.titre||'Leçon sans titre')}</b><span class="note">${esc(l.classe)} · ${esc(l.date||'date ?')} · ${(l.files||[]).length} fichier(s)</span></summary>
-   <div class="two">${fld(k+'.titre','Titre de la leçon')}${fld(k+'.seq','Séquence / moment clé')}</div>
+   <div class="two">${fld(k+'.titre','Titre de la leçon')}<div><label class="f">Séquence</label><select data-seqsel="${i}"><option value="">—</option>${S.sequences.map(q=>`<option value="${esc(q.id)}" ${l.seqId===q.id?'selected':''}>${esc(q.titre||'Sans titre')}${q.classe?' · '+esc(q.classe):''}</option>`).join('')}</select></div></div>
    <div class="two"><div><label class="f">Classe</label><select data-p="${k}.classe">${cls.map(c=>`<option ${l.classe===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div><label class="f">Statut</label><select data-p="${k}.statut">${STAT.map(x=>`<option ${l.statut===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
    <div class="two">${fld(k+'.date','Date',false,'jj/mm')}${fld(k+'.per','Périodes',false,'ex. 2')}</div>
    <label class="f">Fichiers</label>${(l.files||[]).length?`<div class="scroll"><table>${l.files.map((x,j)=>`<tr><td><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a> <span class="note">${Math.round((x.size||0)/1024)} Ko</span></td><td style="width:200px"><select data-p="${k}.files.${j}.kind">${KIND.map(o=>`<option ${x.kind===o?'selected':''}>${o}</option>`).join('')}</select></td><td style="width:60px"><button class="btn alt sm" data-delf="${i}|${j}">×</button></td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">Aucun fichier.</p>'}
@@ -412,6 +504,94 @@ V.les=function(){
    <label class="f">Compétences travaillées</label><div class="chips">${C.map(c=>`<button class="chip ${(l.comps||[]).includes(c[0])?'on':''}" style="--c:${famC(c[1])}" data-lc="${i}|${c[0]}">${c[0]}</button>`).join('')}</div>
    <div class="row" style="margin-top:12px">${l.lecId?`<a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="/lecons/?lecon=${encodeURIComponent(l.lecId)}">🖍️ Projeter cette leçon</a>`:''}<button class="btn alt sm" data-delles="${i}">Supprimer la leçon</button></div></details>`}).join(''):`<div class="empty">Pas encore de leçon${f?' en '+esc(f):''}.</div>`}`;
 };
+
+/* ---------- Lot 2 : journal, rendez-vous, rythme, alerte, recherche, aides (idées du carnet de bord de stage) ---------- */
+const MID='2027-02-15';
+const todayI=()=>isoD(new Date());
+const todayDM=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+const fmtI=i=>i?i.slice(8)+'/'+i.slice(5,7)+'/'+i.slice(0,4):'';
+const toIso=x=>{x=String(x||'');if(/^\d{4}-\d\d-\d\d/.test(x))return x.slice(0,10);const m=/^(\d{1,2})\/(\d{1,2})/.exec(x);if(!m)return'';const mo=+m[2];return(mo<7?2027:2026)+'-'+String(mo).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')};
+function weeksDone(){const n=new Date();n.setHours(0,0,0,0);let c=0;WK.forEach(w=>{if(addD(w,5)<=n)c++});return c}
+function oblMiss(){return OBL.filter(o=>!S.missions.some(m=>m.obl===o[0]))}
+function oblAlert(){const m=oblMiss();if(!m.length)return'';const late=todayI()>=MID;return `<div class="alert ${late?'warn':''}"><b>${late?'Mi-stage passé : ':'À prévoir : '}${m.length} activité${m.length>1?'s':''} obligatoire${m.length>1?'s':''} pas encore faite${m.length>1?'s':''}</b>${m.map(o=>`${esc(o[1])} (cat. ${o[2]})`).join(' · ')}</div>`}
+function wkMeter(){const n=new Date();n.setHours(0,0,0,0);let i=-1;WK.forEach((w,k)=>{if(n>=w)i=k});let lbl;
+  if(i<0)lbl=`Début du stage dans ${Math.ceil((WK[0]-n)/864e5)} jours`;else if(n>=addD(WK[13],5))lbl='Stage terminé';else if(n>=addD(WK[i],5))lbl=`Congé · après la semaine ${i+1}`;else lbl=`Semaine ${i+1} sur 14`;
+  const done=weeksDone();return `<div class="wkl"><b>${lbl}</b><span>4 janv. → 23 avr. 2027</span></div><div class="wkb">${WK.map((_,k)=>`<i class="${k<done?'d':(k===i&&n<addD(WK[k],5)?'n':'')}"></i>`).join('')}</div>`}
+const nbLec=c=>{const n=S.lecons.filter(l=>(l.comps||[]).includes(c)).length,m=S.sequences.filter(q=>(q.comps||[]).includes(c)).length;return (n?`<span class="note"> · travaillé dans ${n} leçon${n>1?'s':''}</span>`:'<span class="late"> · pas encore exercé en leçon</span>')+(m?`<span class="note"> · visé dans ${m} séquence${m>1?'s':''}</span>`:'')};
+
+/* Journal de leçon (relié aux cases de l'horaire) */
+const jKey=(s,j,p)=>`${s}_${j}_${p}`;
+const jFilled=(s,j,p)=>{const v=S.journal[jKey(s,j,p)];return !!(v&&(v.marche||v.revoir||v.eleves))};
+function jMeta(k){const[s,j,p]=k.split('_');const si=SEM.findIndex(x=>x[0]===s),jj=+j,pp=+p;const cr=courseAt(si,jj,pp);return{si,j:jj,p:pp,iso:isoD(dayD(si,jj)),label:cr?`${cr.classe}${cr.matiere?' '+cr.matiere:''}`:'Case libre'}}
+V.jou=function(){
+  const L=Object.entries(S.journal).filter(([k,v])=>v&&(v.marche||v.revoir||v.eleves)).map(([k,v])=>({k,v,...jMeta(k)})).sort((a,b)=>b.iso.localeCompare(a.iso)||b.p-a.p);
+  return `<h2>Journal de leçon</h2><p class="lead">Trente secondes après chaque heure : ce qui a marché, ce qui est à revoir, les élèves à suivre. J'écris depuis l'onglet Horaire (je touche la case du cours). Ces notes nourrissent mes bilans et peuvent devenir des traces.</p>
+  ${L.length?L.map(e=>`<div class="card"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">${fmtI(e.iso)} · P${e.p+1} · ${esc(e.label)}</h3><div class="row" style="gap:6px"><button class="btn alt sm" data-jgo="${e.k}">Ouvrir dans l'horaire</button>${e.v.trace?'<span class="note">Trace créée</span>':`<button class="btn sm" data-jtr="${e.k}">En faire une trace</button>`}</div></div>
+   ${e.v.marche?`<p style="margin:8px 0 0"><b>A marché :</b> ${esc(e.v.marche)}</p>`:''}${e.v.revoir?`<p style="margin:6px 0 0"><b>À revoir :</b> ${esc(e.v.revoir)}</p>`:''}${e.v.eleves?`<p style="margin:6px 0 0"><b>Élèves à suivre :</b> ${esc(e.v.eleves)}</p>`:''}</div>`).join(''):'<div class="empty">Aucune entrée. Onglet Horaire → je touche une case de cours → « Journal de cette leçon ».</div>'}`};
+
+/* Rythme des heures */
+function doneUpTo(n){const t={ens:0,auto:0,oth:0};for(let i=0;i<n;i++){const w=weekTot(i);t.ens+=wkVal(i,'acc')+wkVal(i,'auto');t.auto+=wkVal(i,'auto');t.oth+=w.S+w.F+w.TC}return t}
+function rythme(){
+  const wd=weeksDone(),t=sumSem(),h=autresH(),d=doneUpTo(wd),today=todayI();
+  d.oth+=S.missions.filter(m=>!toIso(m.date)||toIso(m.date)<=today).reduce((a,m)=>a+(+m.h||0),0);
+  const pr=v=>Math.round(v)+' pér.';
+  const R=[['Enseignement (accompagné + autonomie)',d.ens,t.acc+t.auto,154,pr],['Dont en autonomie',d.auto,t.auto,46,pr],['Autres missions',d.oth,h,56,hh]];
+  return `<div class="card"><h3>Mon rythme (${wd} semaine${wd>1?'s':''} sur 14 terminée${wd>1?'s':''})</h3><div class="scroll"><table><tr><th>Type</th><th class="n">Fait à ce jour</th><th class="n">Attendu à ce jour</th><th class="n">Prévu sur le stage</th><th class="n">Exigence</th><th>État</th></tr>
+  ${R.map(([l,f,p,g,fm])=>{const exp=g*wd/14;let st,cl;if(f>=g){st='Exigence atteinte';cl='ok'}else if(wd===0){st=p>=g?'Prévu suffisant':`Il manque ${fm(g-p)} dans le prévu`;cl=p>=g?'ok':'ko'}else if(f>=exp*.9){st='Dans le rythme';cl='ok'}else{st=`En retard de ${fm(Math.ceil(exp-f))}`;cl='ko'}
+   return `<tr><td>${l}</td><td class="n"><b>${fm(f)}</b></td><td class="n">${fm(Math.round(exp))}</td><td class="n">${fm(p)}${p<g?' <span class="late">(&lt; '+fm(g)+')</span>':''}</td><td class="n">${fm(g)}</td><td class="${cl}">${st}</td></tr>`}).join('')}</table></div>
+  <p class="note" style="margin-bottom:0">« Fait » = semaines terminées, cours non annulés. « Prévu » = tout le stage selon l'horaire.</p></div>`}
+
+/* Rendez-vous avec résumé automatique */
+function rdvSum(r){
+  const prev=S.rdv.filter(x=>x.id!==r.id&&x.date&&x.date<(r.date||'9')).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const to=r.date||todayI(),f0=r.depuis||(prev&&prev.date)||'2027-01-04',from=f0>to?to:f0;
+  const T={O:0,EA:0,A:0,oth:0};
+  SEM.forEach((_,i)=>{if(isoD(addD(WK[i],4))<from||isoD(WK[i])>to)return;const t=weekTot(i);T.O+=t.O;T.EA+=t.EA;T.A+=t.A;T.oth+=t.S+t.F+t.TC});
+  const inR=x=>{const d=toIso(x);return d&&d>=from&&d<=to};
+  T.oth+=S.missions.filter(m=>inR(m.date)).reduce((a,m)=>a+(+m.h||0),0);
+  return{from,to,T,tr:S.traces.filter(x=>inR(x.date)),ob:S.observations.filter(o=>o.statut==='Réalisée'&&inR(o.date)),jn:Object.entries(S.journal).filter(([k,v])=>v&&(v.marche||v.revoir)&&inR(jMeta(k).iso)).length,objs:S.objectifs[latestObj()]||[]}}
+V.rdv=function(){
+  const L=S.rdv.map((r,i)=>({...r,i})).sort((a,b)=>(a.date||'').localeCompare(b.date||''));const t=todayI();
+  const sel=L.find(r=>r.id===cur.rdv)||L.find(r=>(r.date||'')>=t)||L[L.length-1];
+  let body='';
+  if(sel){const s=rdvSum(sel),i=sel.i;
+   body=`<div class="card noprint"><div class="two"><div><label class="f">Date</label><input type="date" data-p="rdv.${i}.date" data-rr value="${esc(sel.date)}"></div>${fld(`rdv.${i}.avec`,'Avec',false,'Ex. superviseur HECh, MDS, AFP')}</div>
+   <div style="margin-top:8px"><label class="f">Résumé depuis le (par défaut : le rendez-vous précédent)</label><input type="date" data-p="rdv.${i}.depuis" data-rr value="${esc(sel.depuis||'')}" style="max-width:220px"></div></div>
+   <div class="card"><h3>Rendez-vous du ${fmtI(sel.date)}${sel.avec?' · '+esc(sel.avec):''}</h3><p class="note">Ce que j'ai fait du ${fmtI(s.from)} au ${fmtI(s.to)} (semaines entières).</p>
+   <div class="chips"><span>Observation <b>${s.T.O}</b></span><span>Accompagné <b>${s.T.EA}</b></span><span>Autonomie <b>${s.T.A}</b></span><span>Autres missions <b>${hh(s.T.oth)}</b></span><span>Journal <b>${s.jn}</b> entrée${s.jn>1?'s':''}</span></div>
+   <h3 style="margin:14px 0 4px;font-size:15px">Mes objectifs</h3>${s.objs.length?`<ul style="margin:0;padding-left:20px">${s.objs.map(o=>`<li><b>${esc(o.comp)}</b> ${esc(o.objectif)}${nbLec(o.comp)}</li>`).join('')}</ul>`:'<p class="note">Aucun objectif.</p>'}
+   <h3 style="margin:14px 0 4px;font-size:15px">Mes séquences</h3>${S.sequences.length?`<ul style="margin:0;padding-left:20px">${S.sequences.map(q=>`<li>${esc(q.titre||'Sans titre')}${q.classe?' ('+esc(q.classe)+')':''} : ${etapesN(q)}/${ETAPES.length} étapes, ${S.lecons.filter(l=>l.seqId===q.id).length} leçon(s) liée(s)</li>`).join('')}</ul>`:'<p class="note">Aucune séquence.</p>'}
+   <h3 style="margin:14px 0 4px;font-size:15px">Nouvelles traces (${s.tr.length})</h3>${s.tr.length?`<ul style="margin:0;padding-left:20px">${s.tr.map(x=>`<li>${esc(x.date)} · ${esc(x.titre||x.type||'')}</li>`).join('')}</ul>`:'<p class="note">Aucune sur la période.</p>'}
+   <h3 style="margin:14px 0 4px;font-size:15px">Observations réalisées (${s.ob.length})</h3>${s.ob.length?`<ul style="margin:0;padding-left:20px">${s.ob.map(o=>`<li>${fmtI(toIso(o.date))} · ${esc(o.prof||'')} · ${esc(o.classe||'')}</li>`).join('')}</ul>`:'<p class="note">Aucune.</p>'}
+   ${oblMiss().length?`<h3 style="margin:14px 0 4px;font-size:15px">Activités obligatoires restantes</h3><ul style="margin:0;padding-left:20px">${oblMiss().map(o=>`<li>${esc(o[1])} (cat. ${o[2]})</li>`).join('')}</ul>`:''}
+   <div style="margin-top:14px">${fld(`rdv.${i}.q`,'Mes questions à poser',true)}</div><div style="margin-top:10px">${fld(`rdv.${i}.notes`,'Notes de la rencontre',true)}</div></div>
+   <div class="row noprint"><button class="btn" data-gprint="1">Imprimer / enregistrer en PDF</button><button class="btn alt sm" data-delrdv="${i}">Supprimer ce rendez-vous</button></div>`}
+  return `<h2 class="noprint">Rendez-vous</h2><p class="lead noprint">Avant chaque rencontre (superviseur, MDS, AFP) : un résumé automatique de ce que j'ai fait depuis la dernière fois, et mes questions.</p>
+  <div class="row noprint" style="margin-bottom:12px"><div class="seg">${L.map(r=>`<button data-rdvsel="${r.id}" class="${sel&&sel.id===r.id?'on':''}">${fmtI(r.date)||'Sans date'}${r.avec?' · '+esc(r.avec):''}</button>`).join('')}</div><button class="btn sm" id="addrdv">Nouveau rendez-vous</button></div>
+  ${body||'<div class="empty">Aucun rendez-vous préparé.</div>'}`};
+
+/* Recherche globale */
+const hl=(t,q)=>esc(t).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`);
+const snip=(t,q)=>{t=String(t||'');const i=t.toLowerCase().indexOf(q.toLowerCase());if(i<0)return t.slice(0,150);const a=Math.max(0,i-50);return(a?'…':'')+t.slice(a,a+170)+(a+170<t.length?'…':'')};
+function searchAll(q){
+  const L=q.toLowerCase(),out=[];
+  const add=(tab,grp,title,txt)=>{txt=[].concat(txt).filter(x=>x!=null&&x!=='').map(String);const hit=[title,...txt].some(x=>String(x).toLowerCase().includes(L));if(!hit)return;const f=txt.find(x=>x.toLowerCase().includes(L));out.push({tab,grp,title:String(title||'(sans titre)'),snip:snip(f||title,q)})};
+  Object.values(S.objectifs).forEach(a=>(a||[]).forEach(o=>add('obj','Objectifs',`${o.comp} · ${o.objectif}`,[o.actions,o.indic,o.classes])));
+  Object.entries(S.bilans).forEach(([k,b])=>add('bil','Bilans',`Bilan ${k}`,Object.values(b||{}).filter(v=>typeof v==='string')));
+  Object.entries(S.debriefs).forEach(([k,b])=>add('deb','Débriefings',`Débriefing ${k}`,Object.values(b||{}).filter(v=>typeof v==='string')));
+  S.traces.forEach(t=>add('tra','Traces',`${t.date||''} · ${t.titre||''}`,[t.note]));
+  S.observations.forEach(o=>add('obs','Observations',`${o.date||''} · ${o.classe||''}`,[o.focus,o.notes,o.prof]));
+  S.lecons.forEach(l=>add('les','Leçons',`${l.classe||''} · ${l.titre||''}`,[l.retour,l.bilan,l.liens]));
+  Object.entries(S.journal).forEach(([k,v])=>{if(v)add('jou','Journal',`${fmtI(jMeta(k).iso)} · ${jMeta(k).label}`,[v.marche,v.revoir,v.eleves])});
+  S.sequences.forEach(q=>add('seq','Séquences',`${q.classe||''} · ${q.titre||''}`,[q.objectif,q.matiere,...(q.taches||[]).map(x=>x.txt)]));
+  S.rdv.forEach(r=>add('rdv','Rendez-vous',`${fmtI(r.date)} · ${r.avec||''}`,[r.q,r.notes]));
+  S.missions.forEach(m=>add('chg','Missions',m.desc||'Mission',[]));
+  S.rappels.forEach(r=>add('dash','Rappels',r.titre,[]));
+  S.classes.forEach(c=>c.eleves.forEach(el=>add('cla','Élèves',`${c.nom} · ${el.nom||''}`,[el.besoins,el.amen,el.suivi,...(el.aides||[]).map(a=>a.txt+' '+(a.effet||''))])));
+  return out}
+V.rch=function(){const q=(cur.q||'').trim();if(q.length<2)return '<h2>Recherche</h2><div class="empty">Je tape au moins deux lettres dans la barre de recherche.</div>';
+  const R=searchAll(q),G=[...new Set(R.map(r=>r.grp))];
+  return `<h2>Recherche : « ${esc(q)} »</h2><p class="lead">${R.length} résultat${R.length>1?'s':''} dans tout le carnet.</p>`+(R.length?G.map(g=>`<div class="card"><h3>${esc(g)}</h3>${R.filter(r=>r.grp===g).slice(0,30).map(r=>`<button class="hit" data-tab="${r.tab}"><b>${hl(r.title,q)}</b><span class="note">${hl(r.snip,q)}</span></button>`).join('')}</div>`).join(''):'<div class="empty">Rien trouvé.</div>')};
 V.cla=function(){
   if(!S.classes.length)return `<h2>Mes classes</h2><div class="empty">Aucune classe.</div><button class="btn" id="addcl" style="margin-top:10px">Ajouter une classe</button>`;
   const ci=Math.min(cur.cl||0,S.classes.length-1),cl=S.classes[ci],k=`classes.${ci}`,sub=cur.sub||'el';
@@ -422,6 +602,8 @@ V.cla=function(){
       <label class="f">Points d'attention</label><div class="chips">${ATT.map(x=>`<button class="chip ${a.includes(x)?'on':''}" style="--c:var(--te)" data-att="${ci}|${j}|${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <div class="two">${fld(`${k}.eleves.${j}.besoins`,'Besoins observés',true,'Ce que j\'ai remarqué en classe')}${fld(`${k}.eleves.${j}.amen`,'Différenciation mise en place',true,'Supports adaptés, temps, place, tutorat…')}</div>
       ${fld(`${k}.eleves.${j}.suivi`,'Suivi (dates, échanges avec le MDS, l\'éducateur, les parents)',true)}
+      <h3 style="margin-top:12px;font-size:15px">Aides apportées</h3>${(el.aides||[]).map((a,x)=>({a,x})).reverse().map(({a,x})=>`<div class="rm"><span class="note">${esc(a.date)}</span><span>${esc(a.txt)}${a.effet?`<br><span class="note">Effet : ${esc(a.effet)}</span>`:''}</span><button class="btn alt sm" data-delaide="${ci}|${j}|${x}">×</button></div>`).join('')||'<p class="note">Aucune aide notée.</p>'}
+      <div class="two" style="margin-top:6px"><input data-aidf="t" placeholder="Aide apportée (ex. fiche-outil, consigne découpée)"><input data-aidf="e" placeholder="Effet observé"></div><div class="row" style="margin-top:6px"><input data-aidf="d" placeholder="jj/mm" value="${todayDM()}" style="width:90px"><button class="btn alt sm" data-addaide="${ci}|${j}">Ajouter l'aide</button></div>
       <h3 style="margin-top:12px;font-size:15px">Résultats</h3>${cl.evals.length?cl.evals.map(E=>{const v=(E.notes||{})[el.id],fb=(E.fb||{})[el.id];return `<p style="margin:4px 0"><b>${esc(E.titre||'Évaluation')}</b> : ${v!=null&&v!==''?esc(v)+' / '+esc(E.sur):'–'}${fb?' · <i>'+esc(fb)+'</i>':''}</p>`}).join(''):'<p class="note">Pas encore d\'évaluation.</p>'}
       <div class="row" style="margin-top:10px"><button class="btn alt sm" data-delel="${ci}|${j}">Retirer l'élève</button></div></details>`}).join(''):'<div class="empty">Pas encore d\'élèves dans cette classe.</div>'}
       <div class="row" style="margin-top:8px"><button class="btn" id="addel">Ajouter un élève</button><button class="btn alt" id="addels">Coller une liste d'élèves</button></div>
@@ -466,7 +648,95 @@ V.obs=function(){
    <label class="f">Fichiers (grille d'observation, photos du tableau…)</label>${fileList(k+'.files')}
    <div class="row" style="margin-top:12px"><button class="btn alt sm" data-delobs="${i}">Supprimer</button></div></details>`}).join(''):'<div class="empty">Pas encore d\'observation.</div>'}`;
 };
-function sumSem(){const t={obs:0,acc:0,auto:0};Object.values(S.semaines).forEach(w=>['obs','acc','auto'].forEach(k=>t[k]+=+w[k]||0));return t}
+
+/* ---------- Séquences (lot A) : étapes FHGES, tâches, leçons liées ---------- */
+const ETAPES=[["feuille","Feuille élève"],["dossier","Dossier documentaire"],["corrige","Corrigé"],["struct","Structuration"],["num","Activité numérique"],["fiche","Fiche méthodo"]];
+const etapesN=q=>ETAPES.filter(e=>(q.etapes||{})[e[0]]).length;
+let seqN=0;
+const newSeq=(titre,classe)=>({id:'q'+Date.now()+'_'+(seqN++),titre:titre||'',classe:classe||'',matiere:'',debut:'',fin:'',objectif:'',etapes:{},taches:[],files:[],comps:[]});
+function migrerSeq(){let ch=false;
+  S.lecons.forEach(l=>{const t=(l.seq||'').trim();if(!t)return;if(l.seqId&&S.sequences.some(q=>q.id===l.seqId))return;
+    let q=S.sequences.find(x=>(x.titre||'').trim().toLowerCase()===t.toLowerCase()&&(x.classe||'')===(l.classe||''));
+    if(!q){q=newSeq(t,l.classe);S.sequences.push(q)}
+    l.seqId=q.id;ch=true});
+  if(ch)mark()}
+function seqCard(){
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Mes séquences</h3><button class="btn alt sm" data-seqgo="${esc((S.sequences[0]||{}).id||'')}" ${S.sequences.length?'':'hidden'}>Ouvrir</button></div>
+  ${S.sequences.length?S.sequences.map(q=>{const n=etapesN(q);return `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;gap:10px"><span style="flex:1"><b>${esc(q.titre||'Sans titre')}</b> <span class="note">${esc(q.classe||'')} · ${n}/${ETAPES.length} étapes</span><div class="bar" style="margin-top:4px"><i style="width:${n/ETAPES.length*100}%"></i></div></span><button class="btn alt sm" data-seqgo="${esc(q.id)}">Voir</button></div>`}).join(''):'<p class="note">Pas encore de séquence. Onglet Séquences pour en créer une.</p>'}</div>`}
+V.seqF=function(){
+  const L=S.sequences;
+  const head=`<h2>Séquences</h2><p class="lead">Chaque séquence : où elle en est dans ma production (mes étapes FHGES), ce qu'il me reste à faire, et les leçons qui en font partie.</p>`;
+  if(!L.length)return head+`<div class="empty">Pas encore de séquence.</div><button class="btn" id="addseq" style="margin-top:10px">Nouvelle séquence</button>`;
+  let i=L.findIndex(x=>x.id===cur.seq);if(i<0)i=0;const q=L[i],k='sequences.'+i,today=todayI();
+  cur.seq=q.id;
+  const n=etapesN(q),pct=n/ETAPES.length*100,T=q.taches||[],tf=T.filter(x=>x.fait).length;
+  const les=S.lecons.filter(l=>l.seqId===q.id);
+  const di=SEM.findIndex(x=>x[0]===q.debut),fi=SEM.findIndex(x=>x[0]===q.fin);
+  let sem='';
+  if(di>=0&&fi>=di){const len=fi-di+1,ecoule=Math.max(0,Math.min(len,weeksDone()-di));const retard=ecoule/len-pct/100>.3&&ecoule>0;
+    sem=`<p style="margin:6px 0">Semaines ${esc(q.debut)} à ${esc(q.fin)} : ${ecoule} / ${len} écoulée${ecoule>1?'s':''}.${retard?' <span class="late">Les étapes avancent moins vite que le calendrier.</span>':''}</p>`}
+  else sem='<p class="note" style="margin:6px 0">Semaines de début et de fin pas encore choisies.</p>';
+  const nx=T.filter(x=>!x.fait).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'))[0];
+  const cls=[...new Set(S.classes.map(c=>c.nom))];
+  const wk=sel=>`<option value="">—</option>${SEM.map(x=>`<option value="${x[0]}" ${sel===x[0]?'selected':''}>${x[0]} · ${x[1]}</option>`).join('')}`;
+  return head+`<div class="row" style="margin-bottom:12px"><div class="seg">${L.map(x=>`<button data-seqpick="${esc(x.id)}" class="${x.id===q.id?'on':''}">${esc(x.titre||'Sans titre')}${x.classe?' · '+esc(x.classe):''}</button>`).join('')}</div><button class="btn sm" id="addseq">Nouvelle séquence</button></div>
+  <div class="card"><div class="two">${fld(k+'.titre','Titre de la séquence')}<div><label class="f">Classe</label><select data-p="${k}.classe"><option value="">—</option>${cls.map(c=>`<option ${q.classe===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+   <div class="two">${fld(k+'.matiere','Matière',false,'FHGS, FES, DASPA…')}<div class="two"><div><label class="f">Semaine de début</label><select data-p="${k}.debut" data-rr>${wk(q.debut)}</select></div><div><label class="f">Semaine de fin</label><select data-p="${k}.fin" data-rr>${wk(q.fin)}</select></div></div></div>
+   ${fld(k+'.objectif','Objectif général',true)}</div>
+  <div class="card"><h3>Où j'en suis</h3>${sem}
+   <div class="row" style="gap:10px;margin:6px 0"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><b>${n} / ${ETAPES.length}</b></div>
+   <p style="margin:6px 0">${les.length?`${les.length} leçon${les.length>1?'s':''} liée${les.length>1?'s':''} : ${STAT.map(s=>[s,les.filter(l=>l.statut===s).length]).filter(x=>x[1]).map(x=>x[1]+' '+x[0].toLowerCase()).join(', ')}.`:'Aucune leçon liée (je choisis la séquence dans la fiche de la leçon).'}</p>
+   ${les.length?`<div class="chips">${les.map(l=>`<button class="chip" data-goles="${esc(l.id)}">${esc((l.titre||'Leçon').slice(0,30))}${l.date?' · '+esc(l.date):''}</button>`).join('')}</div>`:''}
+   <p style="margin:6px 0">${T.length?`${tf} / ${T.length} tâche${T.length>1?'s':''} faite${tf>1?'s':''}.${nx?` Prochaine : <b>${esc(nx.txt)}</b>${nx.date?' · '+fmtI(nx.date):''}`:' Tout est fait.'}`:'Aucune tâche.'}</p></div>
+  <div class="card"><h3>Mes étapes de production</h3><div class="chips">${ETAPES.map(e=>`<button class="chip ${(q.etapes||{})[e[0]]?'on':''}" style="--c:var(--or)" data-etape="${i}|${e[0]}">${(q.etapes||{})[e[0]]?'✓ ':''}${e[1]}</button>`).join('')}</div></div>
+  <div class="card"><h3>Tâches</h3>
+   ${T.map((x,j)=>`<div class="rm ${x.fait?'fait':''}"><input type="checkbox" class="ck" ${x.fait?'checked':''} data-tchk="${i}|${j}" aria-label="Fait"><div><input class="rtx" data-p="${k}.taches.${j}.txt" value="${esc(x.txt)}"><input type="date" data-p="${k}.taches.${j}.date" data-rr value="${esc(x.date)}" class="${!x.fait&&x.date&&x.date<today?'late':''}" aria-label="Date"></div><button class="btn alt sm" style="min-height:30px;padding:0 9px" data-deltache="${i}|${j}" aria-label="Retirer">×</button></div>`).join('')||'<p class="note">Aucune tâche.</p>'}
+   <div class="row" style="margin-top:10px;gap:6px;flex-wrap:nowrap"><input id="newtache" placeholder="Nouvelle tâche"><input type="date" id="newtached" style="width:auto"><button class="btn sm" data-addtache="${i}">Ajouter</button></div>
+   <p class="note" style="margin-bottom:0">Les tâches datées apparaissent dans « À venir » du tableau de bord.</p></div>
+  <div class="card"><h3>Compétences travaillées dans cette séquence</h3><div class="chips">${C.map(c=>`<button class="chip ${(q.comps||[]).includes(c[0])?'on':''}" style="--c:${famC(c[1])}" data-sc="${i}|${c[0]}">${c[0]}</button>`).join('')}</div></div>
+  <div class="card"><h3>PDF de la séquence</h3>${fileList(k+'.files')}</div>
+  <div class="row"><button class="btn alt sm" data-tab="dash">Tableau de bord</button><button class="btn alt sm" data-tab="rdv">Rendez-vous</button>${q.titre?`<button class="btn alt sm" data-sq="${esc(q.titre)}">Chercher « ${esc(q.titre.slice(0,24))} »</button>`:''}<button class="btn alt sm" data-delseq="${i}">Supprimer la séquence</button></div>`};
+
+/* ---------- Lot B : ligne du temps par classe, tirée de l'horaire ---------- */
+const SQC=['#7b4fa0','#c95b7a','#5b7bc4','#0e9f6e','#e3a05a','#9b6bc4'];
+const CRE=[["prevu","Prévu"],["fait","Fait"],["reporte","Reporté"]];
+const seqCol=id=>{const i=S.sequences.findIndex(q=>q.id===id);return i<0?'':SQC[i%SQC.length]};
+const crOf=(si,j,p)=>S.creneaux[jKey(SEM[si][0],j,p)]||{};
+function crList(cl,si){const out=[];for(let j=1;j<=5;j++)for(let p=0;p<PERS.length;p++){const c=courseAt(si,j,p);if(c&&c.classe===cl)out.push({j,p,x:gType(si,j,p)==='X'})}return out}
+function tlClasses(){return [...new Set(["1D","1E","1B","1H","DASPA",...HOR.map(c=>c.classe).filter(Boolean),...S.classes.map(c=>c.nom)])]}
+V.seq=function(){
+  const v=cur.sv||'fiche';
+  const sw=`<div class="seg" style="margin-bottom:12px"><button data-svw="fiche" class="${v==='fiche'?'on':''}">Fiches</button><button data-svw="temps" class="${v==='temps'?'on':''}">Lignes du temps</button></div>`;
+  return sw+(v==='temps'?seqTemps():V.seqF())};
+function seqTemps(){
+  const cls=tlClasses(),cl=cls.includes(cur.tcl)?cur.tcl:cls[0];cur.tcl=cl;
+  const head=`<h2>Lignes du temps</h2><p class="lead">Une ligne par classe, tirée de mon horaire : les 14 semaines, mes séquences, et chaque créneau où je vois la classe. Je touche un créneau pour dire ce que je vois et dans quelle séquence.</p>`;
+  const tabs=`<div class="row" style="margin-bottom:12px"><div class="seg">${cls.map(c=>`<button data-tcl="${esc(c)}" class="${c===cl?'on':''}">${esc(c)}</button>`).join('')}</div></div>`;
+  if(!HOR.length)return head+tabs+'<div class="empty">Mon horaire n\'est pas encore chargé. Je le charge depuis l\'accueil (« Mon horaire » → Coller mon horaire).</div>';
+  const W=SEM.map((_,i)=>crList(cl,i));
+  const all=W.flat().filter(c=>!c.x).length;
+  let prog=0,fait=0;W.forEach((L,si)=>L.forEach(c=>{if(c.x)return;const e=crOf(si,c.j,c.p);if(e.seqId)prog++;if(e.seqId&&e.etat==='fait')fait++}));
+  const seqs=S.sequences.filter(q=>q.classe===cl);
+  const dm=d=>d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0');
+  const g=cur.cr;let ed='';
+  if(g&&g.cl===cl){const key=jKey(SEM[g.si][0],g.j,g.p),e=crOf(g.si,g.j,g.p),pp='creneaux.'+key,c=courseAt(g.si,g.j,g.p);
+    const opts=[...S.sequences.filter(q=>q.classe===cl),...S.sequences.filter(q=>q.classe!==cl)];
+    ed=`<div class="card" style="border-color:var(--or)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${HJ[g.j-1]} ${dm(dayD(g.si,g.j))} · P${g.p+1} (${PERS[g.p][0]}–${PERS[g.p][1]}) · ${esc(cl)}${c&&c.matiere?' '+esc(c.matiere):''}</h3><button class="btn alt sm" data-crx="1">Fermer</button></div>
+     ${fld(pp+'.vois','Ce que je vois',true,'Notion, document, activité…')}
+     <label class="f">Séquence</label><select data-p="${pp}.seqId" data-rr><option value="">—</option>${opts.map(q=>`<option value="${esc(q.id)}" ${e.seqId===q.id?'selected':''}>${esc(q.titre||'Sans titre')}${q.classe?' · '+esc(q.classe):''}</option>`).join('')}</select>
+     <div class="seg" style="margin-top:10px">${CRE.map(x=>`<button data-crs="${x[0]}" class="${(e.etat||'prevu')===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
+     <div class="row" style="margin-top:10px"><button class="btn alt sm" data-crclr="1">Vider ce créneau</button></div></div>`}
+  const cell=(si,c)=>{const e=crOf(si,c.j,c.p),col=seqCol(e.seqId),sel=g&&g.cl===cl&&g.si===si&&g.j===c.j&&g.p===c.p;
+    const st=e.etat==='fait'?'fait':e.etat==='reporte'?'reporté':'';
+    return `<button class="chip cr" data-cr="${si}|${c.j}|${c.p}" style="${col?`background:${col};color:#fff;border-color:transparent;`:''}${c.x?'text-decoration:line-through;opacity:.5;':''}${e.etat==='reporte'?'opacity:.7;':''}${sel?'outline:3px solid var(--or);':''}">${HJ[c.j-1].slice(0,3)} P${c.p+1}${st?' · '+st:''}${e.vois?'<br><span style="font-weight:400">'+esc(e.vois.slice(0,22))+'</span>':''}</button>`};
+  return head+tabs+`<div class="card"><p style="margin:0"><b>${prog} / ${all}</b> leçons programmées dans une séquence · ${fait} faite${fait>1?'s':''}</p><div class="bar" style="margin-top:6px"><i style="width:${all?prog/all*100:0}%"></i></div></div>${ed}
+  <div class="card"><div class="scroll"><table class="tl"><tr><th class="lb"></th>${SEM.map((x,i)=>`<th>${x[0]}<small>${dm(WK[i])}</small></th>`).join('')}</tr>
+   ${seqs.map(q=>{const di=SEM.findIndex(x=>x[0]===q.debut),fi=SEM.findIndex(x=>x[0]===q.fin),col=seqCol(q.id);const nb=Object.entries(S.creneaux).filter(([k,e])=>e&&e.seqId===q.id).length;
+     return `<tr><td class="lb"><button class="chip" data-seqgo="${esc(q.id)}" style="max-width:100%">${esc((q.titre||'Sans titre').slice(0,20))}</button><div class="note">${nb} créneau${nb>1?'x':''}</div></td>${SEM.map((_,i)=>di>=0&&fi>=di&&i>=di&&i<=fi?`<td><div class="band" style="background:${col}"></div></td>`:'<td></td>').join('')}</tr>`}).join('')||`<tr><td class="lb note">Pas de séquence pour ${esc(cl)}.</td>${SEM.map(()=>'<td></td>').join('')}</tr>`}
+   <tr><td class="lb"><b>Créneaux</b><div class="note">${esc(cl)}</div></td>${SEM.map((_,si)=>`<td>${W[si].map(c=>cell(si,c)).join('')||'<span class="note">–</span>'}</td>`).join('')}</tr>
+   <tr><td class="lb note">Programmés</td>${SEM.map((_,si)=>{const L=W[si].filter(c=>!c.x);return `<td class="note">${L.filter(c=>crOf(si,c.j,c.p).seqId).length}/${L.length}</td>`}).join('')}</tr></table></div>
+   <p class="note" style="margin-bottom:0">Les barres viennent des semaines de début et de fin de chaque fiche. Les créneaux barrés sont annulés dans l'horaire.</p></div>`}
+function sumSem(){const t={obs:0,acc:0,auto:0};SEM.forEach((_,i)=>['obs','acc','auto'].forEach(k=>t[k]+=wkVal(i,k)));return t}
 function keep(b,c){if(cur.filt==='todo')return !ev(b,c).moi;if(cur.filt==='obj'){const o=[...(S.objectifs[b]||[]),...(S.objectifs[prevB(b)]||[])];return o.some(x=>x.comp===c)}return true}
 function prevB(b){return BIL[Math.max(0,BIL.findIndex(x=>x[0]===b)-1)][0]}
 function latestObj(){return [...BIL].reverse().find(b=>(S.objectifs[b[0]]||[]).length)?.[0]||'init'}
@@ -528,8 +798,9 @@ function memoireDoc(){
   <table><tr><th>Date</th><th>Élève</th><th>Observation</th><th>Pour le mémoire</th></tr>${rows||'<tr><td colspan="4">Aucune observation.</td></tr>'}</table></body></html>`;
 }
 function render(){
-  document.getElementById('nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  document.getElementById('nav').innerHTML=TABS.filter(t=>t[2]!=='h').map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   document.getElementById('main').innerHTML=(V[tab]||V.dash)();
+  document.getElementById('wkmeter').innerHTML=wkMeter();
   if(ro)ro.disconnect();const s=document.getElementById('chart');if(s){ro=new ResizeObserver(chart);ro.observe(s)}
 }
 const main=document.getElementById('main');
@@ -537,18 +808,54 @@ main.addEventListener('focusout',()=>setTimeout(()=>{if(cur.pendR){const a=docum
 main.addEventListener('toggle',e=>{const ds=e.target.dataset||{};for(const[a,b]of[['les','lesOpen'],['el','elOpen'],['ev2','evOpen'],['obs','obsOpen']])if(ds[a]){if(e.target.open)cur[b]=ds[a];else if(cur[b]===ds[a])cur[b]=null}if(e.target.id==='qe')cur.qeOpen=e.target.open;const k=e.target.dataset&&e.target.dataset.deb;if(k){e.target.open?openDeb.add(k):openDeb.delete(k)}},true);
 main.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;setP(p,e.target.dataset.num!=null?(e.target.value===''?'':+e.target.value):e.target.value)});
 main.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.mt!=null){const m=S.missions[+t.dataset.mt];if(m&&m.deb&&m.fin){const f=x=>+x.slice(0,2)*60+ +x.slice(3),mn=f(m.fin)-f(m.deb);if(mn>0)m.h=Math.round(mn/60*100)/100}mark();rr();return}
   if(t.dataset.chk){setP(t.dataset.chk,t.checked);return}
   if(t.id==='trf'){cur.trf=t.value;render();return}
   if(t.dataset.up!=null&&t.files.length){upload(+t.dataset.up,[...t.files]);return}
   if(t.dataset.upp&&t.files.length){upTo(t.dataset.upp,[...t.files]);return}
   if(t.dataset.remchk!=null){const r=S.rappels[+t.dataset.remchk];r.fait=t.checked;mark();rr();return}
   if(t.dataset.renc){S.rencontre[t.dataset.renc]=t.checked;mark();rr();return}
+  if(t.dataset.seqsel!=null){const l=S.lecons[+t.dataset.seqsel],q=S.sequences.find(x=>x.id===t.value);l.seqId=t.value;l.seq=q?q.titre:'';mark();rr();return}
+  if(t.dataset.tchk!=null){const[i,j]=t.dataset.tchk.split('|').map(Number);S.sequences[i].taches[j].fait=t.checked;mark();rr();return}
   if(t.dataset.rr!=null){rr();return}
   if(t.dataset.qe){const[c,w]=t.dataset.qe.split('|');S.evals[cur.bil]=S.evals[cur.bil]||{};S.evals[cur.bil][c]=S.evals[cur.bil][c]||{};S.evals[cur.bil][c][w]=+t.value||0;mark();cur.qeOpen=true;const y=window.scrollY;render();window.scrollTo(0,y);document.querySelector(`[data-qe="${c}|${w}"]`)?.focus();return}
-  if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{try{const d=JSON.parse(x);if(d&&d.evals&&d.objectifs){S=d;mark();render()}}catch(err){}});return}
+  if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{try{const d=JSON.parse(x);if(d&&d.evals&&d.objectifs){S=d;SECS.forEach(k=>{if(S[k]==null)S[k]=JSON.parse(JSON.stringify(DEFS[k]))});mark();render()}}catch(err){}});return}
   if(t.tagName==='SELECT'||t.dataset.num!=null)rr();
 });
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.wk!=null){cur.wk=+d.wk;cur.gc=null;cur.gconf=false;render();return}
+  if(d.gc){const[j,p]=d.gc.split('|').map(Number);cur.gc={j,p};cur.gconf=false;rr();return}
+  if(d.gx){cur.gc=null;rr();return}
+  if(d.gt){const g=cur.gc,k=SEM[cur.wk][0];const cur0=gCell(cur.wk,g.j,g.p).t;setP(`grille.${k}.cells.${g.j}-${g.p}.t`,cur0===d.gt?'':d.gt);rr();return}
+  if(d.gclr){const g=cur.gc,k=SEM[cur.wk][0];if(S.grille[k]&&S.grille[k].cells)delete S.grille[k].cells[g.j+'-'+g.p];mark();rr();return}
+  if(d.gcopy){const k=SEM[cur.wk][0],pk=SEM[cur.wk-1][0];const pc=(S.grille[pk]||{}).cells;if(!pc||!Object.keys(pc).length){toast('La semaine précédente est vide');return}
+    if(!cur.gconf){cur.gconf=true;rr();return}
+    S.grille[k]=S.grille[k]||{};S.grille[k].cells=JSON.parse(JSON.stringify(pc));cur.gconf=false;mark();rr();return}
+  if(d.gprint){window.print();return}
+  if(d.rdvsel){cur.rdv=d.rdvsel;rr();return}
+  if(t.id==='addrdv'){const id='r'+Date.now();S.rdv.push({id,date:todayI(),avec:'',depuis:'',q:'',notes:''});cur.rdv=id;mark();rr();return}
+  if(d.delrdv!=null){del(S.rdv,+d.delrdv,'Rendez-vous supprimé');return}
+  if(d.jgo){const m=jMeta(d.jgo);cur.wk=m.si;cur.gc={j:m.j,p:m.p};tab='hrs';location.hash=tab;render();window.scrollTo(0,0);return}
+  if(d.jtr){const k=d.jtr,v=S.journal[k],m=jMeta(k);S.traces.unshift({date:m.iso.slice(8)+'/'+m.iso.slice(5,7),type:'Réflexion personnelle',titre:'Journal · '+m.label,note:[v.marche?'Ce qui a marché : '+v.marche:'',v.revoir?'À revoir : '+v.revoir:''].filter(Boolean).join('\n'),comps:[],lien:''});v.trace=true;mark();rr();return}
+  if(t.id==='addech'){const v=document.getElementById('newech').value.trim();if(!v)return;S.echperso.push({id:'e'+Date.now(),t:v,date:document.getElementById('newechd').value||todayI()});mark();rr();return}
+  if(d.delech){const i=S.echperso.findIndex(x=>x.id===d.delech);if(i>=0)del(S.echperso,i,'Échéance retirée');return}
+  if(d.addaide){const[ci,j]=d.addaide.split('|').map(Number),el=S.classes[ci].eleves[j],box=t.closest('details'),g=n=>box.querySelector(`[data-aidf="${n}"]`).value.trim();if(!g('t'))return;el.aides=[...(el.aides||[]),{id:'a'+Date.now(),date:g('d')||todayDM(),txt:g('t'),effet:g('e')}];cur.elOpen=el.id;mark();rr();return}
+  if(d.delaide){const[ci,j,x]=d.delaide.split('|').map(Number);del(S.classes[ci].eleves[j].aides,x,'Aide retirée');return}
+  if(d.svw){cur.sv=d.svw;rr();return}
+  if(d.tcl){cur.tcl=d.tcl;cur.cr=null;rr();return}
+  if(d.cr){const[si,j,p]=d.cr.split('|').map(Number);cur.cr={cl:cur.tcl,si,j,p};rr();return}
+  if(d.crx){cur.cr=null;rr();return}
+  if(d.crs){const g=cur.cr;setP('creneaux.'+jKey(SEM[g.si][0],g.j,g.p)+'.etat',d.crs);rr();return}
+  if(d.crclr){const g=cur.cr;delete S.creneaux[jKey(SEM[g.si][0],g.j,g.p)];mark();rr();return}
+  if(d.seqgo){cur.seq=d.seqgo;cur.sv='fiche';tab='seq';location.hash=tab;render();window.scrollTo(0,0);return}
+  if(d.seqpick){cur.seq=d.seqpick;rr();return}
+  if(t.id==='addseq'){const q=newSeq('',(S.classes[0]||{}).nom||'');S.sequences.push(q);cur.seq=q.id;mark();render();return}
+  if(d.delseq!=null){del(S.sequences,+d.delseq,'Séquence supprimée');return}
+  if(d.etape){const[i,key]=d.etape.split('|');const q=S.sequences[+i];q.etapes=q.etapes||{};q.etapes[key]=!q.etapes[key];mark();rr();return}
+  if(d.addtache!=null){const v=document.getElementById('newtache').value.trim();if(!v)return;const q=S.sequences[+d.addtache];q.taches=q.taches||[];q.taches.push({id:'t'+Date.now(),txt:v,date:document.getElementById('newtached').value||'',fait:false});mark();rr();return}
+  if(d.deltache){const[i,j]=d.deltache.split('|').map(Number);del(S.sequences[i].taches,j,'Tâche retirée');return}
+  if(d.sc){const[i,c]=d.sc.split('|');const q=S.sequences[+i];q.comps=q.comps||[];q.comps=q.comps.includes(c)?q.comps.filter(x=>x!==c):[...q.comps,c];mark();t.classList.toggle('on');return}
+  if(d.sq){cur.q=d.sq;const qi=document.getElementById('q');if(qi)qi.value=d.sq;tab='rch';render();window.scrollTo(0,0);return}
   if(d.tab){tab=d.tab;location.hash=tab;render();window.scrollTo(0,0);return}
   if(d.seg){cur[d.seg]=d.v;render();return}
   if(d.src){cur.src=d.src;render();return}
@@ -569,7 +876,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.delobs!=null){del(S.observations,+d.delobs,'Observation supprimée');return}
 
   if(d.lesf!=null){cur.lesF=d.lesf;render();return}
-  if(t.id==='addles'){const id='l'+Date.now();S.lecons.unshift({id,titre:'',classe:cur.lesF||(S.classes[0]||{}).nom||'',seq:'',date:'',per:'',statut:'À préparer',files:[],liens:'',retour:'',bilan:'',comps:[]});cur.lesOpen=id;mark();render();return}
+  if(t.id==='addles'){const id='l'+Date.now();S.lecons.unshift({id,titre:'',classe:cur.lesF||(S.classes[0]||{}).nom||'',seq:'',seqId:'',date:'',per:'',statut:'À préparer',files:[],liens:'',retour:'',bilan:'',comps:[]});cur.lesOpen=id;mark();render();return}
   if(d.delles!=null){del(S.lecons,+d.delles,'Leçon supprimée');return}
   if(d.delf){const[i,j]=d.delf.split('|').map(Number);const f=S.lecons[i].files[j];S.lecons[i].files.splice(j,1);mark();rr();if(AS&&f&&f.id)AS.delete(f.id).catch(()=>{});return}
   if(d.oc){const[i,c]=d.oc.split('|');const O=S.observations[+i];O.comps=O.comps||[];O.comps=O.comps.includes(c)?O.comps.filter(x=>x!==c):[...O.comps,c];mark();t.classList.toggle('on');return}
@@ -606,6 +913,7 @@ function toast(msg){let el=document.getElementById('toast');if(!msg){if(el)el.re
   el.innerHTML=`<span>${esc(msg)}</span><button class="btn sm" id="undo">Annuler</button>`;clearTimeout(tt);tt=setTimeout(()=>{el.remove();undo=null},7000)}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-jump]');if(a){e.preventDefault();document.getElementById(a.dataset.jump)?.scrollIntoView({behavior:'smooth'})}});
 main.addEventListener('keydown',e=>{if(e.target.id==='newrem'&&e.key==='Enter'){const v=e.target.value.trim();if(!v)return;e.preventDefault();const dt=document.getElementById('newremd').value;S.rappels.push({id:'r'+Date.now(),titre:v,date:dt,fait:false});mark();rr();document.getElementById('newrem')?.focus()}});
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;cur.q=e.target.value;clearTimeout(cur.qt);cur.qt=setTimeout(()=>{if(cur.q.trim().length>=2){tab='rch';render()}else if(tab==='rch'){tab='dash';location.hash=tab;render()}},220)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
 window.addEventListener('beforeunload',e=>{if(dirty&&DB){save();e.preventDefault();e.returnValue=''}});
 // iPad : quand je quitte l'appli, j'enregistre tout de suite
@@ -630,7 +938,7 @@ async function dl(name,data,btn){
 function portfolioDoc(){
   const body=h=>h.slice(h.indexOf('<body>')+6,h.lastIndexOf('</body>'));
   const head=bilanDoc('init');const css=head.slice(head.indexOf('<style>'),head.indexOf('</style>')+8);
-  const t=sumSem(),h=S.missions.reduce((a,m)=>a+(+m.h||0),0);
+  const t=sumSem(),h=autresH();
   const done=BIL.filter(b=>b[0]==='init'||(S.bilans[b[0]]||{}).date||Object.keys(S.evals[b[0]]||{}).length);
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Portfolio – stage long M1</title>${css}<style>.pb{page-break-before:always;margin-top:40px}</style></head><body>
   <h1>Portfolio · stage long M1</h1><p>${esc(S.profil.nom)} · ${esc(S.profil.etab)} · janvier – avril 2027<br>MDS : ${esc(S.profil.mds)} · Superviseurs : ${esc(S.profil.sup)}</p>
@@ -679,7 +987,9 @@ AS={ // fichiers déposés : gardés sur l'appareil
       if(snap.exists){const v=(snap.data()||{}).v;if(v!=null){LAST[k]=JSON.stringify(v);if(!dirty)S[k]=v}}
     }
     await chargerMem();
+    try{const h=await MesDonnees.doc('commun/horaire').get();HOR=h.exists?(h.data().cours||[]):[];const k=await MesDonnees.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
     noterCeCours();
+    migrerSeq();
     await chargerFichiers();
     render();
     if(dirty)save();else setPill();

@@ -63,6 +63,27 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .mini button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:5px 11px;font-size:13px;color:var(--muted)}
 .mini button:hover{color:var(--danger);border-color:var(--danger)}
 
+/* choix de la classe */
+.kicker{font-size:24px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.classes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.clw{display:flex;flex-direction:column;gap:8px}
+.cl{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:24px 18px 20px;border-radius:22px;background:var(--panel);border:2px solid var(--acc);color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.cl:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(40,20,60,.16)}
+.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;background:var(--acc2);color:var(--acc);display:grid;place-items:center;border:3px solid var(--acc2);flex:none}
+.avatar svg{width:46px;height:46px}
+.avatar.p{width:72px;height:72px}.avatar.p svg{width:32px;height:32px}
+.cl .big{font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin-top:8px;overflow-wrap:anywhere}
+.cl .big.petit{font-size:30px}
+.cl .surnom{color:var(--acc);font-weight:500;font-size:17px}
+.cl .pastille{font-weight:600;font-size:14px;background:var(--acc2);color:var(--ink);border-radius:99px;padding:4px 14px;margin-top:6px}
+.cl .reprise{color:var(--muted);font-size:13px;line-height:1.35}
+.outils-cl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.outils-cl .btn{min-height:44px;font-size:14px;padding:0 12px}
+.profbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--acc2);color:var(--ink);border-radius:14px;padding:10px 16px;margin:0 0 18px;font-size:15px}
+.tete-cl{display:flex;align-items:center;gap:16px;margin:0 0 22px}
+.tete-cl h2{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.015em}
+.tete-cl .surnom{color:var(--acc);font-weight:500}
+
 /* leçon */
 #lecon{display:none;height:100%;flex-direction:column;position:relative}
 body.en-lecon{overflow:hidden}body.en-lecon #accueil{display:none}body.en-lecon #lecon{display:flex}
@@ -165,14 +186,23 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <div class="top">
     <h1>Leçons au tableau</h1>
     <div class="outils">
-      <select id="sel-cl" aria-label="Classe"></select>
-      <button class="btn" id="b-cl-plus">+ Classe</button>
-      <button class="btn" id="b-cl-nom">Renommer</button>
+      <button class="btn" id="b-retour-cl" hidden>Toutes les classes</button>
+      <button class="btn" id="b-modif">Modifier les classes</button>
+      <button class="btn" id="b-cl-plus" hidden>+ Classe</button>
       <button class="sw" data-interrupteur></button>
     </div>
   </div>
-  <p class="sous">Je choisis une leçon. Un clic sur un cadre fait apparaître la réponse. <span id="etat">Chargement…</span></p>
-  <div id="liste"></div>
+  <p class="sous"><span id="aide-vue"></span> <span id="etat">Chargement…</span></p>
+  <div class="profbar" id="profbar" hidden>Modification : j'ajoute une photo, je change le nom ou le petit nom d'une classe. Les photos restent sur cet appareil. <button class="btn" id="b-modif-fin">Terminer</button></div>
+  <section id="classes-vue">
+    <h2 class="kicker">Choisis ta classe</h2>
+    <p class="sous" style="margin-top:0">Une classe = sa progression, ses traits et sa dernière leçon projetée.</p>
+    <div class="classes" id="classes"></div>
+  </section>
+  <section id="classe-vue" hidden>
+    <div class="tete-cl" id="tete-cl"></div>
+    <div id="liste"></div>
+  </section>
 </section>
 
 <section id="lecon">
@@ -395,12 +425,39 @@ function appliquerFond(){
 let lecon=null,nPage=0,modeLarg=loc.lire("largeur",false),zoom=1,vues=new Set(),mode="";
 
 /* ---------- accueil ---------- */
-function classesUI(){
-  const s=$("#sel-cl");s.innerHTML="";CLASSES.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.nom;s.appendChild(o)});s.value=cls().id;
-  $("#chip-cl").textContent=cls().nom;
+function classesUI(){$("#chip-cl").textContent=cls().nom}
+
+/* ---------- choix de la classe (photo, nom, séquences et leçons) ---------- */
+let VUE="classes",MODIF=false,SEQS=[],FICHES=[];
+const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const photoOk=c=>c&&typeof c.photo==="string"&&c.photo.startsWith("data:image/");
+const avatar=(c,p)=>photoOk(c)?`<img class="avatar${p?" p":""}" src="${c.photo}" alt="">`:`<span class="avatar${p?" p":""}" aria-hidden="true">${MesOutils.icone("lecons")}</span>`;
+const pl=(n,m)=>`${n} ${m}${n>1?"s":""}`;
+function compteurs(c){const s=SEQS.filter(q=>q.classe===c.nom).length,l=FICHES.filter(x=>x.classe===c.nom).length;return s||l?`${pl(s,"séquence")} · ${pl(l,"leçon")}`:"Rien de noté pour l'instant"}
+function vueClasses(){
+  $("#classes").innerHTML=CLASSES.map(c=>{
+    const d=DERN[c.nom];
+    return `<div class="clw"><button class="cl" data-cl="${escH(c.id)}">${avatar(c)}
+      <span class="big${c.nom.length>6?" petit":""}">${escH(c.nom)}</span>
+      ${c.surnom?`<span class="surnom">${escH(c.surnom)}</span>`:""}
+      <span class="pastille">${escH(compteurs(c))}</span>
+      ${d?`<span class="reprise">Dernière leçon : ${escH((d.titre||"").slice(0,30))}, p.${+d.page||1}</span>`:""}
+    </button>${MODIF?`<div class="outils-cl">
+      <label class="btn">${photoOk(c)?"Changer la photo":"Ajouter une photo"}<input type="file" accept="image/*" data-photo="${escH(c.id)}" hidden></label>
+      <button class="btn" data-nom="${escH(c.id)}">Changer le nom</button>
+      <button class="btn" data-surnom="${escH(c.id)}">${c.surnom?"Changer le petit nom":"Ajouter un petit nom"}</button>
+      ${photoOk(c)?`<button class="btn" data-sansphoto="${escH(c.id)}">Retirer la photo</button>`:""}
+    </div>`:""}</div>`}).join("");
 }
+async function choisirClasse(id){CL=id;loc.ecrire("classe",CL);await chargerProg();VUE="classe";accueil();scrollTo(0,0)}
 function accueil(){
+  const enCl=VUE==="classe";
+  $("#classes-vue").hidden=enCl;$("#classe-vue").hidden=!enCl;
+  $("#b-retour-cl").hidden=!enCl;$("#b-modif").hidden=enCl||MODIF;$("#b-cl-plus").hidden=enCl||!MODIF;$("#profbar").hidden=enCl||!MODIF;
+  $("#aide-vue").textContent=enCl?"Je choisis une leçon. Un clic sur un cadre fait apparaître la réponse.":"Je choisis une classe.";
+  if(!enCl){vueClasses();return}
   classesUI();
+  $("#tete-cl").innerHTML=`${avatar(cls(),true)}<div><h2>${escH(cls().nom)}</h2>${cls().surnom?`<div class="surnom">${escH(cls().surnom)}</div>`:""}<div class="et" style="color:var(--muted);font-size:14px">${escH(compteurs(cls()))}</div></div>`;
   const par={"Outils":[tableau()]};
   [...LECONS].sort((a,b)=>(a.ordre||0)-(b.ordre||0)).forEach(l=>(par[l.matiere]||=[]).push(l));
   const liste=$("#liste");liste.innerHTML="";
@@ -748,9 +805,27 @@ $("#b-noter").onclick=async()=>{
 };
 
 /* ---------- classes ---------- */
-$("#sel-cl").onchange=async e=>{CL=e.target.value;loc.ecrire("classe",CL);await chargerProg();accueil()};
-$("#b-cl-plus").onclick=async()=>{const nom=await demander("Nom de la nouvelle classe :",{saisie:"",ok:"Créer"});if(!nom)return;const c={id:"c"+Date.now().toString(36),nom,eleves:[],deja:[]};CLASSES.push(c);sauverClasses();CL=c.id;loc.ecrire("classe",CL);await chargerProg();accueil()};
-$("#b-cl-nom").onclick=async()=>{const nom=await demander("Nouveau nom pour cette classe :",{saisie:cls().nom,ok:"Renommer"});if(!nom)return;cls().nom=nom;sauverClasses();accueil()};
+$("#b-retour-cl").onclick=()=>{VUE="classes";accueil();scrollTo(0,0)};
+$("#b-modif").onclick=()=>{MODIF=true;accueil()};
+$("#b-modif-fin").onclick=()=>{MODIF=false;accueil()};
+$("#b-cl-plus").onclick=async()=>{const nom=await demander("Nom de la nouvelle classe :",{saisie:"",ok:"Créer"});if(!nom)return;CLASSES.push({id:"c"+Date.now().toString(36),nom,eleves:[],deja:[]});sauverClasses();accueil()};
+$("#classes").addEventListener("click",async e=>{
+  const g=k=>{const b=e.target.closest("["+k+"]");return b&&CLASSES.find(c=>c.id===b.getAttribute(k))};
+  let c;
+  if(c=g("data-nom")){const v=await demander("Nom de la classe :",{saisie:c.nom,ok:"Renommer"});if(v){c.nom=v;sauverClasses();vueClasses()}return}
+  if(c=g("data-surnom")){const v=await demander("Petit nom de la classe (laisse vide pour l'effacer) :",{saisie:c.surnom||"",ok:"Enregistrer"});if(v!==null){if(v)c.surnom=v;else delete c.surnom;sauverClasses();vueClasses()}return}
+  if(c=g("data-sansphoto")){delete c.photo;sauverClasses();vueClasses();return}
+  if(e.target.closest("label")||e.target.closest(".outils-cl"))return;
+  if(c=g("data-cl"))choisirClasse(c.id);
+});
+$("#classes").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0],c=f&&CLASSES.find(x=>x.id===e.target.dataset.photo);if(!c)return;
+  const img=new Image();
+  img.onload=()=>{const S=360,cv=document.createElement("canvas");cv.width=cv.height=S;const k=Math.max(S/img.width,S/img.height),w=img.width*k,h=img.height*k;
+    cv.getContext("2d").drawImage(img,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(img.src);c.photo=cv.toDataURL("image/jpeg",.85);sauverClasses();vueClasses()};
+  img.onerror=()=>etat("Je n'arrive pas à lire cette image.");
+  img.src=URL.createObjectURL(f);
+});
 
 /* ---------- import PDF ---------- */
 let pdfP=null;
@@ -940,9 +1015,12 @@ async function prechargerImages(ls){
     await prechargerImages(LECONS);
     await chargerProg();
     try{const d=await DB.doc("meta/dernieres").get();if(d.exists)DERN=d.data()||{}}catch(e){}
+    try{const a=await DB.doc("carnet/sequences").get();SEQS=a.exists?clone((a.data()||{}).v||[]):[];const b=await DB.doc("carnet/lecons").get();FICHES=b.exists?clone((b.data()||{}).v||[]):[]}catch(e){}
     etat("Gardé sur cet appareil.");
   }catch(e){etat("Je n'arrive pas à lire mes données sur cet appareil.")}
   if(!cls()||cls().id!==CL)CL=cls().id;
+  const qs=new URLSearchParams(location.search);
+  if(qs.get("classe")||qs.get("lecon")||location.hash.slice(1))VUE="classe"; // lien direct : je saute le choix de classe
   accueil();ouvrirDepuisHash();
 })();
 }

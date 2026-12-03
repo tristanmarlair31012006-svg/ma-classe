@@ -1354,7 +1354,13 @@ $("#rf-ok").onclick=async()=>{
   try{const lib=await chargerPdf(),pdfL=await ouvrirPdf(lib,await fl.arrayBuffer()),pdfC=await ouvrirPdf(lib,await fc.arrayBuffer());
     const L=LECONS.find(x=>x.id===lecon.id)||lecon;
     if(pdfL.numPages!==L.pages.length)throw new Error(`ce PDF a ${pl(pdfL.numPages,"page")}, la leçon en a ${L.pages.length} : est-ce bien la même feuille ?`);
-    const infoL=await lirePdfQ(pdfL);
+    const infoL=await lirePdfQ(pdfL),infoC=await lirePdfQ(pdfC);
+    if(estAligne(infoL,infoC)){let n=0;
+      for(let i=0;i<L.pages.length;i++){const P=infoL[i],p=L.pages[i];if(!P.qs.length)continue;et(`Page ${i+1} sur ${L.pages.length}…`);
+        const im=await imgDe(urlDe(p.l)),cL=document.createElement("canvas");cL.width=im.naturalWidth;cL.height=im.naturalHeight;cL.getContext("2d").drawImage(im,0,0);
+        const net=im.naturalWidth/P.W,imgC=await rendrePage(await pdfC.getPage(i+1),net);p.c=await stocker(await enJpeg(imgC));p.zones=zonesAlignees(cL,imgC,P,net);delete p.zi;delete p.auto;n+=p.zones.length;libere(imgC);libere(cL)}
+      sauverLecon(L);lecon=L;const pr=PROG[lecon.id];if(pr)delete pr.vues;vues=new Set();sauverProg();allerPage(nPage);
+      $("#v-refaire").classList.remove("ouvert");toast(`Corrigé aligné : ${pl(n,"question")} à révéler une par une.`);try{pdfL.destroy();pdfC.destroy()}catch(e){}return}
     const res=await corrigerParQuestions(pdfL,pdfC,L.pages.length,async i=>{const im=await imgDe(urlDe(L.pages[i].l)),c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);return{img:c,net:im.naturalWidth/infoL[i].W}},et);
     if(!res)throw new Error("je ne retrouve pas les mêmes numéros de question dans les deux PDF");
     let n=0;L.pages.forEach((p,i)=>{const r=res.pages[i];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi;delete p.auto;n+=r.zones.length}});
@@ -1637,6 +1643,32 @@ async function composerPage(imgL,P,cartes,net,kC){
   const cId=await stocker(await enJpeg(c));libere(c);
   return{c:cId,zones,zi};
 }
+/* Corrigé ALIGNÉ (même page, même place que la feuille : la règle de mes séquences).
+   Rien à transformer : l'image du corrigé sert telle quelle, une zone par question.
+   La zone va du numéro de la question jusqu'à la dernière ligne où le corrigé diffère de la feuille. */
+function estAligne(infoL,infoC){
+  if(infoL.length!==infoC.length)return false;let n=0,ok=0;
+  infoL.forEach((P,i)=>P.qs.forEach(q=>{n++;const c=infoC[i].qs.find(x=>x.n===q.n);if(c&&Math.abs(c.top-q.top)<5)ok++}));
+  return n>=3&&ok>=n*.8;
+}
+function zonesAlignees(imgL,imgC,P,net){
+  const W=imgL.width,H=imgL.height,a=imgL.getContext("2d").getImageData(0,0,W,H).data;
+  let cc=imgC;if(imgC.width!==W||imgC.height!==H){cc=document.createElement("canvas");cc.width=W;cc.height=H;cc.getContext("2d").drawImage(imgC,0,0,W,H)}
+  const b=cc.getContext("2d").getImageData(0,0,W,H).data,r=v=>Math.round(v*1e4)/1e4,zones=[];
+  P.qs.forEach((q,k)=>{
+    const xL=Math.max(8,q.x-16),X1=Math.round(xL*net),X2=Math.round((P.W-Math.max(8,xL-10))*net),Y1=Math.round((q.top-6)*net),Y2=Math.min(H,Math.round(finBloc(P,k)*net));
+    // lignes où le corrigé diffère de la feuille, puis paquets de lignes : une réponse = un paquet
+    const diff=[];let gauche=X2,droite=X1;
+    for(let y=Y1;y<Y2;y++){let d=false;for(let x=X1;x<X2;x++){const i=(y*W+x)*4;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>90){d=true;if(x<gauche)gauche=x;if(x>droite)droite=x}}if(d)diff.push(y)}
+    if(!diff.length)return; // rien à corriger dans cette question
+    const ecart=Math.round(14*net),paquets=[[diff[0],diff[0]]];
+    for(const y of diff){const p=paquets[paquets.length-1];if(y-p[1]<=ecart)p[1]=y;else paquets.push([y,y])}
+    const xa=Math.min(X1,gauche-4),xb=Math.max(X2,droite+4);
+    paquets.forEach(([h,bs],j)=>{const ya=j===0?Y1:Math.max(Y1,h-Math.round(4*net)),yb=Math.min(Y2,bs+Math.round(5*net));zones.push([r(xa/W),r(ya/H),r((xb-xa)/W),r((yb-ya)/H)])});
+  });
+  if(cc!==imgC)libere(cc);return zones;
+}
+
 // toute une leçon : rend les cartes du corrigé et les pose sur chaque page de la feuille
 // imageL(i) rend l'image de la page i (0…) de la feuille ; net(i) son échelle en px par point
 async function corrigerParQuestions(pdfL,pdfC,nbPages,imageL,et){
@@ -1684,8 +1716,9 @@ const importer={
       if(pdfL.numPages>40)throw new Error("40 pages maximum par leçon");
       const pages=[];
       // mon format de séquence : je découpe le corrigé question par question
-      let parQ=null;
-      if(pdfC){et("Je repère les questions…");
+      let parQ=null,aligne=null;
+      if(pdfC){et("Je repère les questions…");const iL=await lirePdfQ(pdfL),iC=await lirePdfQ(pdfC);if(estAligne(iL,iC))aligne=iL}
+      if(pdfC&&!aligne){et("Je repère les questions…");
         parQ=await corrigerParQuestions(pdfL,pdfC,pdfL.numPages,async i=>{const pl=await pdfL.getPage(i+1),v=pl.getViewport({scale:1}),net=Math.min(170/72,2600/v.width,Math.sqrt(4e6/(v.width*v.height)));return{img:await rendrePage(pl,net),net}},et)}
       for(let i=1;i<=pdfL.numPages;i++){
         et(`Page ${i} sur ${pdfL.numPages}…`);
@@ -1693,7 +1726,8 @@ const importer={
         const imgL=await rendrePage(pl,net);
         const p={ratio:Math.round(v.height/v.width*1e4)/1e4,zones:[],l:await stocker(await enJpeg(imgL)),c:null};
         const j=i-dec; // page du corrigé qui correspond à la page i de la feuille (la page de garde n'a pas de corrigé)
-        if(parQ){const r=parQ.pages[i-1];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi}}
+        if(aligne){const P=aligne[i-1];if(P.qs.length){const imgC=await rendrePage(await pdfC.getPage(i),net);p.c=await stocker(await enJpeg(imgC));p.zones=zonesAlignees(imgL,imgC,P,net);libere(imgC)}}
+        else if(parQ){const r=parQ.pages[i-1];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi}}
         else if(pdfC&&j>=1&&j<=pdfC.numPages){
           const imgC=await rendrePage(await pdfC.getPage(j),net);p.c=await stocker(await enJpeg(imgC));
           const petit=c=>{const k=(75/72)/net,r=document.createElement("canvas");r.width=Math.round(c.width*k);r.height=Math.round(c.height*k);r.getContext("2d").drawImage(c,0,0,r.width,r.height);return r};
@@ -1708,7 +1742,7 @@ const importer={
       const fd=$("#imp-d").files[0];if(fd)o.dossier=await lireDossier(lib,fd,t=>et("Dossier : "+t));
       LECONS.push(o);et("Enregistrement…");
       const nz=pages.reduce((a,p)=>a+(p.zones||[]).length,0);
-      setTimeout(()=>toast(parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
+      setTimeout(()=>toast(aligne?`Corrigé aligné sur la feuille : ${pl(nz,"question")} à révéler une par une.`:parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
       if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}
       $("#v-imp").classList.remove("ouvert");accueil();
     }catch(e){console.error(e);et(MesDonnees.estPlein(e)?"Plus de place sur l'appareil pour cette leçon.":"Problème : "+((e&&(e.message||e.name))||e)+(e&&e.name&&e.message?" ("+e.name+")":""));$("#b-imp-ok").disabled=false}

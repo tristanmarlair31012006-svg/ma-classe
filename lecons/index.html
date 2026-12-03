@@ -149,7 +149,7 @@ body.en-lecon{overflow:hidden}body.en-lecon #accueil{display:none}body.en-lecon 
 #img-c{opacity:0;transition:opacity .35s}#feuille.complet #img-c{opacity:1}#feuille.complet .zone{visibility:hidden}
 .zone{position:absolute;overflow:hidden;border-radius:4px;cursor:pointer;outline:2px dashed rgba(123,79,160,.6);background:rgba(123,79,160,.08)}
 .zone img{position:absolute;max-width:none;opacity:0;transition:opacity .4s;pointer-events:none}
-.zone.vue{outline:none;background:none}.zone.vue img{opacity:1}
+.zone.vue{outline:none;background:none;z-index:1}.zone.vue img{opacity:1}
 .zone.suiv{outline:3px solid var(--acc);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{background:rgba(123,79,160,.2)}}
 body.discret .zone:not(.vue){outline-color:transparent;background:none}
@@ -381,7 +381,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-cadres">Cadres pointillés : visibles</button>
       <button class="btn" id="m-ed">Éditer les cadres</button>
       <button class="btn" id="m-auto">Remettre les cadres automatiques</button>
-      <button class="btn" id="m-redecouper">Redécouper les réponses (toute la leçon)</button>
+      <button class="btn" id="m-redecouper">Refaire le corrigé, question par question</button>
       <button class="btn" id="m-dossier">Joindre un dossier documentaire</button>
       <button class="btn" id="m-questions">Joindre les questions et les liens</button>
       <button class="btn" id="m-export">Exporter la leçon (.json)</button>
@@ -438,6 +438,15 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <button class="btn fermer" data-ferme="v-som" title="Fermer">✕</button>
   <h3 id="som-titre">Sommaire du dossier</h3>
   <div id="som-grille"></div>
+</div></div>
+
+<div class="voile" id="v-refaire"><div class="fen" style="width:min(560px,100%)">
+  <button class="btn fermer" data-ferme="v-refaire" title="Fermer">✕</button>
+  <h3>Refaire le corrigé, question par question</h3>
+  <p class="aide">Je choisis les deux PDF de la séquence. Je retrouve chaque question par son numéro et je pose la réponse du corrigé dessus : « Réponse suivante » montre une question à la fois. Mes annotations, le dossier et les liens sont gardés.</p>
+  <label>PDF des feuilles élèves<input id="rf-l" type="file" accept="application/pdf,.pdf"></label>
+  <label>PDF du corrigé<input id="rf-c" type="file" accept="application/pdf,.pdf"></label>
+  <div class="ligne"><button class="btn pri" id="rf-ok">Refaire</button><span id="rf-etat" aria-live="polite"></span></div>
 </div></div>
 
 <div class="voile" id="v-repr"><div class="fen" style="width:min(560px,100%)">
@@ -679,7 +688,8 @@ function dessinerZones(){
   zonesDe().forEach(([x,y,w,h],k)=>{
     const d=document.createElement("div");d.className="zone"+(vues.has(k)?" vue":"");
     Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
-    if(p.c){const im=document.createElement("img");im.src=urlDe(p.c);im.alt="";Object.assign(im.style,{width:100/w+"%",left:-x/w*100+"%",top:-y/h*100+"%"});d.appendChild(im)}
+    if(p.zi&&p.zi[k]){const im=document.createElement("img");im.src=urlDe(p.zi[k]);im.alt="";Object.assign(im.style,{width:"100%",left:0,top:0});d.appendChild(im)} // réponse découpée question par question
+    else if(p.c){const im=document.createElement("img");im.src=urlDe(p.c);im.alt="";Object.assign(im.style,{width:100/w+"%",left:-x/w*100+"%",top:-y/h*100+"%"});d.appendChild(im)}
     d.addEventListener("pointerdown",e=>{
       if(mode==="crayon"||mode==="loupe")return;e.stopPropagation();
       if(mode==="edition"){const z=zonesDe().slice();z.splice(k,1);majZonesLecon(z);return}
@@ -691,7 +701,7 @@ function dessinerZones(){
 }
 function majZonesLecon(z){
   z.sort((a,b)=>(Math.round(a[1]*40)-Math.round(b[1]*40))||a[0]-b[0]);
-  const p=lecon.pages[nPage];if(!p.auto)p.auto=clone(p.zones||[]);p.zones=z;
+  const p=lecon.pages[nPage];if(!p.auto)p.auto=clone(p.zones||[]);p.zones=z;delete p.zi;
   const L=LECONS.find(x=>x.id===lecon.id);if(L)sauverLecon(L);
   vues=new Set();dessinerZones();
 }
@@ -1236,7 +1246,8 @@ async function cvFeuille(i){
   const pg=lecon.pages[i],img=await imgDe(urlDe(pg.l)),W=1100,H=Math.round(W*pg.ratio),[c,x]=nouveauCv(W,H),pr=PROG[lecon.id]||{};
   x.drawImage(img,0,0,W,H);
   if(pg.c){const ic=await imgDe(urlDe(pg.c)),vz=new Set((pr.vues||{})[i]||[]),iw=ic.naturalWidth,ih=ic.naturalHeight;
-    (pg.zones||[]).forEach(([zx,zy,zw,zh],k)=>{if(vz.has(k))x.drawImage(ic,zx*iw,zy*ih,zw*iw,zh*ih,zx*W,zy*H,zw*W,zh*H)})}
+    for(const [k,[zx,zy,zw,zh]] of (pg.zones||[]).entries()){if(!vz.has(k))continue;
+      if(pg.zi&&pg.zi[k]){const iz=await imgDe(urlDe(pg.zi[k]));x.drawImage(iz,zx*W,zy*H,zw*W,iz.naturalHeight/iz.naturalWidth*zw*W)}else x.drawImage(ic,zx*iw,zy*ih,zw*iw,zh*ih,zx*W,zy*H,zw*W,zh*H)}}
   const qv=new Set(pr.qv||[]);
   (lecon.questions||[]).filter(q=>((+q.page||1)-1)===i&&q.zone).forEach(q=>{
     const[zx,zy,zw,zh]=q.zone,X=zx*W,Y=zy*H,ZW=zw*W,ZH=zh*H;
@@ -1332,17 +1343,25 @@ $("#m-cadres").onclick=()=>{loc.ecrire("discret",corps.classList.toggle("discret
 $("#m-ed").onclick=()=>{$("#menu").classList.remove("ouvert");changerMode("edition")};
 $("#m-auto").onclick=async()=>{$("#menu").classList.remove("ouvert");const p=lecon.pages[nPage];if(!p.auto)return;
   if(await demander("Remettre les cadres automatiques de cette page ? Mes cadres modifiés seront perdus.",{ok:"Remettre"})){const z=p.auto;delete p.auto;p.zones=z;const L=LECONS.find(x=>x.id===lecon.id);if(L)sauverLecon(L);vues=new Set();dessinerZones()}};
-/* Redécouper : je recalcule les cadres de réponse de toutes les pages à partir des images déjà enregistrées (pas besoin de réimporter) */
-$("#m-redecouper").onclick=async()=>{
-  $("#menu").classList.remove("ouvert");if(!lecon||lecon.type!=="lecon")return;
-  if(!await demander(`Redécouper les réponses de « ${lecon.titre} » ? Chaque réponse aura son propre cadre. Les cadres que j'ai modifiés à la main seront remplacés.`,{ok:"Redécouper"}))return;
-  const L=LECONS.find(x=>x.id===lecon.id)||lecon;let n=0,av=0;
-  for(let i=0;i<L.pages.length;i++){const p=L.pages[i];if(!p.c||!p.l)continue;toast(`Page ${i+1} sur ${L.pages.length}…`);
-    try{const[il,ic]=await Promise.all([imgDe(urlDe(p.l)),imgDe(urlDe(p.c))]),W=620,H=Math.round(W*p.ratio);
-      const cv=im=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);return c};
-      const a=cv(il),b=cv(ic);av+=(p.zones||[]).length;p.zones=zonesDiff(a,b);delete p.auto;n+=p.zones.length;libere(a);libere(b)}catch(e){console.error(e)}}
-  sauverLecon(L);lecon=L;const pr=PROG[lecon.id];if(pr){delete pr.vues}vues=new Set();sauverProg();dessinerZones();
-  toast(`Fait : ${pl(n,"réponse")} sur ${pl(L.pages.length,"page")} (avant : ${pl(av,"cadre")}).`);
+/* Refaire le corrigé d'une leçon déjà importée, question par question, à partir des deux PDF.
+   Les pages de la feuille déjà enregistrées servent de fond : leur nombre doit être le même que dans le PDF. */
+$("#m-redecouper").onclick=()=>{$("#menu").classList.remove("ouvert");if(!lecon||lecon.type!=="lecon")return;
+  $("#rf-l").value="";$("#rf-c").value="";$("#rf-etat").textContent="";$("#rf-ok").disabled=false;$("#v-refaire").classList.add("ouvert")};
+$("#rf-ok").onclick=async()=>{
+  const fl=$("#rf-l").files[0],fc=$("#rf-c").files[0],et=t=>$("#rf-etat").textContent=t;
+  if(!fl||!fc)return et("Il me faut les deux PDF.");
+  $("#rf-ok").disabled=true;
+  try{const lib=await chargerPdf(),pdfL=await ouvrirPdf(lib,await fl.arrayBuffer()),pdfC=await ouvrirPdf(lib,await fc.arrayBuffer());
+    const L=LECONS.find(x=>x.id===lecon.id)||lecon;
+    if(pdfL.numPages!==L.pages.length)throw new Error(`ce PDF a ${pl(pdfL.numPages,"page")}, la leçon en a ${L.pages.length} : est-ce bien la même feuille ?`);
+    const infoL=await lirePdfQ(pdfL);
+    const res=await corrigerParQuestions(pdfL,pdfC,L.pages.length,async i=>{const im=await imgDe(urlDe(L.pages[i].l)),c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);return{img:c,net:im.naturalWidth/infoL[i].W}},et);
+    if(!res)throw new Error("je ne retrouve pas les mêmes numéros de question dans les deux PDF");
+    let n=0;L.pages.forEach((p,i)=>{const r=res.pages[i];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi;delete p.auto;n+=r.zones.length}});
+    sauverLecon(L);lecon=L;const pr=PROG[lecon.id];if(pr)delete pr.vues;vues=new Set();sauverProg();allerPage(nPage);
+    $("#v-refaire").classList.remove("ouvert");toast(`Fait : ${pl(n,"question")} (${res.trouve} sur ${res.total} retrouvées dans le corrigé).`);
+    try{pdfL.destroy();pdfC.destroy()}catch(e){}
+  }catch(e){console.error(e);et("Problème : "+((e&&e.message)||e));$("#rf-ok").disabled=false}
 };
 $("#m-dossier").onclick=()=>{$("#menu").classList.remove("ouvert");const L=lecon&&LECONS.find(x=>x.id===lecon.id);if(L)dossierUI.ouvrir(L)};
 $("#b-fond").onclick=()=>{PROG.tableau=PROG.tableau||{};const f=PROG.tableau.fond||"carreaux",k=FONDS.findIndex(x=>x[0]===f);PROG.tableau.fond=FONDS[(k+1)%FONDS.length][0];sauverProg();appliquerFond()};
@@ -1391,7 +1410,8 @@ async function capturePage(){
   const complet=$("#feuille").classList.contains("complet");
   if(complet&&p.c){const ic=await charge(urlDe(p.c));x.drawImage(ic||il,0,0,W,H)}
   else{x.drawImage(il,0,0,W,H);
-    if(p.c&&vues.size){const ic=await charge(urlDe(p.c));if(ic)(p.zones||[]).forEach(([zx,zy,zw,zh],k)=>{if(vues.has(k))x.drawImage(ic,zx*ic.naturalWidth,zy*ic.naturalHeight,zw*ic.naturalWidth,zh*ic.naturalHeight,zx*W,zy*H,zw*W,zh*H)})}}
+    if(p.c&&vues.size){const ic=await charge(urlDe(p.c));if(ic)for(const [k,[zx,zy,zw,zh]] of (p.zones||[]).entries()){if(!vues.has(k))continue;
+      const iz=p.zi&&p.zi[k]?await charge(urlDe(p.zi[k])):null;if(iz)x.drawImage(iz,zx*W,zy*H,zw*W,iz.naturalHeight/iz.naturalWidth*zw*W);else x.drawImage(ic,zx*ic.naturalWidth,zy*ic.naturalHeight,zw*ic.naturalWidth,zh*ic.naturalHeight,zx*W,zy*H,zw*W,zh*H)}}}
   x.drawImage($("#dessin"),0,0,W,H);
   const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85));c.width=c.height=0;
   return blob?await MesDonnees.fichiers.ajouter(blob):null;
@@ -1533,6 +1553,104 @@ function zonesDiff(ca,cb){
 const X1=Math.max(0,g.x1-3),Y1=Math.max(0,g.y1-3),X2=Math.min(w,g.x2+4),Y2=Math.min(h,g.y2+4);zones.push([r(X1/w),r(Y1/h),r((X2-X1)/w),r((Y2-Y1)/h)])});
   zones.sort((p,q)=>(Math.round(p[1]*40)-Math.round(q[1]*40))||p[0]-q[0]);return zones;
 }
+/* ---------- Corrigé « question par question » (format de mes séquences) ----------
+   Mon corrigé n'est pas page pour page la feuille : il ajoute « À repérer », des notes, des pistes et
+   « Pour la fiche descriptive », donc tout descend et passe sur des pages « (suite) ».
+   Je retrouve chaque question par son NUMÉRO (gros chiffre suivi d'un verbe en majuscules) dans les deux PDF :
+   - dans le corrigé, je découpe la carte de la question, j'efface les notes prof (texte en petit) et je resserre les blancs ;
+   - je pose ce morceau sur la même question de la feuille élève : une zone = une question, révélée une à la fois. */
+async function lirePdfQ(pdf){
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(),H=vp.height;
+    const it=tc.items.filter(x=>x.str&&x.str.trim()).map(x=>{const t=x.transform,sz=Math.hypot(t[2],t[3]);return{s:x.str.trim(),x:t[4],base:H-t[5],sz,w:x.width||sz*x.str.length*.5}});
+    const qs=[],petits=[];let pied=H,limites=[];
+    it.forEach((x,k)=>{
+      if(/^\d{1,2}$/.test(x.s)&&x.sz>=12){const v=it.find(y=>y!==x&&Math.abs(y.base-x.base)<4&&y.x>x.x&&y.x-x.x<40);if(v&&/^[A-ZÀ-ÖØ-Ý]{2,}/.test(v.s)&&v.s.split(" ")[0]===v.s.split(" ")[0].toUpperCase())qs.push({n:+x.s,x:x.x,top:x.base-x.sz*.9,base:x.base})}
+      if(x.sz<9.2)petits.push({x:x.x,y1:x.base-x.sz*.95,x2:x.x+x.w,y2:x.base+x.sz*.3,s:x.s});
+      if(/^Géographie|^Histoire|^FHG|^FES|Page \d+ sur|^Corrigé\s*[–-]/.test(x.s)&&x.base>H*.85)pied=Math.min(pied,x.base-x.sz-4);
+      if(/^Pour la fiche descriptive/.test(x.s))limites.push(x.base-x.sz-8);
+    });
+    qs.sort((a,b)=>a.top-b.top);
+    pages.push({W:vp.width,H,qs,petits,pied,limites});
+  }
+  return pages;
+}
+function finBloc(P,k){ // bas du bloc de la question k de la page P (en points PDF)
+  const q=P.qs[k],nx=P.qs[k+1];let f=P.pied;if(nx)f=Math.min(f,nx.top-6);P.limites.forEach(l=>{if(l>q.base&&l<f)f=l});return f;
+}
+async function decouperCorrige(pdfC,info,num,et){
+  // rend chaque page du corrigé une fois, puis découpe chaque carte de question
+  const cartes={};
+  for(let i=0;i<info.length;i++){const P=info[i];if(!P.qs.length)continue;et&&et(`Corrigé : page ${i+1} sur ${info.length}…`);
+    const k0=num,cv=await rendrePage(await pdfC.getPage(i+1),k0),x=cv.getContext("2d"),D=x.getImageData(0,0,cv.width,cv.height).data,CW=cv.width,CH=cv.height;
+    const vert=(px,py)=>{if(px<0||py<0||px>=CW||py>=CH)return false;const j=(py*CW+px)*4,r=D[j],g=D[j+1],b=D[j+2];return g>r+25&&g>b+5&&g<215};
+    P.qs.forEach((q,k)=>{
+      let y1=q.top-8,y2=finBloc(P,k),xL=Math.max(8,q.x-16),xR=P.W-xL;
+      // la carte a une barre verte à gauche : je la suis pour trouver le haut et le bas exacts
+      const ym=Math.round((q.top+q.base)/2*k0);let bx=-1;
+      for(let px=Math.round(20*k0);px<Math.round((q.x-2)*k0);px++)if(vert(px,ym)&&vert(px,ym+2)&&vert(px,ym-2)){bx=px;break}
+      if(bx>=0){let t=ym,b=ym;while(t>0&&(vert(bx,t-1)||vert(bx+1,t-1)))t--;while(b<CH-1&&(vert(bx,b+1)||vert(bx+1,b+1)))b++;
+        if(b-t>20*k0){y1=t/k0-1;y2=Math.min(y2+40,b/k0+3);xL=bx/k0-3;xR=P.W-Math.max(16,xL-14)}}
+      y2=Math.max(y2,q.base+10);
+      const X=Math.round(xL*k0),Y=Math.round(y1*k0),Wc=Math.round((xR-xL)*k0),Hc=Math.round((y2-y1)*k0);
+      const c=document.createElement("canvas");c.width=Wc;c.height=Hc;const cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,Wc,Hc);cx.drawImage(cv,X,Y,Wc,Hc,0,0,Wc,Hc);
+      // j'efface les notes prof (texte en petit) qui sont dans la carte
+      cx.fillStyle="#fff";P.petits.forEach(t=>{if(t.y2<y1||t.y1>y2)return;cx.fillRect((t.x-xL-6)*k0,(t.y1-y1-3)*k0,(t.x2-t.x+12)*k0,(t.y2-t.y1+5)*k0)});
+      // je resserre les grands blancs laissés par les notes
+      const d=cx.getImageData(0,0,Wc,Hc).data,mx=Math.round(8*k0),blanc=y=>{for(let px=mx;px<Wc-mx;px+=2){const j=(y*Wc+px)*4;if(d[j]<235||d[j+1]<235||d[j+2]<235)return false}return true};
+      const garde=[];let run=0;const maxBlanc=Math.round(6*k0);
+      for(let y=0;y<Hc;y++){if(blanc(y)){run++;if(run<=maxBlanc)garde.push(y)}else{run=0;garde.push(y)}}
+      const o=document.createElement("canvas");o.width=Wc;o.height=garde.length;const ox=o.getContext("2d");
+      let y0=0;for(let k=1;k<=garde.length;k++){if(k===garde.length||garde[k]!==garde[k-1]+1){ox.drawImage(c,0,garde[y0],Wc,k-y0,0,y0,Wc,k-y0);y0=k}}
+      libere(c);cartes[q.n]=o;
+    });
+    libere(cv);
+  }
+  return cartes;
+}
+// plan : la feuille et le corrigé ont-ils les mêmes numéros de question ?
+function planQuestions(infoL,infoC){
+  const nL=new Set(),nC=new Set();infoL.forEach(P=>P.qs.forEach(q=>nL.add(q.n)));infoC.forEach(P=>P.qs.forEach(q=>nC.add(q.n)));
+  const communs=[...nL].filter(n=>nC.has(n));return{ok:communs.length>=3&&communs.length>=nL.size*.6,communs:communs.length,total:nL.size};
+}
+// pose les cartes du corrigé sur une page de la feuille.
+// cartes rendues à kC px/point ; la page de la feuille est à net px/point.
+// Rend : l'image « corrigée » de la page (bouton Corrigé), les zones et une image par zone (zi) :
+// une réponse qui n'a pas la place sur la feuille garde une taille lisible et passe par-dessus la suite.
+async function composerPage(imgL,P,cartes,net,kC){
+  const W=imgL.width,H=imgL.height,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(imgL,0,0);
+  const L=[],r=v=>Math.round(v*1e4)/1e4;
+  P.qs.forEach((q,k)=>{const cr=cartes[q.n];if(!cr)return;
+    const xL=Math.max(8,q.x-16),y1=q.top-8,y2=finBloc(P,k),dw=(P.W-2*xL)*net,dh=(y2-y1)*net;if(dh<8)return;
+    let f=Math.min(dw/cr.width,dh/cr.height,1.2*net/kC),serre=false;
+    if(f<.9*net/kC){f=Math.min(.9*net/kC,dw/cr.width);serre=true}
+    const w=Math.round(cr.width*f),h=Math.round(cr.height*f),X=Math.round(xL*net+(dw-w)/2),Y=Math.round(y1*net);
+    L.push({cr,X,Y,w,h,serre});
+  });
+  // l'image complète : d'abord les réponses serrées, pour que les autres restent entières
+  [...L.filter(z=>z.serre),...L.filter(z=>!z.serre)].forEach(z=>{x.fillStyle="#fff";x.fillRect(z.X,z.Y,z.w,z.h);x.drawImage(z.cr,z.X,z.Y,z.w,z.h)});
+  const zones=[],zi=[];
+  for(const z of L){const t=document.createElement("canvas");t.width=z.w;t.height=z.h;const tx=t.getContext("2d");tx.fillStyle="#fff";tx.fillRect(0,0,z.w,z.h);tx.drawImage(z.cr,0,0,z.w,z.h);
+    zones.push([r(z.X/W),r(z.Y/H),r(z.w/W),r(Math.min(z.h,H-z.Y)/H)]);zi.push(await stocker(await enJpeg(t)));libere(t)}
+  const cId=await stocker(await enJpeg(c));libere(c);
+  return{c:cId,zones,zi};
+}
+// toute une leçon : rend les cartes du corrigé et les pose sur chaque page de la feuille
+// imageL(i) rend l'image de la page i (0…) de la feuille ; net(i) son échelle en px par point
+async function corrigerParQuestions(pdfL,pdfC,nbPages,imageL,et){
+  const infoL=await lirePdfQ(pdfL),infoC=await lirePdfQ(pdfC),pq=planQuestions(infoL,infoC);
+  if(!pq.ok)return null;
+  const kC=170/72,cartes=await decouperCorrige(pdfC,infoC,kC,et),res=[];
+  for(let i=0;i<nbPages;i++){const P=infoL[i];
+    if(!P||!P.qs.some(q=>cartes[q.n])){res.push(null);continue}
+    et&&et(`Je pose les réponses : page ${i+1} sur ${nbPages}…`);
+    const {img,net}=await imageL(i);res.push(await composerPage(img,P,cartes,net,kC));
+  }
+  Object.values(cartes).forEach(libere);
+  return{pages:res,trouve:pq.communs,total:pq.total};
+}
+
 async function stocker(blob){
   if(AS){const r=await AS.upload(blob);return r.id}
   const id="loc"+Math.random().toString(36).slice(2);OBJ_URL[id]=URL.createObjectURL(blob);return id;
@@ -1557,13 +1675,18 @@ const importer={
       const dec=pdfC?+$("#imp-dec").value||0:0;if(pdfC)loc.ecrire("decalage",dec); // je garde mon choix pour la prochaine fois
       if(pdfL.numPages>40)throw new Error("40 pages maximum par leçon");
       const pages=[];
+      // mon format de séquence : je découpe le corrigé question par question
+      let parQ=null;
+      if(pdfC){et("Je repère les questions…");
+        parQ=await corrigerParQuestions(pdfL,pdfC,pdfL.numPages,async i=>{const pl=await pdfL.getPage(i+1),v=pl.getViewport({scale:1}),net=Math.min(170/72,2600/v.width,Math.sqrt(4e6/(v.width*v.height)));return{img:await rendrePage(pl,net),net}},et)}
       for(let i=1;i<=pdfL.numPages;i++){
         et(`Page ${i} sur ${pdfL.numPages}…`);
         const pl=await pdfL.getPage(i),v=pl.getViewport({scale:1}),net=Math.min(170/72,2600/v.width,Math.sqrt(4e6/(v.width*v.height))); // max 4 millions de points : l'iPad limite la mémoire des images
         const imgL=await rendrePage(pl,net);
         const p={ratio:Math.round(v.height/v.width*1e4)/1e4,zones:[],l:await stocker(await enJpeg(imgL)),c:null};
         const j=i-dec; // page du corrigé qui correspond à la page i de la feuille (la page de garde n'a pas de corrigé)
-        if(pdfC&&j>=1&&j<=pdfC.numPages){
+        if(parQ){const r=parQ.pages[i-1];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi}}
+        else if(pdfC&&j>=1&&j<=pdfC.numPages){
           const imgC=await rendrePage(await pdfC.getPage(j),net);p.c=await stocker(await enJpeg(imgC));
           const petit=c=>{const k=(75/72)/net,r=document.createElement("canvas");r.width=Math.round(c.width*k);r.height=Math.round(c.height*k);r.getContext("2d").drawImage(c,0,0,r.width,r.height);return r};
           const pL=petit(imgL),pC=petit(imgC);p.zones=zonesDiff(pL,pC);
@@ -1584,7 +1707,7 @@ const importer={
     if(!await demander(`Supprimer « ${l.titre} » ? La leçon disparaît pour toutes les classes (tes PDF d'origine ne sont pas touchés).`,{ok:"Supprimer"}))return;
     LECONS=LECONS.filter(x=>x.id!==l.id);accueil();
     if(DB){try{await DB.doc("lecons/"+l.id).delete()}catch(e){}}
-    if(AS)[...l.pages,...((l.dossier||{}).pages||[])].forEach(p=>[p.l,p.c].forEach(id=>{if(id)AS.delete(id).catch(()=>{})}));
+    if(AS)[...l.pages,...((l.dossier||{}).pages||[])].forEach(p=>[p.l,p.c,...(p.zi||[])].forEach(id=>{if(id)AS.delete(id).catch(()=>{})}));
   }
 };
 /* Dossier documentaire : chaque page devient une image, et je repère les titres « Document 4 », « Doc. 4 »… */
@@ -1670,7 +1793,7 @@ if(loc.lire("discret",false))corps.classList.add("discret");majMenu();
 accueil();
 /* Images des pages : lues sur l'appareil une fois au démarrage */
 async function prechargerImages(ls){
-  const ids=[];ls.forEach(l=>[...(l.pages||[]),...((l.dossier||{}).pages||[])].forEach(p=>[p.l,p.c].forEach(id=>{if(id&&!OBJ_URL[id])ids.push(id)})));
+  const ids=[];ls.forEach(l=>[...(l.pages||[]),...((l.dossier||{}).pages||[])].forEach(p=>[p.l,p.c,...(p.zi||[])].forEach(id=>{if(id&&!OBJ_URL[id])ids.push(id)})));
   await Promise.all(ids.map(async id=>{try{const b=await MesDonnees.fichiers.lire(id);if(b)OBJ_URL[id]=URL.createObjectURL(b)}catch(e){}}));
 }
 (async()=>{

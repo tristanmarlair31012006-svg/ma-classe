@@ -381,6 +381,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-cadres">Cadres pointillés : visibles</button>
       <button class="btn" id="m-ed">Éditer les cadres</button>
       <button class="btn" id="m-auto">Remettre les cadres automatiques</button>
+      <button class="btn" id="m-redecouper">Redécouper les réponses (toute la leçon)</button>
       <button class="btn" id="m-dossier">Joindre un dossier documentaire</button>
       <button class="btn" id="m-questions">Joindre les questions et les liens</button>
       <button class="btn" id="m-export">Exporter la leçon (.json)</button>
@@ -1325,12 +1326,24 @@ document.querySelectorAll(".outil").forEach(b=>b.onclick=()=>{outil=b.dataset.o;
 $("#b-epais").onclick=e=>{epaisseur=epaisseur?0:1;e.currentTarget.textContent=epaisseur?"Épais":"Fin";e.currentTarget.setAttribute("aria-pressed",!!epaisseur)};
 $("#b-menu").onclick=e=>{e.stopPropagation();majMenu();$("#menu").classList.toggle("ouvert")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#menu,#b-menu"))$("#menu").classList.remove("ouvert")});
-function majMenu(){$("#m-questions").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
+function majMenu(){$("#m-questions").hidden=!lecon||lecon.type==="tableau";$("#m-redecouper").hidden=!lecon||lecon.type!=="lecon";$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
 $("#m-zoom").onclick=()=>{modeLarg=!modeLarg;loc.ecrire("largeur",modeLarg);majMenu();dimensionner()};
 $("#m-cadres").onclick=()=>{loc.ecrire("discret",corps.classList.toggle("discret"));majMenu()};
 $("#m-ed").onclick=()=>{$("#menu").classList.remove("ouvert");changerMode("edition")};
 $("#m-auto").onclick=async()=>{$("#menu").classList.remove("ouvert");const p=lecon.pages[nPage];if(!p.auto)return;
   if(await demander("Remettre les cadres automatiques de cette page ? Mes cadres modifiés seront perdus.",{ok:"Remettre"})){const z=p.auto;delete p.auto;p.zones=z;const L=LECONS.find(x=>x.id===lecon.id);if(L)sauverLecon(L);vues=new Set();dessinerZones()}};
+/* Redécouper : je recalcule les cadres de réponse de toutes les pages à partir des images déjà enregistrées (pas besoin de réimporter) */
+$("#m-redecouper").onclick=async()=>{
+  $("#menu").classList.remove("ouvert");if(!lecon||lecon.type!=="lecon")return;
+  if(!await demander(`Redécouper les réponses de « ${lecon.titre} » ? Chaque réponse aura son propre cadre. Les cadres que j'ai modifiés à la main seront remplacés.`,{ok:"Redécouper"}))return;
+  const L=LECONS.find(x=>x.id===lecon.id)||lecon;let n=0,av=0;
+  for(let i=0;i<L.pages.length;i++){const p=L.pages[i];if(!p.c||!p.l)continue;toast(`Page ${i+1} sur ${L.pages.length}…`);
+    try{const[il,ic]=await Promise.all([imgDe(urlDe(p.l)),imgDe(urlDe(p.c))]),W=620,H=Math.round(W*p.ratio);
+      const cv=im=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);return c};
+      const a=cv(il),b=cv(ic);av+=(p.zones||[]).length;p.zones=zonesDiff(a,b);delete p.auto;n+=p.zones.length;libere(a);libere(b)}catch(e){console.error(e)}}
+  sauverLecon(L);lecon=L;const pr=PROG[lecon.id];if(pr){delete pr.vues}vues=new Set();sauverProg();dessinerZones();
+  toast(`Fait : ${pl(n,"réponse")} sur ${pl(L.pages.length,"page")} (avant : ${pl(av,"cadre")}).`);
+};
 $("#m-dossier").onclick=()=>{$("#menu").classList.remove("ouvert");const L=lecon&&LECONS.find(x=>x.id===lecon.id);if(L)dossierUI.ouvrir(L)};
 $("#b-fond").onclick=()=>{PROG.tableau=PROG.tableau||{};const f=PROG.tableau.fond||"carreaux",k=FONDS.findIndex(x=>x[0]===f);PROG.tableau.fond=FONDS[(k+1)%FONDS.length][0];sauverProg();appliquerFond()};
 $("#b-page").onclick=()=>{PROG.tableau=PROG.tableau||{};PROG.tableau.n=lecon.pages.length+1;sauverProg();lecon=tableau();allerPage(lecon.pages.length-1)};
@@ -1433,22 +1446,91 @@ async function rendrePage(page,ech){const vp=page.getViewport({scale:ech}),c=doc
 const enJpeg=c=>new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error("image de la page impossible à créer (page trop grande ?)")),"image/jpeg",.85));
 // Sur iPad, la mémoire des images est limitée : je vide chaque image dès qu'elle ne sert plus
 const libere=c=>{try{c.width=c.height=0}catch(e){}};
+/* Découpage du corrigé en réponses (une zone = une réponse, révélée une à la fois).
+   ca = feuille élève, cb = corrigé, même taille (environ 75 points par pouce).
+   1. je recale le corrigé sur la feuille (petit décalage d'impression) ;
+   2. je ne garde que l'encre NOUVELLE du corrigé (absente de la feuille, à 2 points près) ;
+      si les réponses sont en couleur (bleu), je ne garde que la couleur : les notes grises et le texte noir décalé partent ;
+   3. j'enlève les aplats (fonds de cartes colorées décalés) ;
+   4. je forme des morceaux d'une ligne, puis je les réunis en réponses :
+      une ligne qui continue la précédente (même colonne, juste en dessous, seulement des pointillés ou un trait entre les deux)
+      rejoint la réponse ; une ligne qui commence après une puce, un numéro ou une étiquette de la feuille est une nouvelle réponse ;
+      une case de tableau est une réponse. */
 function zonesDiff(ca,cb){
   const w=ca.width,h=ca.height;let cc=cb;
   if(cb.width!==w||cb.height!==h){cc=document.createElement("canvas");cc.width=w;cc.height=h;cc.getContext("2d").drawImage(cb,0,0,w,h)}
-  const A=ca.getContext("2d").getImageData(0,0,w,h).data,B=cc.getContext("2d").getImageData(0,0,w,h).data,diff=new Uint8Array(w*h);
-  for(let y=Math.floor(h*.035);y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.max(Math.abs(A[i]-B[i]),Math.abs(A[i+1]-B[i+1]),Math.abs(A[i+2]-B[i+2]))>70)diff[y*w+x]=1}
-  const RX=14,RY=7,hz=new Uint8Array(w*h),dil=new Uint8Array(w*h);
-  for(let y=0;y<h;y++){let n=0;for(let x=-RX;x<w;x++){if(x+RX<w)n+=diff[y*w+x+RX];if(x-RX-1>=0)n-=diff[y*w+x-RX-1];if(x>=0)hz[y*w+x]=n>0}}
+  const A=ca.getContext("2d").getImageData(0,0,w,h).data,B=cc.getContext("2d").getImageData(0,0,w,h).data,N=w*h;
+  const inkL=new Uint8Array(N),inkC=new Uint8Array(N),colC=new Uint8Array(N);
+  for(let i=0;i<N;i++){const k=i*4;
+    let r=A[k],g=A[k+1],b=A[k+2],lu=.299*r+.587*g+.114*b,ch=Math.max(r,g,b)-Math.min(r,g,b);inkL[i]=(lu<175||(ch>55&&lu<238))?1:0;
+    r=B[k];g=B[k+1];b=B[k+2];lu=.299*r+.587*g+.114*b;ch=Math.max(r,g,b)-Math.min(r,g,b);inkC[i]=(lu<175||(ch>55&&lu<238))?1:0;colC[i]=(ch>60&&lu<215)?1:0}
+  // 1. recalage (décalage commun de -6 à +6 points)
+  let best=-1,DX=0,DY=0;
+  for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){let sc=0;
+    for(let y=8;y<h-8;y+=2)for(let x=8;x<w-8;x+=2){const i=y*w+x;if(inkC[i]&&inkL[i+dy*w+dx])sc++}
+    if(sc>best){best=sc;DX=dx;DY=dy}}
+  // encre de la feuille élargie de 2 points
+  const tmp=new Uint8Array(N),Ld=new Uint8Array(N),R=2;
+  for(let y=0;y<h;y++){let n=0;for(let x=-R;x<w;x++){if(x+R<w)n+=inkL[y*w+x+R];if(x-R-1>=0)n-=inkL[y*w+x-R-1];if(x>=0)tmp[y*w+x]=n>0}}
+  for(let x=0;x<w;x++){let n=0;for(let y=-R;y<h;y++){if(y+R<h)n+=tmp[(y+R)*w+x];if(y-R-1>=0)n-=tmp[(y-R-1)*w+x];if(y>=0)Ld[y*w+x]=n>0}}
+  // 2. encre nouvelle
+  const nv=new Uint8Array(N),y0=Math.floor(h*.035);let nT=0,nCol=0;
+  for(let y=y0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,xs=x+DX,ys=y+DY;
+    const dansL=xs>=0&&xs<w&&ys>=0&&ys<h&&Ld[ys*w+xs];if(inkC[i]&&!dansL){nv[i]=1;nT++;if(colC[i])nCol++}}
+  if(nCol>=Math.max(60,nT*.3)){ // réponses en couleur : je ne garde que la couleur dominante (le bleu des réponses), pas les pastilles ni les puces
+    const teinte=i=>{const k=i*4,r=B[k],g=B[k+1],b=B[k+2],M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;if(!d)return 0;let t=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;t*=60;return t<0?t+360:t};
+    const hist=new Uint32Array(36);for(let i=0;i<N;i++)if(nv[i]&&colC[i])hist[Math.floor(teinte(i)/10)%36]++;
+    let hb=0;for(let k=1;k<36;k++)if(hist[k]>hist[hb])hb=k;const c0=hb*10+5;
+    for(let i=0;i<N;i++){if(!nv[i])continue;if(!colC[i]){nv[i]=0;continue}let d=Math.abs(teinte(i)-c0);d=Math.min(d,360-d);if(d>28)nv[i]=0}
+  }
+  // 3. aplats : densité > 70 % dans un carré de 11 points
+  const I=new Uint32Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=nv[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+  const dens=(x1,y1,x2,y2)=>I[y2*(w+1)+x2]-I[y1*(w+1)+x2]-I[y2*(w+1)+x1]+I[y1*(w+1)+x1];
+  const nv2=new Uint8Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!nv[i])continue;const a=Math.max(0,x-5),b=Math.max(0,y-5),c=Math.min(w,x+6),d=Math.min(h,y+6);if(dens(a,b,c,d)/((c-a)*(d-b))<.7)nv2[i]=1}
+  // 4a. morceaux d'une ligne (je relie les lettres et les mots, pas les lignes)
+  const RX=6,RY=1,hz=new Uint8Array(N),dil=new Uint8Array(N);
+  for(let y=0;y<h;y++){let n=0;for(let x=-RX;x<w;x++){if(x+RX<w)n+=nv2[y*w+x+RX];if(x-RX-1>=0)n-=nv2[y*w+x-RX-1];if(x>=0)hz[y*w+x]=n>0}}
   for(let x=0;x<w;x++){let n=0;for(let y=-RY;y<h;y++){if(y+RY<h)n+=hz[(y+RY)*w+x];if(y-RY-1>=0)n-=hz[(y-RY-1)*w+x];if(y>=0)dil[y*w+x]=n>0}}
-  const vu=new Uint8Array(w*h),boites=[];
-  for(let i=0;i<w*h;i++){if(!dil[i]||vu[i])continue;const pile=[i];vu[i]=1;let x1=w,y1=h,x2=0,y2=0;
-    while(pile.length){const j=pile.pop(),x=j%w,y=(j-x)/w;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y;
-      for(const k of[j+1,j-1,j+w,j-w]){if(k<0||k>=w*h||vu[k]||!dil[k])continue;if((k===j+1&&x===w-1)||(k===j-1&&x===0))continue;vu[k]=1;pile.push(k)}}
-    boites.push([x1,y1,x2+1,y2+1])}
+  const vu=new Uint8Array(N),P=[];
+  for(let i=0;i<N;i++){if(!dil[i]||vu[i])continue;const pile=[i];vu[i]=1;let x1=w,y1=h,x2=-1,y2=-1,n=0;
+    while(pile.length){const j=pile.pop(),x=j%w,y=(j-x)/w;if(nv2[j]){n++;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}
+      for(const k of[j+1,j-1,j+w,j-w]){if(k<0||k>=N||vu[k]||!dil[k])continue;if((k===j+1&&x===w-1)||(k===j-1&&x===0))continue;vu[k]=1;pile.push(k)}}
+    if(n>=6&&x2>=x1)P.push({x1,y1,x2:x2+1,y2:y2+1})}
+  // 4b. réunir les lignes d'une même réponse
+  const Lxy=(x,y)=>{const xs=x+DX,ys=y+DY;return xs>=0&&xs<w&&ys>=0&&ys<h&&inkL[ys*w+xs]};
+  const couv=(y,a,b)=>{let n=0;for(let x=a;x<b;x++)n+=Lxy(x,y)?1:0;return n/Math.max(1,b-a)};
+  function texteEntre(a,b,y1,y2){ // encre de la feuille entre deux lignes, sans les traits et les pointillés
+    let n=0,t=0;for(let y=y1;y<y2;y++){if(couv(y,a,b)>.85)return 1; // trait plein (bord de case) : deux cases différentes
+      if(ligneTrait(y,a,b))continue;for(let x=a;x<b;x++)if(Lxy(x,y))n++;t+=b-a}
+    return t?n/t:0}
+  const ligneTrait=(y,a,b)=>couv(y,a,b)>.25&&couv(y-2,a,b)<.12&&couv(y+2,a,b)<.12; // pointillé ou trait (fin, sur toute la largeur)
+  function etiquetteAGauche(q){ // puce, numéro ou étiquette de la feuille juste avant le début de la ligne
+    const a=Math.max(0,q.x1-30),b=Math.max(0,q.x1-3);if(b-a<4)return false;let n=0;
+    for(let y=q.y1;y<q.y2;y++){if(couv(y,a,b)>.6||ligneTrait(y,Math.max(0,q.x1-120),Math.min(w,q.x2)))continue;for(let x=a;x<b;x++)if(Lxy(x,y)&&!ligneTrait(y,Math.max(0,x-40),Math.min(w,x+40)))n++}
+    return n>=4}
+  P.sort((p,q)=>p.y1-q.y1||p.x1-q.x1);
+  const hs=P.map(p=>p.y2-p.y1).sort((a,b)=>a-b),hMed=hs.length?hs[hs.length>>1]:10; // hauteur habituelle d'une ligne d'écriture
+  const par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const a=P[i],b=P[j],ha=a.y2-a.y1,hb=b.y2-b.y1;
+    if(b.y1-a.y2>30)break;
+    const ox=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1);
+    const recouvre=Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1);
+    if(recouvre>.5*Math.min(ha,hb)){if(ox>-8)par[f(j)]=f(i);continue} // même ligne (mots séparés)
+    const gap=Math.max(0,b.y1-a.y2),gmax=Math.min(30,Math.max(20,2.4*Math.max(ha,hb,hMed)));
+    if(gap>gmax)continue;
+    if(!(ox>=.25*Math.min(a.x2-a.x1,b.x2-b.x1)||Math.abs(a.x1-b.x1)<=8))continue;
+    if(b.x1<a.x1-8)continue;                 // une ligne qui repart plus à gauche commence autre chose
+    if(etiquetteAGauche(b))continue;          // nouvelle puce / numéro / case avec étiquette
+    if(b.y1>a.y2&&texteEntre(Math.max(a.x1,b.x1),Math.min(a.x2,b.x2)>Math.max(a.x1,b.x1)+4?Math.min(a.x2,b.x2):Math.max(a.x2,b.x2),a.y2,b.y1)>.035)continue; // une consigne entre les deux
+    par[f(j)]=f(i)}
+  const G={};P.forEach((p,i)=>{const r=f(i),g=G[r]||(G[r]={x1:w,y1:h,x2:0,y2:0});g.x1=Math.min(g.x1,p.x1);g.y1=Math.min(g.y1,p.y1);g.x2=Math.max(g.x2,p.x2);g.y2=Math.max(g.y2,p.y2)});
   const zones=[],r=v=>Math.round(v*1e4)/1e4;
-  for(const[x1,y1,x2,y2]of boites){let a=w,b=h,c=-1,d=-1,n=0;for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++)if(diff[y*w+x]){n++;if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}
-    if(n<6)continue;const X1=Math.max(0,a-3),Y1=Math.max(0,b-3),X2=Math.min(w,c+4),Y2=Math.min(h,d+4);zones.push([r(X1/w),r(Y1/h),r((X2-X1)/w),r((Y2-Y1)/h)])}
+  const cadre=g=>{if(g.x2-g.x1<w*.3)return false;for(let y=g.y1;y<g.y2;y++){let run=0,mx=0;for(let x=g.x1;x<g.x2;x++){if(nv2[y*w+x]){run++;if(run>mx)mx=run}else run=0}if(mx>=(g.x2-g.x1)*.8)return true}return false};
+  Object.values(G).forEach(g=>{if(cadre(g))return; // encadré ajouté au corrigé (fiche descriptive, notes du prof) : ce n'est pas une réponse
+const X1=Math.max(0,g.x1-3),Y1=Math.max(0,g.y1-3),X2=Math.min(w,g.x2+4),Y2=Math.min(h,g.y2+4);zones.push([r(X1/w),r(Y1/h),r((X2-X1)/w),r((Y2-Y1)/h)])});
   zones.sort((p,q)=>(Math.round(p[1]*40)-Math.round(q[1]*40))||p[0]-q[0]);return zones;
 }
 async function stocker(blob){

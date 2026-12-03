@@ -84,6 +84,18 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .tete-cl h2{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.015em}
 .tete-cl .surnom{color:var(--acc);font-weight:500}
 
+/* sommaire du dossier */
+#som-fen{width:min(1100px,100%)}
+#som-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.som{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;min-height:48px}
+.som:hover{border-color:var(--acc2)}
+.som.a{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.som .vign{height:150px;border-radius:8px;background:#fff;border:1px solid var(--line);overflow:hidden;display:flex;align-items:flex-start;justify-content:center}
+.som .vign img{width:100%;height:100%;object-fit:cover;object-position:top}
+.som b{font-size:18px;line-height:1.2}
+.som small{color:var(--muted);font-size:14px;display:flex;gap:8px;flex-wrap:wrap}
+.som .ann{color:var(--acc);font-weight:600}
+
 /* sauvegardes */
 #info-save{font-size:13px;color:var(--muted);max-width:110px;line-height:1.2}
 .sv{display:flex;flex-direction:column;gap:8px}
@@ -285,6 +297,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <span id="d-num"></span>
       <button class="btn" id="d-suiv" title="Page suivante du dossier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></button>
       <select id="d-docs" aria-label="Aller au document" hidden></select>
+      <button class="btn" id="d-sommaire" title="Sommaire : tous les documents du dossier" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
       <button class="btn" id="d-compare" title="Afficher deux documents en même temps" hidden>Comparer</button>
       <button class="btn" id="d-moins" title="Dézoomer">−</button>
       <button class="btn" id="d-plus" title="Zoomer">+</button>
@@ -308,6 +321,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     </div>
     <div class="grp" id="grp-dos" hidden>
       <button class="btn" id="b-dossier" title="Passer de la feuille au dossier documentaire (D)">Dossier</button>
+      <button class="btn" id="b-sommaire" title="Sommaire : tous les documents du dossier (S)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lib">Sommaire</span></button>
       <button class="btn" id="b-cote" title="Feuille et dossier côte à côte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span class="lib">Côte à côte</span></button>
       <button class="btn" id="b-inverser" title="Inverser la feuille et le dossier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span class="lib">Inverser</span></button>
     </div>
@@ -417,6 +431,12 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <p class="aide">Je choisis la leçon adaptée (vocabulaire, consignes simplifiées, pictos). Elle s'ouvrira en un clic pendant le cours.</p>
   <select id="vd-choix" style="width:100%;margin:12px 0"></select>
   <div class="ligne"><button class="btn" id="vd-aucune">Aucune</button><button class="btn pri" id="vd-ok">Lier</button></div>
+</div></div>
+
+<div class="voile" id="v-som"><div class="fen" id="som-fen">
+  <button class="btn fermer" data-ferme="v-som" title="Fermer">✕</button>
+  <h3 id="som-titre">Sommaire du dossier</h3>
+  <div id="som-grille"></div>
 </div></div>
 
 <div class="voile" id="v-repr"><div class="fen" style="width:min(560px,100%)">
@@ -736,10 +756,32 @@ const docsD=()=>(aDossier()&&lecon.dossier.docs)||[];
 const nomDoc=d=>/^\d+$/.test(String(d.n))?"Document "+d.n:String(d.n);
 function docDeLaPage(p){let k=-1;docsD().forEach((d,i)=>{if(d.p<=p)k=i});return k}
 function majOnglets(){
-  const D=docsD(),box=$("#d-onglets");box.hidden=!D.length;$("#d-compare").hidden=D.length<2;$("#d-compare").classList.toggle("actif",compare);
+  const D=docsD(),box=$("#d-onglets");box.hidden=!D.length;$("#b-sommaire").hidden=$("#d-sommaire").hidden=D.length<2;$("#d-compare").hidden=D.length<2;$("#d-compare").classList.toggle("actif",compare);
   const a=compare?sel[0]:(D[docA]&&D[docA].p===dPage?docA:docDeLaPage(dPage)),b=compare?sel[1]:-1;
   box.innerHTML=D.map((d,k)=>`<button class="onglet${k===a?" a":""}${k===b?" b":""}" role="tab" aria-selected="${k===a||k===b}" data-k="${k}">${escH(nomDoc(d))}${compare&&k===a?" · A":""}${compare&&k===b?" · B":""}</button>`).join("");
 }
+/* sommaire : toutes les vignettes du dossier, un toucher ouvre le document */
+const VIGN={};
+function vignette(d,D,k){
+  const pg=lecon.dossier.pages[d.p],nx=D[k+1],y0=Math.max(0,(d.y||0)-.02),y1=nx&&nx.p===d.p&&nx.y>d.y?Math.min(1,nx.y):1;
+  const cle=pg.l+":"+y0+":"+y1;if(VIGN[cle])return Promise.resolve(VIGN[cle]);
+  return new Promise(ok=>{const i=new Image();i.onload=()=>{
+    const W=i.naturalWidth,H=i.naturalHeight,sy=y0*H,sh=Math.max((y1-y0)*H,W*.35),cw=360,ch=Math.round(cw*sh/W);
+    const c=document.createElement("canvas");c.width=cw;c.height=Math.min(ch,520);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    x.drawImage(i,0,sy,W,Math.min(sh,H-sy),0,0,cw,Math.round(cw*Math.min(sh,H-sy)/W));
+    ok(VIGN[cle]=c.toDataURL("image/jpeg",.8))};i.onerror=()=>ok("");i.src=urlDe(pg.l)});
+}
+function ouvrirSommaire(){
+  const D=docsD();if(!D.length)return toast(aDossier()?"Je n'ai repéré aucun document dans ce dossier.":"Pas de dossier joint à cette leçon.");
+  const a=D[docA]&&D[docA].p===dPage?docA:docDeLaPage(dPage),g=$("#som-grille");
+  $("#som-titre").textContent=`Sommaire du dossier · ${pl(D.length,"document")}`;
+  g.innerHTML=D.map((d,k)=>{const nt=Object.keys(TR).filter(t=>(t==="d"+d.p||t.startsWith("d"+d.p+"@"))&&(TR[t]||[]).length).length;
+    return `<button class="som${k===a&&vue?" a":""}" data-k="${k}"><div class="vign"><img alt=""></div><b>${escH(nomDoc(d))}</b><small><span>page ${d.p+1}</span>${nt?'<span class="ann">annoté</span>':""}</small></button>`}).join("");
+  g.querySelectorAll(".som").forEach(b=>{const k=+b.dataset.k;vignette(D[k],D,k).then(u=>{if(u)b.querySelector("img").src=u});
+    b.onclick=()=>{$("#v-som").classList.remove("ouvert");ouvrirDoc(k)}});
+  $("#v-som").classList.add("ouvert");const c=g.querySelector(".som.a");if(c)c.scrollIntoView({block:"nearest"});
+}
+$("#b-sommaire").onclick=ouvrirSommaire;$("#d-sommaire").onclick=ouvrirSommaire;
 function marquer(d){const m=$("#d-mark");m.style.top=d.y*100+"%";m.classList.remove("on");void m.offsetWidth;m.classList.add("on")}
 function ouvrirDoc(k){
   const d=docsD()[k];if(!d)return;
@@ -1298,10 +1340,12 @@ addEventListener("keydown",e=>{
   if(e.target.matches("textarea,input,select"))return;
   if($("#v-dlg").classList.contains("ouvert"))return;
   if($("#v-dos").classList.contains("ouvert")||$("#v-imp").classList.contains("ouvert")){if(e.key==="Escape")document.querySelectorAll("#v-dos,#v-imp").forEach(v=>v.classList.remove("ouvert"));return}
+  if($("#v-som").classList.contains("ouvert")){if(e.key==="Escape")$("#v-som").classList.remove("ouvert");return}
   if(e.key==="Escape"&&$("#v-tir").classList.contains("ouvert")){$("#v-tir").classList.remove("ouvert");return}
   if($("#v-tir").classList.contains("ouvert")){if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!$("#b-tirer").disabled&&!$("#tir-jeu").hidden)tirage.tirer()}return}
   if(!lecon)return;
   if((e.key==="d"||e.key==="D")&&aDossier())$("#b-dossier").click();
+  else if((e.key==="s"||e.key==="S")&&docsD().length>1)ouvrirSommaire();
   else if(vue==="dossier"&&(e.key==="ArrowRight"||e.key==="PageDown"))dAller(dPage+1);
   else if(vue==="dossier"&&(e.key==="ArrowLeft"||e.key==="PageUp"))dAller(dPage-1);
   else if(e.key==="ArrowRight"||e.key==="PageDown")$("#b-suiv").click();

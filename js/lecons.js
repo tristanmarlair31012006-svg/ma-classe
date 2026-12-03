@@ -416,9 +416,8 @@
     const q = t.questions[Q.n];
     const lettres = "ABCDEF";
     const pastilles = `<div class="etapes">${t.questions.map((_, i) => `<i class="${i < Q.n ? "fait" : i === Q.n ? "actuel" : ""}"></i>`).join("")}</div>`;
-    // Réponses mélangées (toujours de la même façon) : la bonne n'est pas toujours la première. k = numéro d'origine.
-    const h = x => { let v = 7; for (const c of String(x)) v = (v * 31 + c.charCodeAt(0)) % 100003; return v; };
-    const ordreOpts = q.options.map((o, k) => k).sort((a, b) => h(t.id + Q.n + a + fr(q.options[a].label)) - h(t.id + Q.n + b + fr(q.options[b].label)));
+    // Réponses au hasard à chaque essai (ordre gardé pendant la question). k = numéro d'origine.
+    const ordreOpts = Q.ordres[Q.n] = Q.ordres[Q.n] || auHasard(q.options.map((o, k) => k));
     const opts = ordreOpts.map((k, pos) => {
       const o = q.options[k];
       let etat = "";
@@ -444,6 +443,10 @@
           ? `<button class="btn btn-principal" data-qsuivant>${esc(fr(Q.n + 1 >= t.questions.length ? T.resultatVoir : A.D.ui.suivant))} ${ic("droite")}</button>`
           : `<button class="btn btn-principal" data-qvalider ${Q.choix == null ? "disabled" : ""}>${esc(fr(T.valider))}</button>`}
       </div></div>`, d, "lecons");
+  }
+  function auHasard(t) {
+    for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+    return t;
   }
   const lab = l => typeof l === "string" ? esc(l) : texte(l);
   const labTxt = l => typeof l === "string" ? esc(l) : esc(fr(l));
@@ -528,7 +531,7 @@
     if (d.lu) {
       E().faits[d.lu] = true; A.sauver(); window.scrollTo(0, 0); return aller(d.vers);
     }
-    if (d.testStart) { Q = { id: d.testStart, n: 0, choix: null, valide: false, bonnes: [] }; window.scrollTo(0, 0); return A.rendre(); }
+    if (d.testStart) { Q = { id: d.testStart, n: 0, choix: null, valide: false, bonnes: [], ordres: [] }; window.scrollTo(0, 0); return A.rendre(); }
     if (!Q) return;
     const t = test(Q.id);
     if (d.qopt !== undefined && !Q.valide) { Q.choix = parseInt(d.qopt, 10); return A.rendre(); }

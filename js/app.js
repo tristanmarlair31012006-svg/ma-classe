@@ -112,8 +112,15 @@
     return `<${tag} class="argent ${cls}" ${attrs || ""}>${esc(valeur)}</${tag}>`;
   }
 
-  // Petit nombre stable tiré d'un texte (pour mélanger toujours de la même façon).
-  const hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 100003; return h; };
+  // Vrai hasard à chaque essai. L'ordre est gardé dans « memo » pour que rien ne bouge pendant la question.
+  function auHasard(memo, cle, liste) {
+    if (!memo[cle]) {
+      const t = liste.map((_, i) => i);
+      for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+      memo[cle] = t;
+    }
+    return memo[cle].map(i => liste[i]);
+  }
   const T_ENLEVER = { fr: "Enlever le dernier", uk: "Прибрати останнє", pl: "Usuń ostatnie", es: "Quitar el último", rn: null };
 
   // Élément à classer : de l'argent (valeur) ou un jeton (texte traduit, image facultative).
@@ -315,7 +322,7 @@
     const act = D.activites.find(a => a.id === id);
     if (!act) return aller("accueil");
     const pr = S.progres[id] = S.progres[id] || { etape: 0, fini: false };
-    if (!A || A.id !== id || A.etape !== pr.etape) A = { id, etape: pr.etape, aides: 0, choix: null, resultat: null, place: {}, selection: null, ordre: [] };
+    if (!A || A.id !== id || A.etape !== pr.etape) A = { id, etape: pr.etape, aides: 0, choix: null, resultat: null, place: {}, selection: null, ordre: [], ordres: {} };
     const fin = pr.etape >= act.etapes.length;
     const pastilles = act.etapes.map((_, i) => `<i class="${i < pr.etape ? "fait" : i === pr.etape ? "actuel" : ""}"></i>`).join("");
     const tete = `<div class="bandeau">
@@ -349,8 +356,8 @@
 
   function zoneEtape(e) {
     if (e.type === "choix" || e.type === "partage") {
-      // Choix : les réponses sont mélangées (toujours de la même façon) pour que la bonne ne soit pas toujours en premier.
-      const opts = e.type === "choix" ? [...e.options].sort((x, y) => hash(A.id + x.id + A.etape) - hash(A.id + y.id + A.etape)) : e.options;
+      // Choix : ordre au hasard, pour que la position ne donne pas la réponse.
+      const opts = e.type === "choix" ? auHasard(A.ordres, "choix", e.options) : e.options;
       return `<div class="options">${opts.map(o => {
         let etat = "";
         if (A.resultat && e.type === "choix" && A.choix === o.id) etat = o.correct ? "juste" : "faux";
@@ -358,7 +365,7 @@
       }).join("")}</div>`;
     }
     if (e.type === "classer") {
-      const restants = e.elements.filter(x => !A.place[x.id]).sort((x, y) => hash(A.id + x.id) - hash(A.id + y.id));
+      const restants = auHasard(A.ordres, "classer", e.elements).filter(x => !A.place[x.id]);
       return `<div class="classer">
         <div class="stock" aria-label="À classer">${restants.map(x => jeton(x, true, `data-element="${x.id}" aria-pressed="${A.selection === x.id}"`)).join("") || `<span class="petit">${ic("ok")}</span>`}</div>
         <div class="bacs">${e.bacs.map(b => `<button class="bac ${A.selection ? "cible" : ""}" data-bac="${b.id}">
@@ -372,7 +379,7 @@
     }
     if (e.type === "carte") {
       // Situer sur une carte : des repères (A, B, C…) posés sur l'image ; on touche le bon. Positions en % de l'image.
-      return `<div class="carte-reperes"><img src="${esc(e.carte)}" alt="">${e.points.map((pt, i) => {
+      return `<div class="carte-reperes"><img src="${esc(e.carte)}" alt="">${auHasard(A.ordres, "carte", e.points).map((pt, i) => {
         let etat = "";
         if (A.resultat && A.choix === pt.id) etat = pt.id === e.bonne ? "juste" : "faux";
         if (A.resultat === "ok" && pt.id === e.bonne) etat = "juste";
@@ -381,8 +388,8 @@
     }
     if (e.type === "ordre") {
       // Remettre dans l'ordre : on touche les étiquettes une par une (1er, 2e…). Les éléments sont écrits dans le BON ordre ;
-      // l'écran les mélange toujours de la même façon (pas de hasard → la classe voit la même chose).
-      const melange = [...e.elements].sort((a, b) => hash(a.id) - hash(b.id));
+      // l'écran les mélange au hasard.
+      const melange = auHasard(A.ordres, "ordre", e.elements);
       const restants = melange.filter(x => !A.ordre.includes(x.id));
       const juste = id => e.elements.findIndex(x => x.id === id) === A.ordre.indexOf(id);
       return `<div class="ordre">

@@ -166,7 +166,7 @@
       '<span class="ag-main">' + Object.keys(COUL).map(function (c) { return '<button class="ag-coul" data-coul="' + c + '" title="' + c + '" aria-label="Encre ' + c + '" style="--k:' + (COUL[c] || "var(--encre)") + '"></button>'; }).join("") +
       '<button class="ag-mini" id="ag-epais">Fin</button><button class="ag-mini" id="ag-gomme">Gomme</button><button class="ag-mini" id="ag-annul" title="Annuler le dernier trait">↶</button><button class="ag-mini" id="ag-vider">Effacer l\'écriture</button></span></div>' +
       '<div class="ag-page" id="ag-page"><textarea id="ag-texte" spellcheck="true" aria-label="Mes notes du jour" placeholder="Mes notes du jour…"></textarea><canvas id="ag-dessin"></canvas></div>';
-    var ref = $("#cours-jour"); ref.parentNode.insertBefore(box, ref.nextSibling);
+    var ref = $(".tuiles") || $("#cours-jour"); ref.parentNode.insertBefore(box, ref.nextSibling); // sous « Mes outils »
     cv = $("#ag-dessin"); cx = cv.getContext("2d"); brancherDessin();
 
     $("#ag-prec").onclick = function () { aller(plus(jour, -1)); };

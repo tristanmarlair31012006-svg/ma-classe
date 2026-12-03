@@ -400,7 +400,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <label>Type<select id="imp-type"><option value="lecon">Leçon avec corrigé (les réponses apparaissent au clic)</option><option value="document">Document seul (dossier, carte…)</option></select></label>
     <label>PDF de la leçon (feuille élève)<input id="imp-l" type="file" accept="application/pdf,.pdf"></label>
     <label id="lg-c">PDF du corrigé<input id="imp-c" type="file" accept="application/pdf,.pdf"></label>
-    <label id="lg-dec">Le corrigé commence à<select id="imp-dec"><option value="1">la page 2 de la feuille (page de garde sans corrigé)</option><option value="0">la page 1 de la feuille</option></select></label>
+    <label id="lg-dec">Le corrigé commence à<select id="imp-dec"><option value="auto">je trouve tout seul (conseillé)</option><option value="0">la page 1 de la feuille (même nombre de pages)</option><option value="1">la page 2 de la feuille (page de garde sans corrigé)</option></select></label>
     <label>Dossier documentaire (PDF, facultatif)<input id="imp-d" type="file" accept="application/pdf,.pdf"></label>
     <p class="aide">Le corrigé doit être <b>la même feuille</b> que la leçon (mêmes pages, même mise en page) avec les réponses en plus. La page compare les deux et crée un cadre pour chaque réponse. Les cadres se corrigent ensuite à la main.</p>
     <div class="ligne"><button class="btn pri" id="b-imp-ok">Ajouter</button><span id="imp-etat"></span></div>
@@ -1572,7 +1572,8 @@ async function lirePdfQ(pdf){
       if(/^Pour la fiche descriptive/.test(x.s))limites.push(x.base-x.sz-8);
     });
     qs.sort((a,b)=>a.top-b.top);
-    pages.push({W:vp.width,H,qs,petits,pied,limites});
+    const tt=it.filter(x=>x.sz>=12.5&&!/^\d{1,2}$/.test(x.s)&&x.base<H*.25).sort((a,b)=>a.base-b.base||a.x-b.x).slice(0,3).map(x=>x.s).join(" ").toLowerCase().replace(/\s+/g," ").trim();
+    pages.push({W:vp.width,H,qs,petits,pied,limites,titre:tt});
   }
   return pages;
 }
@@ -1659,7 +1660,7 @@ const importer={
   ouvrir(){
     const conn=[...new Set(["Histoire","Géographie","FHG","FES","Sciences économiques","Sciences sociales",...LECONS.map(l=>l.matiere)])];
     const dl=$("#mats");dl.innerHTML="";conn.forEach(m=>{const o=document.createElement("option");o.value=m;dl.appendChild(o)});
-    $("#imp-titre").value="";$("#imp-l").value="";$("#imp-c").value="";$("#imp-d").value="";$("#imp-dec").value=String(loc.lire("decalage",1));$("#imp-etat").textContent="";$("#b-imp-ok").disabled=false;
+    $("#imp-titre").value="";$("#imp-l").value="";$("#imp-c").value="";$("#imp-d").value="";$("#imp-dec").value="auto";$("#imp-etat").textContent="";$("#b-imp-ok").disabled=false;
     this.majType();$("#v-imp").classList.add("ouvert");$("#imp-titre").focus();
   },
   majType(){$("#lg-c").hidden=$("#lg-dec").hidden=$("#imp-type").value!=="lecon"},
@@ -1672,7 +1673,14 @@ const importer={
     try{
       et("Préparation…");const lib=await chargerPdf();
       const pdfL=await ouvrirPdf(lib,await fl.arrayBuffer()),pdfC=type==="lecon"?await ouvrirPdf(lib,await fc.arrayBuffer()):null;
-      const dec=pdfC?+$("#imp-dec").value||0:0;if(pdfC)loc.ecrire("decalage",dec); // je garde mon choix pour la prochaine fois
+      let dec=0,choixDec=$("#imp-dec").value;
+      if(pdfC&&choixDec!=="auto")dec=+choixDec||0;
+      else if(pdfC){ // je compare les titres et les numéros de question des pages pour trouver le décalage
+        et("Je compare la feuille et le corrigé…");const iL=await lirePdfQ(pdfL),iC=await lirePdfQ(pdfC);let best=-1;
+        for(const d of [0,1,2,-1]){let sc=0;for(let i=0;i<iL.length;i++){const P=iL[i],C=iC[i-d];if(!C)continue;
+            if(P.titre&&P.titre===C.titre)sc+=2;const nc=new Set(C.qs.map(q=>q.n));sc+=P.qs.filter(q=>nc.has(q.n)).length}
+          if(sc>best){best=sc;dec=d}}
+        if(best<=0)dec=pdfC.numPages===pdfL.numPages?0:1}
       if(pdfL.numPages>40)throw new Error("40 pages maximum par leçon");
       const pages=[];
       // mon format de séquence : je découpe le corrigé question par question
@@ -1699,6 +1707,8 @@ const importer={
       const o={id:"l"+Date.now().toString(36),titre,matiere,type,ordre:Date.now(),pages};
       const fd=$("#imp-d").files[0];if(fd)o.dossier=await lireDossier(lib,fd,t=>et("Dossier : "+t));
       LECONS.push(o);et("Enregistrement…");
+      const nz=pages.reduce((a,p)=>a+(p.zones||[]).length,0);
+      setTimeout(()=>toast(parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
       if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}
       $("#v-imp").classList.remove("ouvert");accueil();
     }catch(e){console.error(e);et(MesDonnees.estPlein(e)?"Plus de place sur l'appareil pour cette leçon.":"Problème : "+((e&&(e.message||e.name))||e)+(e&&e.name&&e.message?" ("+e.name+")":""));$("#b-imp-ok").disabled=false}

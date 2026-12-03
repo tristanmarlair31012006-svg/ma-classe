@@ -1360,7 +1360,7 @@ $("#rf-ok").onclick=async()=>{
         const im=await imgDe(urlDe(p.l)),cL=document.createElement("canvas");cL.width=im.naturalWidth;cL.height=im.naturalHeight;cL.getContext("2d").drawImage(im,0,0);
         const net=im.naturalWidth/P.W,imgC=await rendrePage(await pdfC.getPage(i+1),net);p.c=await stocker(await enJpeg(imgC));p.zones=zonesAlignees(cL,imgC,P,net);delete p.zi;delete p.auto;n+=p.zones.length;libere(imgC);libere(cL)}
       sauverLecon(L);lecon=L;const pr=PROG[lecon.id];if(pr)delete pr.vues;vues=new Set();sauverProg();allerPage(nPage);
-      $("#v-refaire").classList.remove("ouvert");toast(`Corrigé aligné : ${pl(n,"question")} à révéler une par une.`);try{pdfL.destroy();pdfC.destroy()}catch(e){}return}
+      $("#v-refaire").classList.remove("ouvert");toast(`Corrigé aligné : ${pl(n,"réponse")} à révéler une par une.`);try{pdfL.destroy();pdfC.destroy()}catch(e){}return}
     const res=await corrigerParQuestions(pdfL,pdfC,L.pages.length,async i=>{const im=await imgDe(urlDe(L.pages[i].l)),c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);return{img:c,net:im.naturalWidth/infoL[i].W}},et);
     if(!res)throw new Error("je ne retrouve pas les mêmes numéros de question dans les deux PDF");
     let n=0;L.pages.forEach((p,i)=>{const r=res.pages[i];if(r){p.c=r.c;p.zones=r.zones;p.zi=r.zi;delete p.auto;n+=r.zones.length}});
@@ -1659,7 +1659,10 @@ function zonesAlignees(imgL,imgC,P,net){
     const xL=Math.max(8,q.x-16),X1=Math.round(xL*net),X2=Math.round((P.W-Math.max(8,xL-10))*net),Y1=Math.round((q.top-6)*net),Y2=Math.min(H,Math.round(finBloc(P,k)*net));
     // lignes où le corrigé diffère de la feuille, puis paquets de lignes : une réponse = un paquet
     const diff=[];let gauche=X2,droite=X1;
-    for(let y=Y1;y<Y2;y++){let d=false;for(let x=X1;x<X2;x++){const i=(y*W+x)*4;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>90){d=true;if(x<gauche)gauche=x;if(x>droite)droite=x}}if(d)diff.push(y)}
+    // je compare des petits carrés de 3×3 points (moyenne) : le bruit de compression des images ne compte pas
+    const m=(t,x,y)=>{let s0=0,s1=0,s2=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=((y+dy)*W+x+dx)*4;s0+=t[i];s1+=t[i+1];s2+=t[i+2]}return[s0/9,s1/9,s2/9]};
+    for(let y=Math.max(1,Y1);y<Math.min(H-1,Y2);y++){let n=0,g=X2,dr=X1;for(let x=Math.max(1,X1);x<Math.min(W-1,X2);x+=2){const p=m(a,x,y),q=m(b,x,y);if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2])>110){n++;if(x<g)g=x;if(x>dr)dr=x}}
+      if(n>=2){diff.push(y);if(g<gauche)gauche=g;if(dr>droite)droite=dr}}
     if(!diff.length)return; // rien à corriger dans cette question
     const ecart=Math.round(14*net),paquets=[[diff[0],diff[0]]];
     for(const y of diff){const p=paquets[paquets.length-1];if(y-p[1]<=ecart)p[1]=y;else paquets.push([y,y])}
@@ -1742,7 +1745,7 @@ const importer={
       const fd=$("#imp-d").files[0];if(fd)o.dossier=await lireDossier(lib,fd,t=>et("Dossier : "+t));
       LECONS.push(o);et("Enregistrement…");
       const nz=pages.reduce((a,p)=>a+(p.zones||[]).length,0);
-      setTimeout(()=>toast(aligne?`Corrigé aligné sur la feuille : ${pl(nz,"question")} à révéler une par une.`:parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
+      setTimeout(()=>toast(aligne?`Corrigé aligné sur la feuille : ${pl(nz,"réponse")} à révéler une par une.`:parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
       if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}
       $("#v-imp").classList.remove("ouvert");accueil();
     }catch(e){console.error(e);et(MesDonnees.estPlein(e)?"Plus de place sur l'appareil pour cette leçon.":"Problème : "+((e&&(e.message||e.name))||e)+(e&&e.name&&e.message?" ("+e.name+")":""));$("#b-imp-ok").disabled=false}

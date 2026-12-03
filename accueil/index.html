@@ -19,6 +19,7 @@
 <script src="/commun/sauvegarde.js"></script>
 <script src="/commun/db.js"></script>
 <script src="/accueil/aujourdhui.js"></script>
+<script src="/accueil/agenda.js"></script>
 </head>
 <body>
 <main class="page">
@@ -97,6 +98,61 @@
   .petit-bouton svg { width: 18px; height: 18px; margin-right: 6px; }
   .a-noter { margin: 16px 0 4px; font-size: 16px; }
   @media (max-width: 560px) { .cours { grid-template-columns: 56px minmax(0, 1fr); } .cours .actions { grid-column: 1 / -1; justify-content: flex-start; } }
+  /* Mon agenda */
+  #agenda { margin-top: 16px; }
+  .ag-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ag-tete h2 { margin: 0; }
+  .ag-etat { color: var(--gris); font-size: 13px; }
+  .ag-nav { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; flex-wrap: wrap; }
+  .ag-fl { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); display: grid; place-items: center; cursor: pointer; flex: none; }
+  .ag-fl svg, .ag-quand svg { width: 20px; height: 20px; }
+  .ag-quand { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--trait); font-weight: 700; font-size: 18px; cursor: pointer; flex: 1 1 auto; justify-content: center; min-width: 0; }
+  .ag-quand svg { color: var(--gris); flex: none; }
+  .ag-quand input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }
+  .ag-semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .ag-j { min-height: 58px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font: 400 12px "Lexend", system-ui, sans-serif; padding: 4px 0; }
+  .ag-j span { color: var(--gris); text-transform: capitalize; }
+  .ag-j b { font-size: 18px; font-weight: 700; }
+  .ag-j i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+  .ag-j i.on { background: var(--accent); }
+  .ag-j.we { background: var(--fond); }
+  .ag-j.auj { border: 2px solid var(--accent); }
+  .ag-j.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ag-j.sel span { color: #fff; }
+  .ag-j.sel i.on { background: #fff; }
+  .ag-cours { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .ag-cours:empty { display: none; }
+  .ag-c { padding: 6px 10px; border-radius: 10px; background: var(--mauve-clair); font-size: 14px; }
+  .ag-c .loc { color: var(--gris); }
+  .ag-c.sans { background: transparent; border: 1px dashed var(--trait); color: var(--gris); }
+  .ag-st { margin: 16px 0 6px; font-size: 16px; }
+  .ag-taches { list-style: none; margin: 0; padding: 0; }
+  .ag-taches li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--trait); }
+  .ag-taches li:first-child { border-top: 0; }
+  .ag-taches label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; min-width: 0; font-size: 16px; }
+  .ag-taches label span { overflow-wrap: anywhere; }
+  .ag-taches input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+  .ag-taches li.fait label span { text-decoration: line-through; color: var(--gris); }
+  .ag-ajout { display: flex; gap: 8px; margin: 8px 0 4px; }
+  .ag-ajout input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--trait); border-radius: 12px; padding: 0 12px; background: var(--panneau); color: var(--encre); font: 16px "Lexend", system-ui, sans-serif; }
+  .ag-mini { min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 600 14px "Lexend", system-ui, sans-serif; cursor: pointer; flex: none; }
+  .ag-mini.on { background: var(--encre); color: var(--panneau); border-color: var(--encre); }
+  .ag-mini.rouge { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .ag-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 8px; }
+  .ag-seg { display: inline-flex; border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; }
+  .ag-seg button { min-height: 48px; padding: 0 16px; border: 0; background: var(--panneau); color: var(--encre); font: 600 15px "Lexend", system-ui, sans-serif; cursor: pointer; }
+  .ag-seg button.on { background: var(--accent); color: #fff; }
+  .ag-main { display: none; align-items: center; gap: 6px; flex-wrap: wrap; }
+  #agenda.stylo .ag-main { display: inline-flex; }
+  .ag-coul { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--panneau); box-shadow: 0 0 0 1px var(--trait); background: var(--k); cursor: pointer; flex: none; }
+  .ag-coul.on { box-shadow: 0 0 0 3px var(--accent); }
+  .ag-page { position: relative; border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; background-color: var(--panneau);
+    background-image: linear-gradient(to right, transparent 46px, color-mix(in srgb, #dc2626 35%, transparent) 46px 48px, transparent 48px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); }
+  .ag-page textarea { display: block; width: 100%; box-sizing: border-box; border: 0; resize: none; overflow: hidden; background: transparent; color: var(--encre); padding: 0 14px 0 60px; font: 18px/36px "Lexend", system-ui, sans-serif; outline: none; }
+  .ag-page canvas { position: absolute; left: 0; top: 0; pointer-events: none; touch-action: auto; }
+  #agenda.stylo .ag-page canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+  #agenda.stylo .ag-page textarea { pointer-events: none; }
+  @media (max-width: 560px) { .ag-j b { font-size: 16px; } .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, #dc2626 35%, transparent) 30px 32px, transparent 32px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
   /* Mon horaire */
   #horaire summary { cursor: pointer; list-style: none; }
   #horaire summary::-webkit-details-marker { display: none; }

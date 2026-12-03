@@ -48,7 +48,7 @@
     <div class="wkseg" id="h-sem" role="tablist" aria-label="Semaines de stage"></div>
     <h3 class="h-titre" id="h-titre"></h3>
     <div class="h-scroll"><table class="hg" id="h-grille"></table></div>
-    <div class="gleg"><span><i style="background:#c95b7a"></i>FHGS</span><span><i style="background:#5b7bc4"></i>FES</span><span><i style="background:#e3a05a"></i>DASPA</span><span><i class="g-auj"></i>Aujourd'hui</span></div>
+    <div class="gleg"><span><i style="background:#c95b7a"></i>FHGS</span><span><i style="background:#5b7bc4"></i>FES</span><span><i style="background:#e3a05a"></i>DASPA</span><span><i class="g-auj"></i>Aujourd'hui</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
   <details id="horaire">
     <summary><h3>Modifier mon horaire</h3></summary>
     <p class="note">Une ligne par cours de la semaine. Les classes viennent de Leçons au tableau.</p>
@@ -181,6 +181,10 @@
   .gc.full b { font-size: 13.5px; }
   .gc .gn { font-size: 11.5px; opacity: .9; overflow-wrap: anywhere; }
   .gc.off { background: var(--fond); border-style: solid; color: var(--gris); }
+  .gc.jour-off { border: 0; background: var(--gcol); color: var(--gtx); align-items: center; justify-content: center; text-align: center; min-height: 100%; }
+  .gc.jour-off b { font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .22); }
+  .hg td[rowspan] { height: 1px; } .hg td[rowspan] .gc { height: 100%; }
+  .h-leg-motifs { display: contents; }
   .gc.dans-auj { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
   .gc.maintenant { outline: 3px solid var(--accent); outline-offset: 1px; }
   .gleg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--gris); margin: 8px 0 4px; }

@@ -72,7 +72,7 @@
   }
   function cours() {
     var r = coursDe(jour), box = $("#ag-cours");
-    if (r.motif) { box.innerHTML = '<span class="ag-c sans">Pas de cours : ' + esc(r.motif) + "</span>"; return; }
+    if (r.motif) { var mc = MesOutils.couleurMotif(r.motif); box.innerHTML = '<span class="ag-c" style="background:' + mc[0] + ";color:" + mc[1] + '"><b>' + esc(r.motif) + "</b> · pas de cours</span>"; return; }
     box.innerHTML = r.L.map(function (c) { return '<span class="ag-c"><b>' + esc(c.debut) + "</b> " + esc(c.classe) + (c.matiere ? " " + esc(c.matiere) : "") + (c.local ? ' <span class="loc">' + esc(c.local) + "</span>" : "") + "</span>"; }).join("");
   }
   function taches() {

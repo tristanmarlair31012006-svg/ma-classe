@@ -115,7 +115,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .gc.auto{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 6px,transparent 6px 13px)}
 .gc.x{opacity:.45}.gc.x b{text-decoration:line-through}
 .gc .gt{font:700 10.5px/1 'Lexend',system-ui,sans-serif;letter-spacing:.04em;opacity:.9}.gc .gn{font-size:11.5px;opacity:.9;overflow-wrap:anywhere}
-.gc.off{background:var(--bg);border-style:solid;color:var(--muted);cursor:default}
+.gc.off{background:var(--bg);border-style:solid;color:var(--muted);cursor:default}.gc.off.motif{background:var(--gcol);color:var(--gtx);border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.gc.off.motif b{font-size:13px}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:8px 0}.gleg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
 .wkseg{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}.wkseg button{flex:none;border:2px solid var(--line);background:none;border-radius:10px;padding:6px 10px;font:600 13px 'Lexend',system-ui,sans-serif;cursor:pointer;min-height:36px}.wkseg button.on{background:var(--or);border-color:var(--or);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--bg);border-radius:8px;padding:4px 10px;font-size:13px}.chips b{font-variant-numeric:tabular-nums}
@@ -301,12 +301,14 @@ function gridOther(){return SEM.reduce((a,_,i)=>{const t=weekTot(i);return a+t.S
 const autresH=()=>S.missions.reduce((a,m)=>a+(+m.h||0),0)+gridOther();
 const catH=k=>S.missions.filter(m=>m.cat===k).reduce((a,m)=>a+(+m.h||0),0)+SEM.reduce((a,_,i)=>a+(weekTot(i).cats[k]||0),0);
 function weekNow(){const n=new Date();let r=0;WK.forEach((w,i)=>{if(n>=w)r=i});return r}
+function legMotifs(){if(!(window.MesOutils&&MesOutils.couleurMotif))return '';const vus={};return CALN.map(x=>{const c=MesOutils.couleurMotif(x.motif);if(vus[c[2]])return '';vus[c[2]]=1;return `<span><i style="background:${c[0]}"></i>${esc(c[2])}</span>`}).join('')}
 function hrsView(){
   const si=Math.min(13,Math.max(0,cur.wk??weekNow()));cur.wk=si;
   const key=SEM[si][0],w=S.grille[key]||{},t=weekTot(si),g=cur.gc;
   const label=c=>c?`${esc(c.classe)}${c.matiere?' '+esc(c.matiere):''}`:'';
   const cell=(j,p)=>{
-    if(motifJour(si,j)&&!gCell(si,j,p).t)return `<button class="gc off" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : ${esc(motifJour(si,j))}"></button>`;
+    if(motifJour(si,j)&&!gCell(si,j,p).t){const mo=motifJour(si,j),mc=(window.MesOutils&&MesOutils.couleurMotif)?MesOutils.couleurMotif(mo):['#d6d3db','#3b3346'],prem=PERS.findIndex((_,q)=>!gCell(si,j,q).t)===p;
+      return `<button class="gc off motif" style="--gcol:${mc[0]};--gtx:${mc[1]}" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : ${esc(mo)}">${prem?`<b>${esc(mo)}</b>`:''}</button>`}
     const c=gCell(si,j,p),cr=courseAt(si,j,p),ty=gType(si,j,p),sel=g&&g.j===j&&g.p===p?' sel':'';
     if(!ty)return `<button class="gc${sel}" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : vide"></button>`;
     const col=cr?(MATC[cr.matiere||cr.classe]||['#8b87a6','#fff']):['#8b87a6','#fff'];
@@ -330,7 +332,7 @@ function hrsView(){
    <div class="row noprint" style="justify-content:space-between;gap:8px"><h3 style="margin:0">Semaine ${si+1} · du ${dm(mon)} au ${dm(fri)}</h3>${si>0?`<button class="btn alt sm" data-gcopy="1">${cur.gconf?'Remplacer les types de cette semaine ?':'Copier les types de la semaine '+si}</button>`:''}</div>
    <div class="scroll"><table class="hg"><tr><th class="ph"></th>${HJ.map((n,k)=>`<th>${n}<small>${dm(dayD(si,k+1))}${motifJour(si,k+1)?' · '+esc(motifJour(si,k+1)):''}</small></th>`).join('')}</tr>
    ${PERS.map((q,p)=>`<tr><td class="ph"><b>P${p+1}</b>${q[0]}–${q[1]}</td>${[1,2,3,4,5].map(j=>`<td>${cell(j,p)}</td>`).join('')}</tr>`).join('')}</table></div>
-   <div class="gleg noprint"><span><i style="background:${MATC.FHGS[0]}"></i>FHGS</span><span><i style="background:${MATC.FES[0]}"></i>FES</span><span><i style="background:${MATC.DASPA[0]}"></i>DASPA</span><span>Hachuré : autonomie (A)</span><span>Barré : annulé</span></div>
+   <div class="gleg noprint"><span><i style="background:${MATC.FHGS[0]}"></i>FHGS</span><span><i style="background:${MATC.FES[0]}"></i>FES</span><span><i style="background:${MATC.DASPA[0]}"></i>DASPA</span><span>Hachuré : autonomie (A)</span><span>Barré : annulé</span>${legMotifs()}</div>
    <p style="margin:8px 0 4px"><b>Total :</b></p><div class="chips"><span>Observation <b>${t.O}</b></span><span>Accompagné <b>${t.EA}</b></span><span>Autonomie <b>${t.A}</b></span><span>Service <b>${hh(t.S)}</b></span><span>Formation <b>${hh(t.F)}</b></span><span>Collaboratif <b>${hh(t.TC)}</b></span>${Object.keys(t.cats).sort().map(k=>`<span>Cat. ${k} <b>${hh(t.cats[k])}</b></span>`).join('')}</div>
    <div class="printonly" style="margin-top:14px;border:1px solid #000;padding:8px 12px;width:260px">Paraphe des maîtres de stage :<br><br><br></div>
   </div>

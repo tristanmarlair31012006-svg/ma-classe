@@ -45,6 +45,23 @@
     lecons: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8.5 20.5h7M7 8.5h6M7 11.5h9"/>',
     crayon: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'
   };
+  /* Couleur d'un jour sans cours, d'après son motif (mêmes couleurs que mon horaire Canva).
+     Rend [fond, texte, nom court du type]. Utilisée par Aujourd'hui et par le Suivi. */
+  var MOTIFS = [
+    [/formation/i, "#8cc63f", "#1f2d0c", "Formation"],
+    [/cong/i, "#8a8a8a", "#ffffff", "Congé"],
+    [/conseil/i, "#6d1b4f", "#ffffff", "Conseil de classe"],
+    [/voyage|excursion|sortie/i, "#f46fc0", "#2a1f35", "Voyage"],
+    [/r[ée]union|parents/i, "#4f46e5", "#ffffff", "Réunion"],
+    [/projet|ERE/i, "#0e9488", "#ffffff", "Projet"],
+    [/pas de stage|vacances/i, "#d6d3db", "#3b3346", "Pas de stage"],
+    [/examen|bulletin/i, "#b45309", "#ffffff", "Examens"]
+  ];
+  MesOutils.couleurMotif = function (motif) {
+    var m = MOTIFS.filter(function (x) { return x[0].test(motif || ""); })[0];
+    return m ? [m[1], m[2], m[3]] : ["#94a3b8", "#ffffff", "Autre"];
+  };
+
   MesOutils.icone = function (nom) {
     return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[nom] || "") + "</svg>";
   };

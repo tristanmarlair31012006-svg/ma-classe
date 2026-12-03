@@ -122,7 +122,10 @@
       h += '<tr><td class="ph"><b>P' + (p + 1) + "</b>" + q[0] + "–" + q[1] + "</td>";
       jours.forEach(function (d, k) {
         var m = sansCours(d), a = iso(d) === auj, cl = a ? " dans-auj" : "";
-        if (m) { h += '<td><div class="gc off' + cl + '" aria-label="' + HJ[k] + " P" + (p + 1) + " : " + esc(m) + '"></div></td>'; return; }
+        if (m) { // une seule case sur toute la journée, couleur du motif
+          if (p === 0) { var mc = MesOutils.couleurMotif(m); h += '<td rowspan="' + PERS.length + '"><div class="gc jour-off' + cl + '" style="--gcol:' + mc[0] + ";--gtx:" + mc[1] + '"><b>' + esc(m) + "</b></div></td>"; }
+          return;
+        }
         var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
         if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
         var col = MATC[c.matiere] || MATC[c.classe] || ["#8b87a6", "#fff"], now = a && hm >= q[0] && hm < q[1];
@@ -131,6 +134,9 @@
       h += "</tr>";
     });
     $("#h-grille").innerHTML = h;
+    // légende : les types de jours sans cours de mon calendrier
+    var vus = {}, leg = (CAL.sansCours || []).map(function (x) { var c = MesOutils.couleurMotif(x.motif); if (vus[c[2]]) return ""; vus[c[2]] = 1; return '<span><i style="background:' + c[0] + '"></i>' + esc(c[2]) + "</span>"; }).join("");
+    $("#h-leg-motifs").innerHTML = leg;
   }
 
   function editeur() {

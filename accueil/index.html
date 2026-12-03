@@ -43,8 +43,14 @@
   </div>
 
   <!-- Mon horaire : encodé une fois, il sert à « Mes cours du jour » -->
-  <details class="carte" id="horaire" style="margin-top:28px">
-    <summary><h2>Mon horaire</h2></summary>
+  <div class="carte" id="h-carte" style="margin-top:36px">
+    <div class="h-tete"><h2>Mon horaire</h2><a class="petit-bouton" href="/suivi/#hrs">Ouvrir dans mon Suivi</a></div>
+    <div class="wkseg" id="h-sem" role="tablist" aria-label="Semaines de stage"></div>
+    <h3 class="h-titre" id="h-titre"></h3>
+    <div class="h-scroll"><table class="hg" id="h-grille"></table></div>
+    <div class="gleg"><span><i style="background:#c95b7a"></i>FHGS</span><span><i style="background:#5b7bc4"></i>FES</span><span><i style="background:#e3a05a"></i>DASPA</span><span><i class="g-auj"></i>Aujourd'hui</span></div>
+  <details id="horaire">
+    <summary><h3>Modifier mon horaire</h3></summary>
     <p class="note">Une ligne par cours de la semaine. Les classes viennent de Leçons au tableau.</p>
     <div id="horaire-liste"></div>
     <div class="boutons"><button class="bouton alt" id="h-ajouter">+ Ajouter un cours</button><button class="bouton alt" id="h-coller">Coller mon horaire</button></div>
@@ -59,6 +65,7 @@
     <div class="boutons"><button class="bouton alt" id="s-ajouter">+ Ajouter un jour sans cours</button></div>
     <p class="note" id="horaire-etat" aria-live="polite"></p>
   </details>
+  </div>
 
   <!-- Sauvegarde et synchro iPad ↔ Mac -->
   <div class="carte" style="margin-top:16px">
@@ -154,12 +161,37 @@
   #agenda.stylo .ag-page textarea { pointer-events: none; }
   @media (max-width: 560px) { .ag-j b { font-size: 16px; } .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, #dc2626 35%, transparent) 30px 32px, transparent 32px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
   /* Mon horaire */
+  .h-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .h-tete h2 { margin: 0; }
+  .wkseg { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+  .wkseg button { flex: none; border: 2px solid var(--trait); background: none; color: var(--encre); border-radius: 10px; padding: 0 12px; font: 600 14px "Lexend", system-ui, sans-serif; cursor: pointer; min-height: 44px; }
+  .wkseg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wkseg button.auj:not(.on) { border-color: var(--accent); }
+  .h-titre { margin: 14px 0 4px; font-size: 16px; }
+  .h-scroll { overflow-x: auto; margin: 0 -6px; }
+  .hg { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; min-width: 640px; }
+  .hg th { font-weight: 600; font-size: 14px; text-align: center; padding: 4px 0; }
+  .hg th small { display: block; font-weight: 400; color: var(--gris); font-size: 12px; }
+  .hg th.auj { color: var(--accent); }
+  .hg th.auj small { color: var(--accent); font-weight: 600; }
+  .hg .ph { width: 84px; font-size: 12px; color: var(--gris); text-align: left; vertical-align: middle; padding: 0; }
+  .hg .ph b { display: block; color: var(--encre); font-size: 13px; }
+  .gc { min-height: 54px; height: 100%; box-sizing: border-box; border-radius: 10px; border: 1.5px dashed var(--trait); padding: 5px 8px; font: 500 12.5px/1.25 "Lexend", system-ui, sans-serif; display: flex; flex-direction: column; gap: 2px; }
+  .gc.full { border: 0; background: var(--gcol); color: var(--gtx); }
+  .gc.full b { font-size: 13.5px; }
+  .gc .gn { font-size: 11.5px; opacity: .9; overflow-wrap: anywhere; }
+  .gc.off { background: var(--fond); border-style: solid; color: var(--gris); }
+  .gc.dans-auj { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .gc.maintenant { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .gleg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--gris); margin: 8px 0 4px; }
+  .gleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 5px; }
+  .gleg i.g-auj { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  #horaire { margin-top: 14px; border-top: 1px solid var(--trait); padding-top: 12px; }
+  #horaire summary h3 { margin: 0; font-size: 16px; display: inline; }
   #horaire summary { cursor: pointer; list-style: none; }
   #horaire summary::-webkit-details-marker { display: none; }
-  #horaire summary h2 { display: inline; }
   #horaire summary { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
-  #horaire summary h2 { margin: 0; }
-  #horaire summary::after { content: "Modifier"; color: var(--gris); font-size: 14px; }
+  #horaire summary::after { content: "Ouvrir"; color: var(--gris); font-size: 14px; }
   #horaire[open] summary::after { content: "Fermer"; }
   .ligne-horaire { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr 1fr 44px; gap: 8px; margin: 8px 0; }
   .ligne-sans { display: grid; grid-template-columns: 1fr 1fr 2fr 44px; gap: 8px; margin: 8px 0; }

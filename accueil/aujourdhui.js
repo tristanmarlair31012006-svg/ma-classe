@@ -33,7 +33,7 @@
     var k = iso(d), x = (CAL.sansCours || []).filter(function (s) { return s.du && k >= s.du && k <= (s.au || s.du); })[0];
     return x ? (x.motif || "pas de cours") : null;
   }
-  function etiquette(c) { return esc(c.classe) + (c.matiere ? " " + esc(c.matiere) : ""); }
+  function etiquette(c) { return esc(c.classe) + (c.matiere && c.matiere !== c.classe ? " " + esc(c.matiere) : ""); }
 
   async function charger() {
     try {
@@ -99,6 +99,40 @@
   }
 
   /* ---------- Mon horaire ---------- */
+  /* ---------- Mon horaire en grille, comme dans mon Suivi (semaines S1 → S14, périodes P1 → P9) ---------- */
+  var PERS = [["08:15", "09:05"], ["09:05", "09:55"], ["10:10", "11:00"], ["11:00", "11:50"], ["11:50", "12:40"], ["12:40", "13:30"], ["13:30", "14:20"], ["14:20", "15:10"], ["15:10", "15:55"]];
+  var WK = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05", "2027-04-12", "2027-04-19"];
+  var MATC = { FHGS: ["#c95b7a", "#fff"], FES: ["#5b7bc4", "#fff"], DASPA: ["#e3a05a", "#2a1f35"] };
+  var HJ = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], semG = null;
+  function persDe(debut) { return PERS.findIndex(function (q) { return q[0] <= debut && debut < q[1]; }); }
+  function semaineDuJour() { var k = iso(aujourdhui()), r = 0; WK.forEach(function (w, i) { if (k >= w) r = i; }); return r; }
+  function grille() {
+    if (!$("#h-grille")) return;
+    var auj = iso(aujourdhui()), sNow = semaineDuJour(); if (semG == null) semG = sNow;
+    var lundi = new Date(WK[semG] + "T00:00:00"), jours = [1, 2, 3, 4, 5].map(function (j) { var d = new Date(lundi); d.setDate(d.getDate() + j - 1); return d; });
+    $("#h-sem").innerHTML = WK.map(function (w, i) { return '<button role="tab" data-sem="' + i + '" class="' + (i === semG ? "on" : "") + (i === sNow && auj >= WK[0] && auj <= CAL.fin ? " auj" : "") + '" aria-selected="' + (i === semG) + '">S' + (i + 1) + "</button>"; }).join("");
+    var ven = jours[4];
+    $("#h-titre").textContent = "Semaine " + (semG + 1) + " · du " + jjmm(jours[0]) + " au " + jjmm(ven);
+    var maintenant = new Date(), hm = String(maintenant.getHours()).padStart(2, "0") + ":" + String(maintenant.getMinutes()).padStart(2, "0");
+    var h = '<tr><th class="ph"></th>' + jours.map(function (d, k) {
+      var m = sansCours(d), a = iso(d) === auj;
+      return '<th class="' + (a ? "auj" : "") + '">' + HJ[k] + "<small>" + jjmm(d) + (a ? " · aujourd'hui" : "") + (m ? " · " + esc(m) : "") + "</small></th>";
+    }).join("") + "</tr>";
+    PERS.forEach(function (q, p) {
+      h += '<tr><td class="ph"><b>P' + (p + 1) + "</b>" + q[0] + "–" + q[1] + "</td>";
+      jours.forEach(function (d, k) {
+        var m = sansCours(d), a = iso(d) === auj, cl = a ? " dans-auj" : "";
+        if (m) { h += '<td><div class="gc off' + cl + '" aria-label="' + HJ[k] + " P" + (p + 1) + " : " + esc(m) + '"></div></td>'; return; }
+        var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
+        if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
+        var col = MATC[c.matiere] || MATC[c.classe] || ["#8b87a6", "#fff"], now = a && hm >= q[0] && hm < q[1];
+        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + "</div></td>";
+      });
+      h += "</tr>";
+    });
+    $("#h-grille").innerHTML = h;
+  }
+
   function editeur() {
     var box = $("#horaire-liste");
     var L = HORAIRE.slice().sort(tri);
@@ -137,7 +171,7 @@
   function sauverCal() {
     clearTimeout(tc);
     tc = setTimeout(function () {
-      MesDonnees.doc("commun/calendrier").set(CAL).then(function () { $("#horaire-etat").textContent = "Enregistré."; coursDuJour(); }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
+      MesDonnees.doc("commun/calendrier").set(CAL).then(function () { $("#horaire-etat").textContent = "Enregistré."; coursDuJour(); grille(); }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
     }, 300);
   }
 
@@ -145,19 +179,21 @@
   function sauver() {
     clearTimeout(t);
     t = setTimeout(function () {
-      MesDonnees.doc("commun/horaire").set({ cours: HORAIRE }).then(function () { $("#horaire-etat").textContent = "Enregistré."; coursDuJour(); }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
+      MesDonnees.doc("commun/horaire").set({ cours: HORAIRE }).then(function () { $("#horaire-etat").textContent = "Enregistré."; coursDuJour(); grille(); }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
     }, 300);
   }
 
   // Retour arrière depuis Leçons ou Suivi : je relis mes données
-  function recharger() { return charger().then(function () { coursDuJour(); editeur(); editeurSans(); }); }
+  function recharger() { return charger().then(function () { coursDuJour(); grille(); editeur(); editeurSans(); }); }
   addEventListener("pageshow", function (e) { if (e.persisted) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
   window.Aujourdhui = { recharger: recharger };
 
   document.addEventListener("DOMContentLoaded", async function () {
     await charger();
-    coursDuJour(); editeur(); editeurSans();
+    coursDuJour(); grille(); editeur(); editeurSans();
+    $("#h-sem").addEventListener("click", function (e) { var b = e.target.closest("[data-sem]"); if (!b) return; semG = +b.dataset.sem; grille(); });
+    setInterval(function () { coursDuJour(); grille(); }, 60000); // la période en cours avance toute seule
     // Coller mon horaire : le texte (JSON) que Claude m'a donné, ou un fichier de sauvegarde
     $("#h-coller").addEventListener("click", function () { var c = $("#coller"); c.hidden = !c.hidden; if (!c.hidden) $("#coller-texte").focus(); });
     var confirme = false;

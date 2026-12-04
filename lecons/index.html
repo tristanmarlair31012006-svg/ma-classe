@@ -1651,6 +1651,26 @@ function estAligne(infoL,infoC){
   infoL.forEach((P,i)=>P.qs.forEach(q=>{n++;const c=infoC[i].qs.find(x=>x.n===q.n);if(c&&Math.abs(c.top-q.top)<5)ok++}));
   return n>=3&&ok>=n*.8;
 }
+/* Réponses placées dans des cadres voisins (carte mentale) : une zone par cadre.
+   Je coupe seulement si DEUX bordures distinctes de la feuille passent entre les deux réponses
+   (une case de tableau n'a qu'un trait commun : elle reste d'un bloc). */
+function separerCadres(pts,a,W,H,net){
+  if(!pts.length)return[];
+  const sombre=(x,y)=>{const i=(y*W+x)*4;return a[i]+a[i+1]+a[i+2]<600};
+  const boite=l=>{let x1=W,y1=H,x2=0,y2=0;for(const[x,y]of l){if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}return{x1,y1,x2,y2}};
+  const B=boite(pts),marge=Math.round(2*net);
+  for(const axe of[0,1]){ // 0 : cadres côte à côte ; 1 : l'un au-dessus de l'autre
+    const v=[...new Set(pts.map(p=>p[axe]))].sort((m,n)=>m-n);
+    const d=Math.max(0,(axe?B.x1:B.y1)-marge),f=Math.min((axe?W:H)-1,(axe?B.x2:B.y2)+marge);
+    for(let k=1;k<v.length;k++){if(v[k]-v[k-1]<6)continue;
+      let traits=0,avant=false;
+      for(let u=v[k-1]+1;u<v[k];u++){let n=0;for(let t=d;t<=f;t++)n+=(axe?sombre(t,u):sombre(u,t))?1:0;
+        const trait=n>=(f-d+1)*.92;if(trait&&!avant)traits++;avant=trait}
+      if(traits>=2)return[...separerCadres(pts.filter(p=>p[axe]<v[k]),a,W,H,net),...separerCadres(pts.filter(p=>p[axe]>=v[k]),a,W,H,net)];
+    }
+  }
+  return[B];
+}
 function zonesAlignees(imgL,imgC,P,net){
   const W=imgL.width,H=imgL.height,a=imgL.getContext("2d").getImageData(0,0,W,H).data;
   let cc=imgC;if(imgC.width!==W||imgC.height!==H){cc=document.createElement("canvas");cc.width=W;cc.height=H;cc.getContext("2d").drawImage(imgC,0,0,W,H)}
@@ -1658,16 +1678,20 @@ function zonesAlignees(imgL,imgC,P,net){
   P.qs.forEach((q,k)=>{
     const xL=Math.max(8,q.x-16),X1=Math.round(xL*net),X2=Math.round((P.W-Math.max(8,xL-10))*net),Y1=Math.round((q.top-6)*net),Y2=Math.min(H,Math.round(finBloc(P,k)*net));
     // lignes où le corrigé diffère de la feuille, puis paquets de lignes : une réponse = un paquet
-    const diff=[];let gauche=X2,droite=X1;
+    const diff=[],points=[];let gauche=X2,droite=X1;
     // je compare des petits carrés de 3×3 points (moyenne) : le bruit de compression des images ne compte pas
     const m=(t,x,y)=>{let s0=0,s1=0,s2=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=((y+dy)*W+x+dx)*4;s0+=t[i];s1+=t[i+1];s2+=t[i+2]}return[s0/9,s1/9,s2/9]};
-    for(let y=Math.max(1,Y1);y<Math.min(H-1,Y2);y++){let n=0,g=X2,dr=X1;for(let x=Math.max(1,X1);x<Math.min(W-1,X2);x+=2){const p=m(a,x,y),q=m(b,x,y);if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2])>110){n++;if(x<g)g=x;if(x>dr)dr=x}}
+    for(let y=Math.max(1,Y1);y<Math.min(H-1,Y2);y++){let n=0,g=X2,dr=X1;for(let x=Math.max(1,X1);x<Math.min(W-1,X2);x+=2){const p=m(a,x,y),q=m(b,x,y);if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2])>110){n++;points.push([x,y]);if(x<g)g=x;if(x>dr)dr=x}}
       if(n>=2){diff.push(y);if(g<gauche)gauche=g;if(dr>droite)droite=dr}}
     if(!diff.length)return; // rien à corriger dans cette question
     const ecart=Math.round(14*net),paquets=[[diff[0],diff[0]]];
     for(const y of diff){const p=paquets[paquets.length-1];if(y-p[1]<=ecart)p[1]=y;else paquets.push([y,y])}
     const xa=Math.min(X1,gauche-4),xb=Math.max(X2,droite+4);
-    paquets.forEach(([h,bs],j)=>{const ya=j===0?Y1:Math.max(Y1,h-Math.round(4*net)),yb=Math.min(Y2,bs+Math.round(5*net));zones.push([r(xa/W),r(ya/H),r((xb-xa)/W),r((yb-ya)/H)])});
+    paquets.forEach(([h,bs],j)=>{const ya=j===0?Y1:Math.max(Y1,h-Math.round(4*net)),yb=Math.min(Y2,bs+Math.round(5*net));
+      const cadres=separerCadres(points.filter(p=>p[1]>=h&&p[1]<=bs),a,W,H,net);
+      if(cadres.length<2){zones.push([r(xa/W),r(ya/H),r((xb-xa)/W),r((yb-ya)/H)]);return}
+      cadres.forEach(c=>{const x1=Math.max(0,c.x1-4),y1=Math.max(0,c.y1-3),x2=Math.min(W,c.x2+5),y2=Math.min(H,c.y2+4);zones.push([r(x1/W),r(y1/H),r((x2-x1)/W),r((y2-y1)/H)])});
+    });
   });
   if(cc!==imgC)libere(cc);return zones;
 }

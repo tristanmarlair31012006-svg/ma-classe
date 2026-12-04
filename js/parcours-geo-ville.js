@@ -117,7 +117,7 @@
   );
 
   const SOL_IMG = IMG(SOLP, "Réalisé par T.Marlair. Données : © OpenStreetMap (ODbL), 2026.", "Виконав T.Marlair. Дані: © OpenStreetMap (ODbL), 2026.", "Wykonał T.Marlair. Dane: © OpenStreetMap (ODbL), 2026.", "Hecho por T.Marlair. Datos: © OpenStreetMap (ODbL), 2026.");
-  const PTS = () => [pt("eco", 5, 27.3), pt("bois", 75.6, 7.4), pt("agr", 10, 78.2), pt("hab", 94.4, 39.8)];
+  const PTS = () => [pt("eco", 92.7, 20.6), pt("bois", 56.7, 75.6), pt("agr", 83.3, 78.9), pt("hab", 92.7, 38.9)];
 
   D.activites.push(
     { id: "gv-act-sol", discipline: "geo", picto: null, motsAppris: [],

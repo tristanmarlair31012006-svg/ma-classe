@@ -215,6 +215,11 @@ body.vue-dossier .rep,body.vue-dossier #grp-pages{display:none}
 .ct{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.ct button{min-height:66px;font-size:28px;font-weight:700;border-radius:14px;border:1px solid var(--line);background:var(--panel)}.ct button:active{transform:scale(.97)}.ct .op{color:var(--acc)}.ct .egal{background:var(--acc);color:#fff}.ct .eff{color:var(--danger)}.ct .gr{grid-column:span 2}
 .fr-evt{display:flex;gap:8px;align-items:center;margin-bottom:6px}.fr-evt .an{width:170px}.fr-evt .lb{flex:1}
 #fr-toile{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff}
+/* pages : garder, réorganiser */
+.ord{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto;margin-bottom:14px}.ord-l{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ord-l img,.ord-l .bl{width:62px;height:82px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--line);background:#fff;flex:none;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--muted)}.ord-l b{flex:1;font-size:16px}.ord-l small{color:var(--muted);font-weight:400}
+.gd-ch{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.gd-ch label{display:flex;flex-direction:row;gap:10px;align-items:center;font-size:17px;font-weight:600}.gd-ch input[type=radio]{width:22px;height:22px;accent-color:var(--acc)}
+#gd-vue{max-width:100%;max-height:200px;border:1px solid var(--line);border-radius:8px;align-self:center}
 #v-texte textarea{width:100%;min-height:120px;font-size:19px;padding:10px;border-radius:12px;border:1px solid var(--line);resize:vertical}
 .vt-lig{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vt-lig>b{min-width:92px;font-size:15px}
 .vt-col{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.vt-col.actif{box-shadow:0 0 0 3px var(--acc)}
@@ -401,6 +406,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div class="grp tbo">
       <button class="btn" id="b-fond">Fond</button>
       <button class="btn" id="b-page">+ Page</button>
+      <button class="btn" id="b-mpage">− Page</button>
     </div>
     <div class="grp">
       <button class="btn" id="b-menu" title="Réglages"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
@@ -417,6 +423,10 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-export">Exporter la leçon (.json)</button>
       <label class="btn" id="m-import">Importer un fichier (.json)<input type="file" id="f-etat" accept=".json,application/json" hidden></label>
       <button class="btn" id="m-pdf">Exporter en PDF</button>
+      <button class="btn" id="m-garder">Garder cette page…</button>
+      <button class="btn" id="m-ordre">Réorganiser les pages</button>
+      <button class="btn" id="m-suppr">Supprimer cette page</button>
+      <button class="btn" id="m-dupli">Dupliquer cette leçon</button>
       <span class="m-titre">Outils de classe</span>
       <button class="btn" data-oc="calc">Calculatrice</button>
       <button class="btn" data-oc="frise">Frise chronologique</button>
@@ -517,7 +527,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div id="fr-evts"></div>
     <div class="lg"><button class="btn" id="fr-plus">+ Événement ou période</button>
       <span>Année <input id="fr-annee" inputmode="numeric" placeholder="1302" style="width:100px"> → <b id="fr-siecle">…</b></span>
-      <button class="btn" id="fr-vider">Vider</button><button class="btn pri" id="fr-png">Télécharger en image</button></div>
+      <button class="btn" id="fr-vider">Vider</button><button class="btn" id="fr-png">Télécharger en image</button><button class="btn pri" id="fr-garder">Garder la frise dans une séquence…</button></div>
   </div>
   <canvas id="fr-toile"></canvas>
 </div></div>
@@ -532,6 +542,29 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div class="vue lg" id="ech-tr" hidden>Sur la carte <input id="ech-tcm" inputmode="decimal" placeholder="4"> cm, dans la réalité <input id="ech-tkm" inputmode="decimal" placeholder="2"> km</div>
     <div class="et" id="ech-e"></div>
   </div>
+</div></div>
+
+<div class="voile" id="v-garder"><div class="fen" style="width:min(560px,100%)">
+  <button class="btn fermer" data-ferme="v-garder" title="Fermer">✕</button>
+  <h3>Garder cette page</h3>
+  <div class="form">
+    <p class="aide">La page est gardée comme une image : mes traits, mon fluo et mes réponses montrées en font partie. Je pourrai encore écrire par-dessus.</p>
+    <img id="gd-vue" alt="">
+    <div class="gd-ch">
+      <label id="gd-lfin"><input type="radio" name="gd" value="fin" checked><span id="gd-tfin">L'ajouter à la fin de la leçon</span></label>
+      <label><input type="radio" name="gd" value="doc"> En faire un nouveau document</label>
+      <input id="gd-titre" placeholder="Titre du nouveau document">
+    </div>
+    <div class="ligne"><button class="btn" id="gd-png">Télécharger en image</button><button class="btn pri" id="gd-ok">Garder</button></div>
+  </div>
+</div></div>
+
+<div class="voile" id="v-ordre"><div class="fen" style="width:min(520px,100%)">
+  <button class="btn fermer" data-ferme="v-ordre" title="Fermer">✕</button>
+  <h3>Réorganiser les pages</h3>
+  <p class="aide" style="margin-bottom:10px">Les flèches déplacent une page, la croix la retire. Mes écrits, les cadres du corrigé et la progression suivent leur page, dans toutes les classes.</p>
+  <div class="ord" id="ord-liste"></div>
+  <div class="ligne"><button class="btn" data-ferme="v-ordre">Annuler</button><button class="btn pri" id="ord-ok">Enregistrer l'ordre</button></div>
 </div></div>
 
 <div class="voile" id="v-refaire"><div class="fen" style="width:min(560px,100%)">
@@ -1249,6 +1282,87 @@ function dessinerFrise(){
     ctx.fillStyle="#fff";ctx.fillRect(g-4,y-26,w+8,34);ctx.fillStyle=e.coul;ctx.textAlign="left";ctx.fillText(txt,g,y)})}
 $("#fr-png").onclick=()=>{dessinerFrise();$("#fr-toile").toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="frise.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 
+/* ---------- garder la page, réorganiser, supprimer, dupliquer ---------- */
+async function canvasPage(i){
+  if(lecon.type!=="tableau")return cvFeuille(i);
+  const d=$("#dessin"),W=1400,H=Math.round(W*d.height/d.width),[c,x]=nouveauCv(W,H),f=(PROG.tableau||{}).fond||"carreaux",pas=W/26;
+  x.lineWidth=1.5;
+  if(f==="carreaux"){x.strokeStyle="#c9bfe0";for(let u=0;u<=W;u+=pas){x.beginPath();x.moveTo(u,0);x.lineTo(u,H);x.stroke()}for(let v=0;v<=H;v+=pas){x.beginPath();x.moveTo(0,v);x.lineTo(W,v);x.stroke()}}
+  else if(f==="lignes"){x.strokeStyle="#9fb3d6";for(let v=pas*1.5;v<=H;v+=pas*1.5){x.beginPath();x.moveTo(0,v);x.lineTo(W,v);x.stroke()}}
+  for(const t of TR[i]||[])tracer(x,t,c);return c}
+let gdBlob=null,gdRatio=.7;
+function ouvrirGarder(blob,ratio,titre){
+  gdBlob=blob;gdRatio=ratio;const peutFin=lecon&&lecon.type!=="tableau";
+  $("#gd-lfin").hidden=!peutFin;$("#gd-tfin").textContent=peutFin?`L'ajouter à la fin de « ${lecon.titre} »`:"";
+  document.querySelector(`input[name=gd][value=${peutFin?"fin":"doc"}]`).checked=true;$("#gd-titre").value=titre||"";
+  $("#gd-vue").src=URL.createObjectURL(blob);$("#v-garder").classList.add("ouvert")}
+$("#gd-ok").onclick=async()=>{
+  const choixG=document.querySelector("input[name=gd]:checked").value,b=$("#gd-ok");b.disabled=true;
+  try{const id=await stocker(gdBlob),page={ratio:gdRatio,zones:[],l:id,c:null};
+    if(choixG==="fin"){const L=LECONS.find(x=>x.id===lecon.id);L.pages.push(page);sauverLecon(L);lecon=L;$("#num").textContent=`${nPage+1} / ${lecon.pages.length}`;$("#b-suiv").disabled=nPage>=lecon.pages.length-1;toast(`Page ajoutée à la fin : ${lecon.pages.length} pages.`)}
+    else{const o={id:"l"+Date.now().toString(36),titre:$("#gd-titre").value.trim()||"Page gardée",matiere:(lecon&&lecon.matiere!=="Outils"&&lecon.matiere)||"Mes documents",type:"document",ordre:Date.now(),pages:[page]};
+      LECONS.push(o);if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}toast(`« ${o.titre} » ajouté aux documents.`)}
+    $("#v-garder").classList.remove("ouvert")}catch(e){toast("Impossible de garder la page : "+((e&&e.message)||e))}
+  b.disabled=false};
+$("#gd-png").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(gdBlob);a.download="page.jpg";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$("#m-garder").onclick=async()=>{$("#menu").classList.remove("ouvert");if(!lecon)return;
+  try{const c=await canvasPage(nPage),ratio=Math.round(c.height/c.width*1e4)/1e4,blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.88));libere(c);ouvrirGarder(blob,ratio,lecon.titre+" – page "+(nPage+1))}catch(e){toast("Impossible de garder la page : "+((e&&e.message)||e))}};
+$("#fr-garder").onclick=()=>{dessinerFrise();const c=$("#fr-toile");c.toBlob(b=>{$("#v-frise").classList.remove("ouvert");ouvrirGarder(b,Math.round(c.height/c.width*1e4)/1e4,($("#fr-titre").value||"Frise chronologique"))})};
+/* un nouvel ordre des pages (ordre = anciens numéros, dans le nouvel ordre) : traits, progression et questions suivent */
+let ordre=[];
+function dessinerOrdre(){
+  const box=$("#ord-liste");box.innerHTML="";
+  ordre.forEach((o,k)=>{const p=lecon.pages[o],d=document.createElement("div");d.className="ord-l";
+    d.innerHTML=(p&&p.l?`<img alt="" src="${urlDe(p.l)}">`:`<div class="bl">${lecon.type==="tableau"?"Tableau":"Page"}</div>`)+`<b>Page ${k+1}${o!==k?` <small>(avant : page ${o+1})</small>`:""}</b><button class="btn" data-a="h" title="Monter">↑</button><button class="btn" data-a="b" title="Descendre">↓</button><button class="btn" data-a="x" title="Retirer cette page">✕</button>`;
+    d.querySelector("[data-a=h]").disabled=k===0;d.querySelector("[data-a=b]").disabled=k===ordre.length-1;d.querySelector("[data-a=x]").disabled=ordre.length<2;
+    d.querySelector("[data-a=h]").onclick=()=>{[ordre[k-1],ordre[k]]=[ordre[k],ordre[k-1]];dessinerOrdre()};
+    d.querySelector("[data-a=b]").onclick=()=>{[ordre[k+1],ordre[k]]=[ordre[k],ordre[k+1]];dessinerOrdre()};
+    d.querySelector("[data-a=x]").onclick=()=>{ordre.splice(k,1);dessinerOrdre()};
+    box.appendChild(d)})}
+$("#m-ordre").onclick=()=>{$("#menu").classList.remove("ouvert");if(!lecon||lecon.pages.length<2)return;ordre=lecon.pages.map((_,k)=>k);dessinerOrdre();$("#v-ordre").classList.add("ouvert")};
+$("#ord-ok").onclick=async()=>{$("#v-ordre").classList.remove("ouvert");await appliquerOrdre(ordre)};
+async function supprimerPageCourante(){
+  if(!lecon||lecon.pages.length<2)return toast("C'est la seule page.");
+  if(!await demander(`Supprimer la page ${nPage+1} ${lecon.type==="tableau"?"du tableau blanc":"de « "+lecon.titre+" »"} ? Ce qui est écrit dessus sera effacé.`,{ok:"Supprimer"}))return;
+  await appliquerOrdre(lecon.pages.map((_,k)=>k).filter(k=>k!==nPage))}
+$("#m-suppr").onclick=()=>{$("#menu").classList.remove("ouvert");supprimerPageCourante()};$("#b-mpage").onclick=supprimerPageCourante;
+const remapTR=(tr,nv)=>{const r={};for(const[k,v]of Object.entries(tr||{})){let nk=k,m;
+  if(/^\d+$/.test(k)){const n=nv.get(+k);if(n==null)continue;nk=String(n)}else if(m=/^(d\d+@)(\d+)$/.exec(k)){const n=nv.get(+m[2]);if(n==null)continue;nk=m[1]+n}
+  r[nk]=v}return r};
+const remapProg=(pr,nv)=>{if(!pr)return pr;const r={...pr},v={};for(const[k,z]of Object.entries(pr.vues||{})){const n=nv.get(+k);if(n!=null)v[n]=z}r.vues=v;if(pr.page!=null)r.page=nv.get(pr.page)??0;return r};
+async function appliquerOrdre(ordre){
+  const l=lecon,tb=l.type==="tableau",nv=new Map(ordre.map((o,k)=>[o,k]));
+  if(ordre.length===l.pages.length&&ordre.every((o,k)=>o===k))return;
+  try{
+    // les autres classes (une leçon est partagée ; le tableau blanc est propre à chaque classe)
+    if(!tb)for(const c of CLASSES){if(c.id===CL)continue;
+      if(DB){const sp=await DB.doc("prog/"+c.id).get(),P=sp.exists?clone((sp.data()||{}).p||{}):{};if(P[l.id]){P[l.id]=remapProg(P[l.id],nv);await DB.doc("prog/"+c.id).set({p:P})}
+        const st=await DB.doc("traits/"+c.id+"__"+l.id).get();if(st.exists)await DB.doc("traits/"+c.id+"__"+l.id).set({p:remapTR((st.data()||{}).p,nv)})}
+      else{const P=loc.lire("prog-"+c.id,{});if(P[l.id]){P[l.id]=remapProg(P[l.id],nv);loc.ecrire("prog-"+c.id,P)}const T=loc.lire("tr-"+c.id+"__"+l.id,null);if(T)loc.ecrire("tr-"+c.id+"__"+l.id,remapTR(T,nv))}}
+    // la classe active
+    TR=remapTR(TR,nv);if(DB)sauverTraits();else loc.ecrire("tr-"+trKey,TR);
+    if(tb){PROG.tableau=PROG.tableau||{};PROG.tableau.n=ordre.length}else if(PROG[l.id])PROG[l.id]=remapProg(PROG[l.id],nv);
+    sauverProg();
+    const retire=l.pages.filter((_,k)=>!nv.has(k));
+    if(!tb){const L=LECONS.find(x=>x.id===l.id)||l;L.pages=ordre.map(o=>L.pages[o]);
+      const mp=n=>{const k=nv.get((+n||1)-1);return k==null?null:k+1};
+      for(const key of["questions","liens","etapes"])if(Array.isArray(L[key]))L[key]=L[key].map(x=>{const q=mp(x.page);return q?{...x,page:q}:null}).filter(Boolean);
+      sauverLecon(L);lecon=L;
+      if(AS)retire.forEach(p=>[p.l,p.c,...(p.zi||[])].forEach(id=>{if(id)AS.delete(id).catch(()=>{})}))}
+    else lecon=tableau();
+    const cible=Math.min(nv.get(nPage)??Math.min(nPage,ordre.length-1),ordre.length-1);
+    allerPage(cible);toast(`${pl(ordre.length,"page")}.`)
+  }catch(e){console.error(e);toast("Impossible de réorganiser : "+((e&&e.message)||e))}}
+$("#m-dupli").onclick=async()=>{$("#menu").classList.remove("ouvert");const l=lecon;if(!l||l.type==="tableau")return;
+  toast("Copie en cours…");
+  try{const copie=async id=>{if(!id)return id;const r=await fetch(urlDe(id));return stocker(await r.blob())};
+    const o=clone(l);o.id="l"+Date.now().toString(36);o.titre=l.titre+" (copie)";o.ordre=Date.now();
+    for(const p of o.pages){p.l=await copie(p.l);p.c=await copie(p.c);if(p.zi)p.zi=await Promise.all(p.zi.map(copie))}
+    if(o.dossier&&o.dossier.pages)for(const p of o.dossier.pages)p.l=await copie(p.l);
+    LECONS.push(o);if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}
+    toast(`« ${o.titre} » créée : elle a son propre corrigé, ses écrits et sa progression.`)
+  }catch(e){console.error(e);toast("Copie impossible : "+((e&&e.message)||e))}};
+
 /* ---------- tirage au sort ---------- */
 const tirage={
   ouvrir(){$("#v-tir").classList.add("ouvert");this.vue(!cls().eleves.length);this.info()},
@@ -1622,7 +1736,7 @@ document.querySelectorAll(".outil").forEach(b=>b.onclick=()=>{outil=b.dataset.o;
 $("#b-epais").onclick=e=>{epaisseur=epaisseur?0:1;e.currentTarget.textContent=epaisseur?"Épais":"Fin";e.currentTarget.setAttribute("aria-pressed",!!epaisseur)};
 $("#b-menu").onclick=e=>{e.stopPropagation();majMenu();$("#menu").classList.toggle("ouvert")};
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#menu,#b-menu"))$("#menu").classList.remove("ouvert")});
-function majMenu(){$("#m-questions").hidden=!lecon||lecon.type==="tableau";$("#m-redecouper").hidden=!lecon||lecon.type!=="lecon";$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
+function majMenu(){$("#m-questions").hidden=!lecon||lecon.type==="tableau";$("#m-redecouper").hidden=!lecon||lecon.type!=="lecon";$("#m-dupli").hidden=!lecon||lecon.type==="tableau";$("#m-ordre").disabled=$("#m-suppr").disabled=!lecon||lecon.pages.length<2;$("#m-dossier").hidden=!lecon||lecon.type==="tableau";$("#m-dossier").textContent=aDossier()?"Changer le dossier documentaire":"Joindre un dossier documentaire";$("#m-zoom").textContent=modeLarg?"Page entière":"Largeur de l'écran";$("#m-cadres").textContent=corps.classList.contains("discret")?"Cadres pointillés : cachés":"Cadres pointillés : visibles"}
 $("#m-zoom").onclick=()=>{modeLarg=!modeLarg;loc.ecrire("largeur",modeLarg);majMenu();dimensionner()};
 $("#m-cadres").onclick=()=>{loc.ecrire("discret",corps.classList.toggle("discret"));majMenu()};
 $("#m-ed").onclick=()=>{$("#menu").classList.remove("ouvert");changerMode("edition")};

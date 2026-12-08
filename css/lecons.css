@@ -61,6 +61,9 @@ a.ligne-seq:active { transform: translate(4px, 4px); box-shadow: none; }
 .ligne-etape { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); border: var(--trait); background: var(--papier); }
 .ligne-etape.actuelle { border: var(--trait-fort); box-shadow: var(--ombre); background: var(--creme); }
 .ligne-etape.fait { background: var(--espace-clair); }
+.ligne-etape.verrou { border-style: dashed; color: var(--ink-muted); }
+.msg-etapes { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0 0 var(--s-3); }
+.msg-etapes .i { flex: none; width: 20px; height: 20px; }
 .ico-etape { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; border: 2px solid var(--espace); color: var(--espace); background: var(--papier); }
 .ligne-etape.fait .ico-etape { background: var(--espace); color: #fff; }
 .ligne-etape .txt { flex: 1; display: grid; gap: 2px; }
@@ -166,3 +169,5 @@ a.ligne-seq:active { transform: translate(4px, 4px); box-shadow: none; }
 .chapitre[data-chap] > h2 .petit { display: inline-block; background: var(--espace); color: #fff; border-radius: var(--r-pill); padding: 2px 10px; margin-right: 6px; font-size: 13px; vertical-align: middle; }
 .chapitre.ferme[data-chap] { opacity: .85; }
 main[data-chap] .bandeau { background: var(--espace); }
+/* Tests : de l'air entre la question et son document */
+.consigne + .doc { margin-top: 16px; }

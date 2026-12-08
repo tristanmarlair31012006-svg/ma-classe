@@ -190,6 +190,8 @@
     if (!deverrouille) return ecranCode();
     if (window.LECONS && window.LECONS.gere(r)) return window.LECONS.ecran(r);
     if (r === "lecons") return ecranLecons();
+    const ferme = r.startsWith("act-") && window.LECONS && window.LECONS.activiteBloquee(r.slice(4));
+    if (ferme) return aller(ferme);
     if ((r.startsWith("act-") || (r.startsWith("atelier-"))) && (!S.dernier || S.dernier.r !== r)) { S.dernier = { r, t: Date.now() }; sauver(); }
     if (r === "groupes" && window.GROUPES) return window.GROUPES.ecran();
     if (r === "suivi" && window.SUIVI) return window.SUIVI.ecran();
@@ -773,7 +775,7 @@
       if (d.valider !== undefined) { A.resultat = "merci"; return rendre(); }
       if (d.passer !== undefined || d.suivant !== undefined) return etapeSuivante();
     }
-    if (d.recommencer) { S.progres[d.recommencer] = { etape: 0, fini: false }; A = null; sauver(); return rendre(); }
+    if (d.recommencer) { const p = S.progres[d.recommencer] || {}; S.progres[d.recommencer] = { etape: 0, fini: false, dejaFini: !!(p.fini || p.dejaFini) }; A = null; sauver(); return rendre(); }
 
     if (b.id === "demo") {
       S.profil = { tablette: "7", prenom: "Olena", langue: "uk", genre: "f", code: "1234", demo: true };

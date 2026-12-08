@@ -205,6 +205,16 @@ body.vue-dossier .rep,body.vue-dossier #grp-pages{display:none}
 #grp-dos .btn{font-weight:600}
 @media(max-width:899px){#b-cote,#b-inverser,#d-compare{display:none}body.vue-cote #dossier{display:none}}
 #bandeau-ed{display:none;background:#fff1e3;color:#8a4b00;padding:8px 12px;font-size:15px;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}body.edition #bandeau-ed{display:flex}#bandeau-ed .btn{min-height:44px;color:var(--ink)}#bandeau-ed .btn.actif,#bandeau-ed .btn.pri{color:#fff}#ed-aide{flex:1 1 280px;text-align:center}#ed-auto{display:inline-flex;gap:4px;align-items:center}#ed-auto[hidden],#ed-mode[hidden]{display:none}
+/* outils de classe */
+.fen-outil{width:min(640px,100%)}.fen-frise{width:min(1500px,100%)}
+.ong{display:flex;gap:6px;margin:0 48px 14px 0;flex-wrap:wrap}.ong .btn.actif{background:var(--acc);color:#fff}
+.of{display:flex;flex-direction:column;gap:12px}.of .lg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:19px}
+.of input,.of select{font-size:20px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);min-width:0}.of input{width:130px}.of input.l{width:100%;flex:1}
+.of .res{font-weight:700;font-size:26px;color:var(--acc)}.of .et{font-size:20px;line-height:1.6;background:var(--bg);border-radius:12px;padding:12px 16px;min-height:60px}.of .et b{color:var(--acc)}
+#calc-ecran{background:var(--bg);border-radius:16px;padding:12px 18px;text-align:right;margin-bottom:12px}#calc-expr{color:var(--muted);font-size:22px;min-height:30px;word-break:break-all}#calc-res{font-size:54px;font-weight:700;line-height:1.1;word-break:break-all}
+.ct{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.ct button{min-height:66px;font-size:28px;font-weight:700;border-radius:14px;border:1px solid var(--line);background:var(--panel)}.ct button:active{transform:scale(.97)}.ct .op{color:var(--acc)}.ct .egal{background:var(--acc);color:#fff}.ct .eff{color:var(--danger)}.ct .gr{grid-column:span 2}
+.fr-evt{display:flex;gap:8px;align-items:center;margin-bottom:6px}.fr-evt .an{width:170px}.fr-evt .lb{flex:1}
+#fr-toile{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff}
 #v-texte textarea{width:100%;min-height:120px;font-size:19px;padding:10px;border-radius:12px;border:1px solid var(--line);resize:vertical}
 .vt-lig{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vt-lig>b{min-width:92px;font-size:15px}
 .vt-col{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.vt-col.actif{box-shadow:0 0 0 3px var(--acc)}
@@ -225,7 +235,7 @@ body.document .rep,body.document #m-cadres,body.document #m-ed{display:none}
 .tbo{display:none!important}body.tableau .tbo{display:flex!important}
 body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-ed{display:none}
 #menu{position:absolute;bottom:calc(100% + 8px);right:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow2);padding:8px;display:none;flex-direction:column;gap:6px;z-index:40;min-width:230px}
-#menu.ouvert{display:flex}#menu .btn{justify-content:flex-start}
+#menu.ouvert{display:flex;max-height:calc(100vh - 150px);overflow:auto}#menu .btn{justify-content:flex-start}#menu .m-titre{font-size:13px;color:var(--muted);font-weight:700;padding:6px 8px 0}
 @media(max-width:1300px){.lib{display:none}#titre-l{display:none}}
 @media(max-width:900px){.btn{min-width:48px;min-height:48px;padding:0 8px}#b-tout,#b-rien,#compteur,#chip-cl{display:none}body.a-q #b-tout,body.a-q #compteur{display:inline-flex}.grp{border-right:none;padding:0}#barre{gap:4px;padding:6px}}
 
@@ -407,6 +417,10 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="m-export">Exporter la leçon (.json)</button>
       <label class="btn" id="m-import">Importer un fichier (.json)<input type="file" id="f-etat" accept=".json,application/json" hidden></label>
       <button class="btn" id="m-pdf">Exporter en PDF</button>
+      <span class="m-titre">Outils de classe</span>
+      <button class="btn" data-oc="calc">Calculatrice</button>
+      <button class="btn" data-oc="frise">Frise chronologique</button>
+      <button class="btn" data-oc="echelle">Échelle de carte</button>
     </div>
   </nav>
 </section>
@@ -470,6 +484,53 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div class="vt-lig"><b>Interligne</b><span id="vt-ints"></span></div>
     <div class="vt-lig"><b>Style</b><button class="btn" id="vt-g">Gras</button><button class="btn" data-al="l">Gauche</button><button class="btn" data-al="c">Centré</button></div>
     <div class="ligne"><button class="btn" id="vt-annule">Annuler</button><button class="btn pri" id="vt-ok">Valider</button></div>
+  </div>
+</div></div>
+
+<div class="voile" id="v-calc"><div class="fen fen-outil">
+  <button class="btn fermer" data-ferme="v-calc" title="Fermer (Échap)">✕</button>
+  <div class="ong"><button class="btn actif" data-vue="calc-base">Calculatrice</button><button class="btn" data-vue="calc-pct">Pourcentage</button><button class="btn" data-vue="calc-evo">Évolution</button></div>
+  <div class="vue" id="calc-base"><div id="calc-ecran"><div id="calc-expr">&nbsp;</div><div id="calc-res">0</div></div>
+    <div class="ct">
+      <button class="eff" data-t="C">C</button><button data-t="(">(</button><button data-t=")">)</button><button data-t="⌫">⌫</button><button class="op" data-t="÷">÷</button>
+      <button data-t="7">7</button><button data-t="8">8</button><button data-t="9">9</button><button data-t="%">%</button><button class="op" data-t="×">×</button>
+      <button data-t="4">4</button><button data-t="5">5</button><button data-t="6">6</button><button data-t="²">x²</button><button class="op" data-t="−">−</button>
+      <button data-t="1">1</button><button data-t="2">2</button><button data-t="3">3</button><button data-t="√">√</button><button class="op" data-t="+">+</button>
+      <button class="gr" data-t="0">0</button><button data-t=",">,</button><button class="egal gr" data-t="=">=</button></div></div>
+  <div class="vue of" id="calc-pct" hidden>
+    <div class="lg"><input id="pct-p" inputmode="decimal" placeholder="15"> % de <input id="pct-v" inputmode="decimal" placeholder="240"> = <span class="res" id="pct-r">…</span></div><div class="et" id="pct-e"></div>
+    <div class="lg"><input id="part-a" inputmode="decimal" placeholder="36"> sur <input id="part-b" inputmode="decimal" placeholder="240"> = <span class="res" id="part-r">…</span></div><div class="et" id="part-e"></div></div>
+  <div class="vue of" id="calc-evo" hidden>
+    <div class="lg">Valeur de départ <input id="evo-1" inputmode="decimal" placeholder="200"> Valeur d'arrivée <input id="evo-2" inputmode="decimal" placeholder="250"></div>
+    <div class="et" id="evo-e">Tape les deux valeurs : la page calcule le taux de variation, l'indice (base 100) et le coefficient multiplicateur.</div></div>
+</div></div>
+
+<div class="voile" id="v-frise"><div class="fen fen-outil fen-frise">
+  <button class="btn fermer" data-ferme="v-frise" title="Fermer (Échap)">✕</button>
+  <h3>Frise chronologique</h3>
+  <div class="of">
+    <div class="lg"><label>Titre <input class="l" id="fr-titre" placeholder="Ex. : Le Moyen Âge" style="width:260px"></label>
+      <label>De <input id="fr-debut" inputmode="numeric" placeholder="476" style="width:100px"></label><label>à <input id="fr-fin" inputmode="numeric" placeholder="1492" style="width:100px"></label>
+      <select id="fr-cadre"><option value="">Cadrer sur…</option><option value="-3500,2026">Toute l'histoire</option><option value="-3000,476">Antiquité</option><option value="476,1492">Moyen Âge</option><option value="1492,1789">Temps modernes</option><option value="1789,2026">Époque contemporaine</option></select>
+      <label class="case"><input type="checkbox" id="fr-periodes" style="width:22px"> Périodes conventionnelles</label></div>
+    <p class="aide">Avant J.-C. : nombre négatif (−500 = 500 av. J.-C.). Une période : 1914-1918.</p>
+    <div id="fr-evts"></div>
+    <div class="lg"><button class="btn" id="fr-plus">+ Événement ou période</button>
+      <span>Année <input id="fr-annee" inputmode="numeric" placeholder="1302" style="width:100px"> → <b id="fr-siecle">…</b></span>
+      <button class="btn" id="fr-vider">Vider</button><button class="btn pri" id="fr-png">Télécharger en image</button></div>
+  </div>
+  <canvas id="fr-toile"></canvas>
+</div></div>
+
+<div class="voile" id="v-echelle"><div class="fen fen-outil">
+  <button class="btn fermer" data-ferme="v-echelle" title="Fermer (Échap)">✕</button>
+  <div class="ong"><button class="btn actif" data-vue="ech-cr">Carte → réalité</button><button class="btn" data-vue="ech-rc">Réalité → carte</button><button class="btn" data-vue="ech-tr">Trouver l'échelle</button></div>
+  <div class="of">
+    <div class="lg">Échelle 1 : <input id="ech-n" inputmode="numeric" value="50 000"> <button class="btn" data-n="25000">25 000</button><button class="btn" data-n="50000">50 000</button><button class="btn" data-n="100000">100 000</button><button class="btn" data-n="250000">250 000</button><button class="btn" data-n="1000000">1 000 000</button></div>
+    <div class="vue lg" id="ech-cr">Distance sur la carte <input id="ech-cm" inputmode="decimal" placeholder="3"> cm</div>
+    <div class="vue lg" id="ech-rc" hidden>Distance réelle <input id="ech-km" inputmode="decimal" placeholder="1,5"> km</div>
+    <div class="vue lg" id="ech-tr" hidden>Sur la carte <input id="ech-tcm" inputmode="decimal" placeholder="4"> cm, dans la réalité <input id="ech-tkm" inputmode="decimal" placeholder="2"> km</div>
+    <div class="et" id="ech-e"></div>
   </div>
 </div></div>
 
@@ -1093,6 +1154,100 @@ document.querySelectorAll("#ed-auto [data-f]").forEach(b=>b.onclick=async()=>{
     majZonesLecon(z);toast(`${pl(z.length,"cadre")} trouvé${z.length>1?"s":""}.`)
   }catch(e){toast("Découpage impossible : "+((e&&e.message)||e))}
   b.disabled=false});
+
+/* ---------- outils de classe : calculatrice, frise chronologique, échelle de carte ---------- */
+const outNb=t=>{const v=parseFloat(String(t).replace(/[\s  ]/g,"").replace(",","."));return isFinite(v)?v:NaN};
+const outFmt=(v,d=2)=>isFinite(v)?v.toLocaleString("fr-BE",{maximumFractionDigits:d}):"…";
+const OUTILS=["v-calc","v-frise","v-echelle"];
+function ouvrirOutil(id){$("#menu").classList.remove("ouvert");if(id==="frise"){chargerFrise();$("#v-frise").classList.add("ouvert");dessinerFrise();return}$("#v-"+id).classList.add("ouvert");if(id==="echelle")majEchelle()}
+document.querySelectorAll("[data-oc]").forEach(b=>b.onclick=()=>ouvrirOutil(b.dataset.oc));
+document.querySelectorAll(".ong [data-vue]").forEach(b=>b.onclick=()=>{const f=b.closest(".fen");
+  f.querySelectorAll(".ong [data-vue]").forEach(x=>x.classList.toggle("actif",x===b));f.querySelectorAll(".vue").forEach(v=>v.hidden=v.id!==b.dataset.vue);majEchelle()});
+addEventListener("keydown",e=>{ // la calculatrice suit le clavier ; rien ne passe à la leçon pendant qu'un outil est ouvert
+  const ouvert=OUTILS.map(i=>$("#"+i)).find(v=>v.classList.contains("ouvert"));if(!ouvert)return;
+  if(e.key==="Escape"){ouvert.classList.remove("ouvert");e.stopPropagation();return}
+  if(e.target.matches("input,textarea,select")){e.stopPropagation();return}
+  if(ouvert.id==="v-calc"&&!$("#calc-base").hidden){const t={"*":"×","/":"÷","-":"−","+":"+",".":",",",":",","Enter":"=","=":"=","Backspace":"⌫","Delete":"C","(":"(",")":")","%":"%"}[e.key]||(/^\d$/.test(e.key)?e.key:null);if(t){e.preventDefault();toucheCalc(t)}}
+  e.stopPropagation()},true);
+/* calculatrice */
+let calcExpr="",calcFini=false;
+function evaluer(x){
+  const js=x.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/,/g,".").replace(/(\d+(?:\.\d+)?)%/g,"($1/100)").replace(/√\(?(\d+(?:\.\d+)?)\)?/g,"Math.sqrt($1)").replace(/\)²|(\d+(?:\.\d+)?)²/g,(m,n)=>n?`(${n}**2)`:")**2");
+  if(!/^[\d+\-*/().\sMathsqrt]*$/.test(js))return NaN;
+  try{return Function(`"use strict";return (${js})`)()}catch(e){return NaN}}
+function majCalc(){$("#calc-expr").textContent=calcExpr||" ";const v=evaluer(calcExpr);$("#calc-res").textContent=calcExpr?(isFinite(v)?outFmt(Math.round(v*1e10)/1e10,10):"…"):"0"}
+function toucheCalc(t){
+  if(t==="C")calcExpr="";else if(t==="⌫")calcExpr=calcExpr.slice(0,-1);
+  else if(t==="="){const v=evaluer(calcExpr);if(isFinite(v)){$("#calc-expr").textContent=calcExpr+" =";calcExpr=String(Math.round(v*1e10)/1e10).replace(".",",");calcFini=true;$("#calc-res").textContent=outFmt(+calcExpr.replace(",","."),10);return}}
+  else{if(calcFini&&/[\d,√(]/.test(t))calcExpr="";calcExpr+=t}
+  calcFini=false;majCalc()}
+document.querySelectorAll(".ct button").forEach(b=>b.onclick=()=>toucheCalc(b.dataset.t));
+function majPct(){const p=outNb($("#pct-p").value),v=outNb($("#pct-v").value),r=p*v/100;$("#pct-r").textContent=outFmt(r);$("#pct-e").innerHTML=isFinite(r)?`${outFmt(v)} × ${outFmt(p)} ÷ 100 = <b>${outFmt(r)}</b>`:"";
+  const a=outNb($("#part-a").value),b=outNb($("#part-b").value),q=a/b*100;$("#part-r").textContent=isFinite(q)?outFmt(q,1)+" %":"…";$("#part-e").innerHTML=isFinite(q)?`${outFmt(a)} ÷ ${outFmt(b)} × 100 = <b>${outFmt(q,1)} %</b>`:""}
+["pct-p","pct-v","part-a","part-b"].forEach(i=>$("#"+i).oninput=majPct);
+function majEvo(){const a=outNb($("#evo-1").value),b=outNb($("#evo-2").value);if(!isFinite(a)||!isFinite(b)||a===0)return;const t=(b-a)/a*100,sg=t>0?"+":"";
+  $("#evo-e").innerHTML=`Taux de variation : (${outFmt(b)} − ${outFmt(a)}) ÷ ${outFmt(a)} × 100 = <b>${sg}${outFmt(t,1)} %</b><br>Indice (base 100 au départ) : ${outFmt(b)} ÷ ${outFmt(a)} × 100 = <b>${outFmt(b/a*100,1)}</b><br>Coefficient multiplicateur : ${outFmt(b)} ÷ ${outFmt(a)} = <b>${outFmt(b/a,3)}</b><br><span style="color:var(--muted);font-size:17px">La valeur ${t>=0?"a augmenté":"a diminué"} de ${outFmt(Math.abs(t),1)} %${Math.abs(b/a)>=2?` : elle a été multipliée par ${outFmt(b/a,1)}`:""}.</span>`}
+["evo-1","evo-2"].forEach(i=>$("#"+i).oninput=majEvo);
+/* échelle de carte */
+function majEchelle(){
+  const n=outNb($("#ech-n").value),e=$("#ech-e"),vue=[...document.querySelectorAll("#v-echelle .vue")].find(v=>!v.hidden).id;
+  const dist=cm=>cm>=100000?`${outFmt(cm/100000,3)} km`:cm>=100?`${outFmt(cm/100,2)} m`:`${outFmt(cm)} cm`;
+  if(vue==="ech-cr"){const c=outNb($("#ech-cm").value),r=c*n;e.innerHTML=isFinite(r)?`${outFmt(c)} cm × ${outFmt(n,0)} = ${outFmt(r,0)} cm<br>= ${outFmt(r/100,2)} m<br>= <b>${outFmt(r/100000,3)} km</b>`:"Tape la distance mesurée sur la carte."}
+  else if(vue==="ech-rc"){const k=outNb($("#ech-km").value),r=k*100000;e.innerHTML=isFinite(r/n)?`${outFmt(k,3)} km = ${outFmt(r,0)} cm<br>${outFmt(r,0)} cm ÷ ${outFmt(n,0)} = <b>${outFmt(r/n,2)} cm</b> sur la carte`:"Tape la distance réelle."}
+  else{const c=outNb($("#ech-tcm").value),k=outNb($("#ech-tkm").value),N=k*100000/c;e.innerHTML=isFinite(N)&&c>0?`${outFmt(k,3)} km = ${outFmt(k*100000,0)} cm<br>${outFmt(k*100000,0)} ÷ ${outFmt(c)} = ${outFmt(N,0)}<br>Échelle : <b>1 : ${outFmt(Math.round(N),0)}</b> (1 cm sur la carte = ${dist(N)} en réalité)`:"Tape les deux distances."}}
+["ech-n","ech-cm","ech-km","ech-tcm","ech-tkm"].forEach(i=>$("#"+i).oninput=majEchelle);
+document.querySelectorAll("#v-echelle [data-n]").forEach(b=>b.onclick=()=>{$("#ech-n").value=(+b.dataset.n).toLocaleString("fr-BE");majEchelle()});
+/* frise chronologique */
+const TEINTES_FRISE=[["#c62828","Rouge"],["#2563eb","Bleu"],["#16a34a","Vert"],["#ea580c","Orange"],["#9333ea","Violet"]];
+const PERIODES=[[-Infinity,-3000,"Préhistoire","#E9DCC8","#6B4F2A","Préh."],[-3000,476,"Antiquité","#F6E2B3","#7A5A12","Ant."],[476,1492,"Moyen Âge","#DCEBFA","#24578F","M. Â."],[1492,1789,"Temps modernes","#E8E1F7","#4E3E8C","T. mod."],[1789,Infinity,"Époque contemporaine","#FBE0E6","#8A2F52","Ép. cont."]];
+function ligneEvenement(an="",lib="",c=TEINTES_FRISE[0][0]){
+  const d=document.createElement("div");d.className="fr-evt";
+  d.innerHTML=`<input class="an" placeholder="1302 ou 1914-1918"><input class="lb" placeholder="Événement ou période"><select>${TEINTES_FRISE.map(([v,n])=>`<option value="${v}">${n}</option>`).join("")}</select><button class="btn" title="Retirer">✕</button>`;
+  d.querySelector(".an").value=an;d.querySelector(".lb").value=lib;d.querySelector("select").value=c;
+  d.querySelector("button").onclick=()=>{d.remove();garderFrise();dessinerFrise()};d.oninput=d.onchange=()=>{garderFrise();dessinerFrise()};$("#fr-evts").appendChild(d)}
+const lireFrise=()=>({periodes:$("#fr-periodes").checked,titre:$("#fr-titre").value,debut:$("#fr-debut").value,fin:$("#fr-fin").value,evts:[...document.querySelectorAll(".fr-evt")].map(d=>[d.querySelector(".an").value,d.querySelector(".lb").value,d.querySelector("select").value])});
+const garderFrise=()=>loc.ecrire("frise",lireFrise());
+function chargerFrise(){const f=loc.lire("frise",null)||{titre:"",debut:"",fin:"",evts:[["","",TEINTES_FRISE[0][0]]]};
+  $("#fr-titre").value=f.titre;$("#fr-debut").value=f.debut;$("#fr-fin").value=f.fin;$("#fr-periodes").checked=!!f.periodes;$("#fr-evts").innerHTML="";(f.evts.length?f.evts:[["","",TEINTES_FRISE[0][0]]]).forEach(e=>ligneEvenement(...e))}
+["fr-titre","fr-debut","fr-fin"].forEach(i=>$("#"+i).oninput=()=>{garderFrise();dessinerFrise()});$("#fr-periodes").onchange=()=>{garderFrise();dessinerFrise()};
+$("#fr-cadre").onchange=()=>{const v=$("#fr-cadre").value;if(!v)return;const[a,b]=v.split(",");$("#fr-debut").value=a;$("#fr-fin").value=b;$("#fr-periodes").checked=true;$("#fr-cadre").value="";garderFrise();dessinerFrise()};
+$("#fr-plus").onclick=()=>{ligneEvenement();garderFrise()};
+$("#fr-vider").onclick=async()=>{if(!await demander("Vider la frise ?",{ok:"Vider"}))return;loc.ecrire("frise",null);chargerFrise();dessinerFrise()};
+const siecleDe=a=>a>0?[Math.floor((a-1)/100)+1,false]:[Math.floor((-a-1)/100)+1,true];
+$("#fr-annee").oninput=()=>{const a=Math.round(outNb($("#fr-annee").value));if(!a)return $("#fr-siecle").textContent="…";const[sc,av]=siecleDe(a);$("#fr-siecle").innerHTML=`${sc}<sup>${sc===1?"er":"ème"}</sup> siècle${av?" av. J.-C.":""}`};
+function texteSiecle(ctx,sc,av,x,y,taille,F){const fin=sc===1?"er":"ème",suite=" s."+(av?" av. J.-C.":"");
+  ctx.font=`700 ${taille}px ${F}`;const a=ctx.measureText(String(sc)).width,c=ctx.measureText(suite).width;ctx.font=`700 ${taille*.6}px ${F}`;const b=ctx.measureText(fin).width;let x0=x-(a+b+c)/2;ctx.textAlign="left";
+  ctx.font=`700 ${taille}px ${F}`;ctx.fillText(String(sc),x0,y);x0+=a;ctx.font=`700 ${taille*.6}px ${F}`;ctx.fillText(fin,x0,y-taille*.4);x0+=b;ctx.font=`700 ${taille}px ${F}`;ctx.fillText(suite,x0,y)}
+function dessinerFrise(){
+  const f=lireFrise(),c=$("#fr-toile"),ctx=c.getContext("2d"),F=POLICE();
+  const evts=f.evts.map(([an,lib,coul])=>{const m=String(an).replace(/\s/g,"").match(/^(-?\d+)(?:[-–àa](-?\d+))?$/);return m?{a:+m[1],b:m[2]!==undefined?+m[2]:null,lib,coul}:null}).filter(Boolean);
+  const ans=evts.flatMap(e=>e.b!==null?[e.a,e.b]:[e.a]);let d=Math.round(outNb(f.debut)),fi=Math.round(outNb(f.fin));
+  if(!isFinite(d))d=ans.length?Math.min(...ans):1;if(!isFinite(fi))fi=ans.length?Math.max(...ans):100;if(fi<=d)fi=d+10;
+  if(!f.debut&&!f.fin&&ans.length){const m=Math.max(5,Math.round((fi-d)*.06));d-=m;fi+=m}
+  const W=1600,H=660,M=70,Y0=400;c.width=W;c.height=H;ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  const X=a=>M+(a-d)/(fi-d)*(W-2*M);ctx.textBaseline="alphabetic";ctx.fillStyle="#353b47";
+  if(f.titre){ctx.font=`700 38px ${F}`;ctx.textAlign="center";ctx.fillText(f.titre,W/2,50)}
+  const bornes=[];for(let a=d;a<=fi;){const[sc,av]=siecleDe(a||1),haut=av?-(sc-1)*100-1:sc*100;bornes.push([a,Math.min(haut,fi),sc,av]);a=haut+1;if(a===0)a=1}
+  bornes.forEach(([a,b,sc,av],i)=>{const xa=X(a),xb=X(b+1);ctx.fillStyle=i%2?"#F4F9F1":"#E4F1DD";ctx.fillRect(xa,Y0-22,xb-xa,70);if(xb-xa>70){ctx.fillStyle="#2E6B33";texteSiecle(ctx,sc,av,(xa+xb)/2,Y0+40,25,F)}});
+  if(f.periodes)PERIODES.forEach(([a,b,nom,fond,texte,court])=>{const xa=X(Math.max(a,d)),xb=X(Math.min(b,fi+1));if(xb-xa<2)return;
+    ctx.fillStyle=fond;ctx.fillRect(xa,Y0-66,xb-xa,40);ctx.strokeStyle=texte;ctx.lineWidth=1.5;ctx.strokeRect(xa,Y0-66,xb-xa,40);
+    ctx.font=`700 22px ${F}`;ctx.textAlign="center";ctx.fillStyle=texte;
+    if(ctx.measureText(nom).width+10<xb-xa)ctx.fillText(nom,(xa+xb)/2,Y0-39);else{ctx.font=`700 16px ${F}`;if(ctx.measureText(court).width+6<xb-xa)ctx.fillText(court,(xa+xb)/2,Y0-40)}});
+  ctx.strokeStyle="#353b47";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M-20,Y0);ctx.lineTo(W-M+10,Y0);ctx.stroke();
+  ctx.fillStyle="#353b47";ctx.beginPath();ctx.moveTo(W-M+30,Y0);ctx.lineTo(W-M+8,Y0-12);ctx.lineTo(W-M+8,Y0+12);ctx.fill();
+  const brut=(fi-d)/10,p10=10**Math.floor(Math.log10(brut)),pas=[1,2,2.5,5,10].map(k=>k*p10).find(k=>k>=brut)||10*p10;
+  ctx.font=`700 22px ${F}`;ctx.textAlign="center";ctx.lineWidth=2;
+  for(let a=Math.ceil(d/pas)*pas;a<=fi;a+=pas){if(a===0)continue;ctx.beginPath();ctx.moveTo(X(a),Y0-10);ctx.lineTo(X(a),Y0+10);ctx.stroke();ctx.fillText(a<0?`${-a} av. J.-C.`:String(a),X(a),Y0+76)}
+  const rangs=[],rangsP=[],place=(r,g,dr)=>{let i=0;while(r[i]!==undefined&&g<r[i]+12)i++;r[i]=dr;return i};
+  evts.filter(e=>e.b!==null).sort((p,q)=>p.a-q.a).forEach(e=>{const xa=X(Math.min(e.a,e.b)),xb=X(Math.max(e.a,e.b));ctx.font=`700 22px ${F}`;
+    const txt=e.lib+`  (${e.a}–${e.b})`.replace(/-(\d)/g,"−$1"),w=ctx.measureText(txt).width,dedans=w+12<=xb-xa,tx=dedans?xa+6:Math.max(10,Math.min(xa,W-10-w));
+    const i=Math.min(2,place(rangsP,Math.min(xa,tx),Math.max(xb,tx+w))),y=Y0+96+i*(dedans?42:66);
+    ctx.fillStyle=e.coul+"33";ctx.strokeStyle=e.coul;ctx.lineWidth=2;ctx.fillRect(xa,y,Math.max(4,xb-xa),32);ctx.strokeRect(xa,y,Math.max(4,xb-xa),32);ctx.fillStyle=e.coul;ctx.textAlign="left";ctx.fillText(txt,tx,dedans?y+24:y+56)});
+  evts.filter(e=>e.b===null).sort((p,q)=>p.a-q.a).forEach(e=>{const x=X(e.a);ctx.font=`700 25px ${F}`;
+    const txt=`${e.a<0?-e.a+" av. J.-C.":e.a} : ${e.lib}`,w=ctx.measureText(txt).width,g=Math.max(10,Math.min(W-10-w,x-w/2)),i=Math.min(f.periodes?4:5,place(rangs,g,g+w)),y=Y0-(f.periodes?92:50)-i*50;
+    ctx.strokeStyle=e.coul;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,Y0);ctx.lineTo(x,y+8);ctx.stroke();ctx.fillStyle=e.coul;ctx.beginPath();ctx.arc(x,Y0,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.fillRect(g-4,y-26,w+8,34);ctx.fillStyle=e.coul;ctx.textAlign="left";ctx.fillText(txt,g,y)})}
+$("#fr-png").onclick=()=>{dessinerFrise();$("#fr-toile").toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="frise.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 
 /* ---------- tirage au sort ---------- */
 const tirage={

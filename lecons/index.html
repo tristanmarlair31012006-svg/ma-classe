@@ -156,6 +156,10 @@ body.en-lecon{overflow:hidden}body.en-lecon #accueil{display:none}body.en-lecon 
 .zone .rt{position:absolute;inset:0;padding:1px 3px;box-sizing:border-box;white-space:pre-wrap;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none;word-break:break-word}
 .zone.vue .rt,body.edition .zone .rt{opacity:1}
 body.edition .zone.texte{background:rgba(29,78,216,.07)}
+.zone .rm{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none}.zone .rm svg{width:100%;height:100%;overflow:visible;display:block}
+.zone.vue .rm,body.edition .zone .rm{opacity:1}#feuille.complet .zone.texte .rm{opacity:1}
+.ed-col{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+#ed-outil{display:inline-flex;gap:4px}#ed-outil .btn{min-width:44px;font-size:18px}#ed-cols{display:inline-flex;gap:6px;align-items:center}#ed-cols[hidden],#ed-outil [hidden]{display:none}
 body.edition .zone.choisie{outline:3px solid #1d4ed8;background:rgba(29,78,216,.2)}
 body.discret .zone:not(.vue){outline-color:transparent;background:none}
 body.edition .zone{outline:2px solid var(--danger);background:rgba(201,91,122,.14)}body.edition .zone img{opacity:.55}body.edition #feuille{cursor:crosshair}
@@ -305,7 +309,8 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <div id="bandeau-q" hidden><span id="bq-n" class="bq-n"></span><span id="bq-titre"></span><span id="bq-compteur"></span></div>
   <div id="bandeau-ed">
     <span id="ed-aide"></span>
-    <button class="btn" id="ed-mode" hidden></button>
+    <span id="ed-outil"><button class="btn" data-ou="t" title="Cadre avec réponse tapée">✎ Texte</button><button class="btn" data-ou="image" title="Cadre qui montre l'image du corrigé">Image</button><button class="btn" data-ou="croix" title="Croix dans une case">✗</button><button class="btn" data-ou="coche" title="Coche dans une case">✓</button><button class="btn" data-ou="rond" title="Entourer">◯</button><button class="btn" data-ou="souligne" title="Souligner">⎯</button></span>
+    <span id="ed-cols" hidden></span>
     <button class="btn" id="ed-texte">✎ Taper la réponse</button>
     <button class="btn" id="ed-fus">Fusionner</button>
     <button class="btn" id="ed-sup">Supprimer</button>
@@ -816,7 +821,11 @@ function dessinerZones(){
   zonesDe().forEach(([x,y,w,h,t],k)=>{
     const d=document.createElement("div");d.className="zone"+(t?" texte":"")+(vues.has(k)?" vue":"")+(choix.has(k)?" choisie":"");
     Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
-    if(t){const r=document.createElement("div");r.className="rt";habiller(r,t);d.appendChild(r)}
+    if(t&&t.k){const m=document.createElement("div");m.className="rm";
+      const forme={croix:'<line x1="12" y1="12" x2="88" y2="88"/><line x1="88" y1="12" x2="12" y2="88"/>',coche:'<polyline points="10,55 40,85 92,12"/>',rond:'<ellipse cx="50" cy="50" rx="48" ry="46"/>',souligne:'<line x1="1" y1="70" x2="99" y2="70"/>'}[t.k]||"";
+      m.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="${t.c||"#1d4ed8"}" stroke-linecap="round" stroke-linejoin="round">${forme}</svg>`;
+      m.querySelectorAll("line,polyline,ellipse").forEach(e=>e.setAttribute("vector-effect","non-scaling-stroke"));d.appendChild(m)}
+    else if(t){const r=document.createElement("div");r.className="rt";habiller(r,t);d.appendChild(r)}
     else if(p.zi&&p.zi[k]){const im=document.createElement("img");im.src=urlDe(p.zi[k]);im.alt="";Object.assign(im.style,{width:"100%",left:0,top:0});d.appendChild(im)} // réponse découpée question par question
     else if(p.c){const im=document.createElement("img");im.src=urlDe(p.c);im.alt="";Object.assign(im.style,{width:100/w+"%",left:-x/w*100+"%",top:-y/h*100+"%"});d.appendChild(im)}
     d.addEventListener("pointerdown",e=>{
@@ -835,6 +844,7 @@ const POLICE=()=>getComputedStyle(document.body).fontFamily;
 function habiller(el,t){Object.assign(el.style,{color:t.c||"#1d4ed8",lineHeight:t.i||1.15,fontWeight:t.g?"700":"400",textAlign:t.a==="c"?"center":"left"});el.textContent=t.s||""}
 function ajusterTextes(){
   const W=$("#feuille").clientWidth;if(!W)return;
+  document.querySelectorAll(".rm svg").forEach(e=>e.style.strokeWidth=Math.max(2,W*.0035)+"px");
   document.querySelectorAll(".zone .rt").forEach(el=>{
     const t=(zonesDe()[[...el.parentNode.parentNode.children].indexOf(el.parentNode)]||[])[4];if(!t)return;
     if(t.n>0){el.style.fontSize=t.n/1000*W+"px";return}
@@ -844,6 +854,13 @@ function ajusterTextes(){
 }
 /* le même texte, dessiné sur une image (export PDF, capture de la page) */
 function texteDansBoite(x,t,X,Y,W,H){
+  if(t.k){x.save();x.strokeStyle=t.c||"#1d4ed8";x.lineWidth=Math.max(2,(t.W||1100)*.0035);x.lineCap=x.lineJoin="round";x.beginPath();
+    const u=(a,b)=>[X+a*W,Y+b*H];
+    if(t.k==="croix"){x.moveTo(...u(.12,.12));x.lineTo(...u(.88,.88));x.moveTo(...u(.88,.12));x.lineTo(...u(.12,.88))}
+    else if(t.k==="coche"){x.moveTo(...u(.1,.55));x.lineTo(...u(.4,.85));x.lineTo(...u(.92,.12))}
+    else if(t.k==="rond")x.ellipse(X+W/2,Y+H/2,W*.48,H*.46,0,0,Math.PI*2);
+    else{x.moveTo(...u(.01,.7));x.lineTo(...u(.99,.7))}
+    x.stroke();x.restore();return}
   const f=t.g?"700":"400",bord=Math.max(2,W*.01),L=W-2*bord,lh=t.i||1.15;
   const lignes=px=>{x.font=`${f} ${px}px ${POLICE()}`;const out=[];
     for(const para of String(t.s||"").split("\n")){let cur="";for(const mot of para.split(/\s+/).filter(Boolean)){const essai=cur?cur+" "+mot:mot;if(x.measureText(essai).width<=L||!cur)cur=essai;else{out.push(cur);cur=mot}}out.push(cur)}return out};
@@ -1110,7 +1127,7 @@ brancher($("#d-dessin"),{surf:"d",get:()=>dTraits,garder:()=>dGarder(),redessine
 brancher($("#d2-dessin"),{surf:"d2",get:()=>d2Traits,garder:()=>d2Garder(),redessiner:()=>d2Redessiner(),img:()=>$("#d2-img")});
 
 /* ---------- édition des cadres et corrigé tapé à la main ---------- */
-let debut=null,edTexte=true;const feuille=$("#feuille"),trace=$("#trace");
+let debut=null,edOutil="t";const feuille=$("#feuille"),trace=$("#trace");
 let REG=Object.assign({c:"#1d4ed8",n:0,i:1.15,g:true,a:"l"},loc.lire("rep-reglages",{}));
 const COULEURS=["#1d4ed8","#c62828","#2e7d32","#111111","#7b4fa0","#d97706"],INTERLIGNES=[1,1.15,1.5,2];
 feuille.addEventListener("pointerdown",e=>{if(mode!=="edition")return;feuille.setPointerCapture(e.pointerId);debut=pos(e,feuille)});
@@ -1119,20 +1136,31 @@ feuille.addEventListener("pointerup",e=>{
   if(!debut)return;const[x,y]=pos(e,feuille),cl=v=>Math.min(1,Math.max(0,v));
   const x1=cl(Math.min(x,debut[0])),y1=cl(Math.min(y,debut[1])),w=cl(Math.max(x,debut[0]))-x1,h=cl(Math.max(y,debut[1]))-y1;
   debut=null;trace.style.display="none";
-  if(w>.01&&h>.006){const r=v=>Math.round(v*1e4)/1e4,z=[r(x1),r(y1),r(w),r(h)];
-    if(edTexte){z.push({s:"",...REG});majZonesLecon([...zonesDe(),z],[z]);ouvrirTexte(z,true)}
+  const r=v=>Math.round(v*1e4)/1e4,ratio=lecon.pages[nPage].ratio||1.41,marque=["croix","coche","rond","souligne"].includes(edOutil);
+  if(marque){ // une marque de correction : un toucher pour ✗ ✓, un glissé pour entourer / souligner
+    const DEF={croix:[.03,.03],coche:[.034,.034],rond:[.09,.035],souligne:[.12,.012]}[edOutil],glisse=w>.012||h>.008;let bw,bh,bx,by;
+    if(glisse&&(edOutil==="rond"||edOutil==="souligne")){bx=x1;by=y1;bw=w;bh=edOutil==="souligne"?Math.max(h,.012):h}
+    else{bw=DEF[0];bh=edOutil==="rond"?DEF[1]:DEF[0]/ratio;if(edOutil==="souligne")bh=DEF[1];bx=cl(x-bw/2);by=cl(y-bh/2)}
+    const z=[r(bx),r(by),r(Math.min(bw,1-bx)),r(Math.min(bh,1-by)),{k:edOutil,c:REG.c}];majZonesLecon([...zonesDe(),z],[z]);return}
+  if(w>.01&&h>.006){const z=[r(x1),r(y1),r(w),r(h)];
+    if(edOutil==="t"){z.push({s:"",...REG});majZonesLecon([...zonesDe(),z],[z]);ouvrirTexte(z,true)}
     else majZonesLecon([...zonesDe(),z],[z])}
 });
 const choisies=()=>[...choix].sort((a,b)=>a-b).map(k=>zonesDe()[k]).filter(Boolean);
+const AIDE_OUTIL={t:"Je glisse sur la page pour tracer un cadre, puis je tape la réponse.",image:"Je glisse sur la page : le cadre montrera l'image du corrigé.",croix:"Je touche la case à cocher : une croix apparaît.",coche:"Je touche la case à cocher : une coche apparaît.",rond:"Je glisse autour de la bonne réponse (un toucher pose un petit rond).",souligne:"Je glisse sous le mot à souligner."};
 function majEd(){
   if(!lecon||mode!=="edition")return;
-  const p=lecon.pages[nPage],n=choix.size,temps=p&&p.c&&p.l;
-  $("#ed-mode").hidden=!p.c;$("#ed-mode").textContent=edTexte?"Nouveau cadre : réponse tapée":"Nouveau cadre : image du corrigé";
+  const p=lecon.pages[nPage],n=choix.size,temps=p&&p.c&&p.l,ch=choisies();
+  if(edOutil==="image"&&!p.c)edOutil="t";
+  document.querySelectorAll("#ed-outil [data-ou]").forEach(b=>{b.classList.toggle("actif",b.dataset.ou===edOutil);if(b.dataset.ou==="image")b.hidden=!p.c});
   $("#ed-auto").hidden=!temps;
-  $("#ed-texte").disabled=n!==1;$("#ed-fus").disabled=n<2;$("#ed-sup").disabled=n<1;
-  $("#ed-aide").textContent=n?`${pl(n,"cadre")} choisi${n>1?"s":""}.`:(edTexte||!p.c?"Je glisse sur la page pour tracer un cadre, puis je tape la réponse. Je touche un cadre pour le choisir.":"Je glisse sur la page pour ajouter un cadre (il montrera l'image du corrigé). Je touche un cadre pour le choisir.");
+  $("#ed-texte").disabled=n!==1||!!(ch[0]&&ch[0][4]&&ch[0][4].k);$("#ed-fus").disabled=n<2||ch.some(z=>z[4]&&z[4].k);$("#ed-sup").disabled=n<1;
+  const cols=$("#ed-cols"),avecT=ch.some(z=>z[4]);cols.hidden=!avecT;if(avecT&&!cols.firstChild)cols.innerHTML=COULEURS.map(c=>`<button class="ed-col" data-c="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join("");
+  $("#ed-aide").textContent=n?`${pl(n,"cadre")} choisi${n>1?"s":""}.`:AIDE_OUTIL[edOutil];
 }
-$("#ed-mode").onclick=()=>{edTexte=!edTexte;majEd()};
+document.querySelectorAll("#ed-outil [data-ou]").forEach(b=>b.onclick=()=>{edOutil=b.dataset.ou;choix.clear();dessinerZones();majEd()});
+$("#ed-cols").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const ch=choisies().filter(z=>z[4]);if(!ch.length)return;
+  ch.forEach(z=>z[4].c=b.dataset.c);REG.c=b.dataset.c;loc.ecrire("rep-reglages",REG);const L=LECONS.find(x=>x.id===lecon.id);if(L)sauverLecon(L);dessinerZones();majEd()};
 $("#ed-tout").onclick=()=>{const z=zonesDe();if(choix.size===z.length)choix.clear();else z.forEach((_,k)=>choix.add(k));dessinerZones();majEd()};
 $("#ed-sup").onclick=()=>{const c=choisies();if(!c.length)return;majZonesLecon(zonesDe().filter(z=>!c.includes(z)))};
 $("#ed-fus").onclick=()=>{const c=choisies();if(c.length<2)return;

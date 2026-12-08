@@ -146,12 +146,17 @@ body.en-lecon{overflow:hidden}body.en-lecon #accueil{display:none}body.en-lecon 
 #scene{flex:1;overflow:auto;display:flex;align-items:flex-start;padding:14px;position:relative;background:var(--bg)}
 #feuille{position:relative;background:#fff;box-shadow:var(--shadow);flex:none;margin:0 auto;user-select:none;-webkit-user-select:none}
 #feuille>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#img-c{opacity:0;transition:opacity .35s}#feuille.complet #img-c{opacity:1}#feuille.complet .zone{visibility:hidden}
+#img-c{opacity:0;transition:opacity .35s}#feuille.complet #img-c{opacity:1}#feuille.complet .zone:not(.texte){visibility:hidden}#feuille.complet .zone.texte{outline:none;background:none}#feuille.complet .zone.texte .rt{opacity:1}
 .zone{position:absolute;overflow:hidden;border-radius:4px;cursor:pointer;outline:2px dashed rgba(123,79,160,.6);background:rgba(123,79,160,.08)}
 .zone img{position:absolute;max-width:none;opacity:0;transition:opacity .4s;pointer-events:none}
 .zone.vue{outline:none;background:none;z-index:1}.zone.vue img{opacity:1}
 .zone.suiv{outline:3px solid var(--acc);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{background:rgba(123,79,160,.2)}}
+/* réponse tapée à la main */
+.zone .rt{position:absolute;inset:0;padding:1px 3px;box-sizing:border-box;white-space:pre-wrap;overflow:hidden;opacity:0;transition:opacity .4s;pointer-events:none;word-break:break-word}
+.zone.vue .rt,body.edition .zone .rt{opacity:1}
+body.edition .zone.texte{background:rgba(29,78,216,.07)}
+body.edition .zone.choisie{outline:3px solid #1d4ed8;background:rgba(29,78,216,.2)}
 body.discret .zone:not(.vue){outline-color:transparent;background:none}
 body.edition .zone{outline:2px solid var(--danger);background:rgba(201,91,122,.14)}body.edition .zone img{opacity:.55}body.edition #feuille{cursor:crosshair}
 #trace{position:absolute;border:2px dashed var(--danger);background:rgba(201,91,122,.1);display:none}
@@ -199,7 +204,12 @@ body.crayon #d-dessin{pointer-events:auto;cursor:crosshair}
 body.vue-dossier .rep,body.vue-dossier #grp-pages{display:none}
 #grp-dos .btn{font-weight:600}
 @media(max-width:899px){#b-cote,#b-inverser,#d-compare{display:none}body.vue-cote #dossier{display:none}}
-#bandeau-ed{display:none;background:#fff1e3;color:#8a4b00;text-align:center;padding:8px;font-size:15px}body.edition #bandeau-ed{display:block}
+#bandeau-ed{display:none;background:#fff1e3;color:#8a4b00;padding:8px 12px;font-size:15px;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}body.edition #bandeau-ed{display:flex}#bandeau-ed .btn{min-height:44px;color:var(--ink)}#bandeau-ed .btn.actif,#bandeau-ed .btn.pri{color:#fff}#ed-aide{flex:1 1 280px;text-align:center}#ed-auto{display:inline-flex;gap:4px;align-items:center}#ed-auto[hidden],#ed-mode[hidden]{display:none}
+#v-texte textarea{width:100%;min-height:120px;font-size:19px;padding:10px;border-radius:12px;border:1px solid var(--line);resize:vertical}
+.vt-lig{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vt-lig>b{min-width:92px;font-size:15px}
+.vt-col{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.vt-col.actif{box-shadow:0 0 0 3px var(--acc)}
+#vt-n{min-width:46px;text-align:center;font-weight:600}
+#v-texte .form .case{flex-direction:row}
 
 #barre{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;position:relative}
 .grp{display:flex;align-items:center;gap:6px;padding:0 6px;border-right:1px solid var(--line)}.grp:last-child{border-right:none}
@@ -278,7 +288,17 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
 
 <section id="lecon">
   <div id="bandeau-q" hidden><span id="bq-n" class="bq-n"></span><span id="bq-titre"></span><span id="bq-compteur"></span></div>
-  <div id="bandeau-ed">Mode édition : je glisse sur la page pour ajouter un cadre, je touche un cadre pour le supprimer.</div>
+  <div id="bandeau-ed">
+    <span id="ed-aide"></span>
+    <button class="btn" id="ed-mode" hidden></button>
+    <button class="btn" id="ed-texte">✎ Taper la réponse</button>
+    <button class="btn" id="ed-fus">Fusionner</button>
+    <button class="btn" id="ed-sup">Supprimer</button>
+    <button class="btn" id="ed-tout">Tout choisir</button>
+    <span id="ed-auto" hidden>Découpage auto :
+      <button class="btn" data-f="0">Fin</button><button class="btn" data-f="1">Moyen</button><button class="btn" data-f="2">Large</button></span>
+    <button class="btn pri" id="ed-fin">Terminer</button>
+  </div>
   <div id="plan">
   <div id="scene">
     <div id="feuille">
@@ -379,7 +399,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <div id="menu">
       <button class="btn" id="m-zoom">Largeur de l'écran</button>
       <button class="btn" id="m-cadres">Cadres pointillés : visibles</button>
-      <button class="btn" id="m-ed">Éditer les cadres</button>
+      <button class="btn" id="m-ed">Préparer le corrigé (cadres et réponses)</button>
       <button class="btn" id="m-auto">Remettre les cadres automatiques</button>
       <button class="btn" id="m-redecouper">Refaire le corrigé, question par question</button>
       <button class="btn" id="m-dossier">Joindre un dossier documentaire</button>
@@ -399,10 +419,10 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     <label>Matière<input id="imp-mat" list="mats" placeholder="Ex. : Histoire"><datalist id="mats"></datalist></label>
     <label>Type<select id="imp-type"><option value="lecon">Leçon avec corrigé (les réponses apparaissent au clic)</option><option value="document">Document seul (dossier, carte…)</option></select></label>
     <label>PDF de la leçon (feuille élève)<input id="imp-l" type="file" accept="application/pdf,.pdf"></label>
-    <label id="lg-c">PDF du corrigé<input id="imp-c" type="file" accept="application/pdf,.pdf"></label>
+    <label id="lg-c">PDF du corrigé (facultatif : je peux aussi taper les réponses moi-même)<input id="imp-c" type="file" accept="application/pdf,.pdf"></label>
     <label id="lg-dec">Le corrigé commence à<select id="imp-dec"><option value="auto">je trouve tout seul (conseillé)</option><option value="0">la page 1 de la feuille (même nombre de pages)</option><option value="1">la page 2 de la feuille (page de garde sans corrigé)</option></select></label>
     <label>Dossier documentaire (PDF, facultatif)<input id="imp-d" type="file" accept="application/pdf,.pdf"></label>
-    <p class="aide">Le corrigé doit être <b>la même feuille</b> que la leçon (mêmes pages, même mise en page) avec les réponses en plus. La page compare les deux et crée un cadre pour chaque réponse. Les cadres se corrigent ensuite à la main.</p>
+    <p class="aide">Le corrigé doit être <b>la même feuille</b> que la leçon (mêmes pages, même mise en page) avec les réponses en plus. La page compare les deux et crée un cadre pour chaque réponse. Les cadres se corrigent ensuite à la main. Sans PDF de corrigé, tu traces les cadres et tu tapes les réponses toi-même (menu « … » › « Préparer le corrigé »).</p>
     <div class="ligne"><button class="btn pri" id="b-imp-ok">Ajouter</button><span id="imp-etat"></span></div>
   </div>
 </div></div>
@@ -438,6 +458,19 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   <button class="btn fermer" data-ferme="v-som" title="Fermer">✕</button>
   <h3 id="som-titre">Sommaire du dossier</h3>
   <div id="som-grille"></div>
+</div></div>
+
+<div class="voile" id="v-texte"><div class="fen" style="width:min(620px,100%)">
+  <h3>Réponse à afficher</h3>
+  <div class="form">
+    <textarea id="vt-s" placeholder="Je tape la réponse ici…"></textarea>
+    <div class="vt-lig"><b>Couleur</b><span id="vt-cols"></span></div>
+    <div class="vt-lig"><b>Taille</b><label class="case"><input type="checkbox" id="vt-auto"> Auto (remplit le cadre)</label>
+      <button class="btn" id="vt-moins">A−</button><span id="vt-n"></span><button class="btn" id="vt-plus">A+</button></div>
+    <div class="vt-lig"><b>Interligne</b><span id="vt-ints"></span></div>
+    <div class="vt-lig"><b>Style</b><button class="btn" id="vt-g">Gras</button><button class="btn" data-al="l">Gauche</button><button class="btn" data-al="c">Centré</button></div>
+    <div class="ligne"><button class="btn" id="vt-annule">Annuler</button><button class="btn pri" id="vt-ok">Valider</button></div>
+  </div>
 </div></div>
 
 <div class="voile" id="v-refaire"><div class="fen" style="width:min(560px,100%)">
@@ -639,6 +672,7 @@ function changerMode(m){
   ["crayon","loupe","edition"].forEach(x=>corps.classList.toggle(x,mode===x));
   $("#b-crayon").classList.toggle("actif",mode==="crayon");$("#b-loupe").classList.toggle("actif",mode==="loupe");$("#m-ed").classList.toggle("actif",mode==="edition");
   if(mode!=="loupe"&&zoom!==1)zoomer(1);
+  if(m==="edition"){choix.clear();if(lecon){dessinerZones();majEd()}}
 }
 
 /* ---------- leçon ---------- */
@@ -671,7 +705,7 @@ function allerPage(i){
   const p=lecon.pages[i];
   $("#img-l").hidden=$("#img-c").hidden=!p.l;
   if(p.l){$("#img-l").src=urlDe(p.l);$("#img-c").src=urlDe(p.c||p.l)}
-  $("#feuille").classList.remove("complet");$("#b-complet").classList.remove("actif");$("#b-complet").disabled=!p.c;
+  $("#feuille").classList.remove("complet");$("#b-complet").classList.remove("actif");$("#b-complet").disabled=!(p.c||(p.zones||[]).some(z=>z[4]));
   $("#num").textContent=`${i+1} / ${lecon.pages.length}`;$("#b-prec").disabled=i===0;$("#b-suiv").disabled=i===lecon.pages.length-1;
   traits=TR[i]||[];rideauY=.12;placerRideau();
   if(aDossier()&&lecon.questions&&lecon.questions.length){dTraits=TR[cleD(dPage)]||[];dRedessiner();if(compare){d2Traits=TR[cleD(d2Page)]||[];d2Redessiner()}}
@@ -685,25 +719,52 @@ function enregistrerProg(){
 const zonesDe=()=>lecon.pages[nPage].zones||[];
 function dessinerZones(){
   const p=lecon.pages[nPage],boite=$("#zones");boite.innerHTML="";
-  zonesDe().forEach(([x,y,w,h],k)=>{
-    const d=document.createElement("div");d.className="zone"+(vues.has(k)?" vue":"");
+  zonesDe().forEach(([x,y,w,h,t],k)=>{
+    const d=document.createElement("div");d.className="zone"+(t?" texte":"")+(vues.has(k)?" vue":"")+(choix.has(k)?" choisie":"");
     Object.assign(d.style,{left:x*100+"%",top:y*100+"%",width:w*100+"%",height:h*100+"%"});
-    if(p.zi&&p.zi[k]){const im=document.createElement("img");im.src=urlDe(p.zi[k]);im.alt="";Object.assign(im.style,{width:"100%",left:0,top:0});d.appendChild(im)} // réponse découpée question par question
+    if(t){const r=document.createElement("div");r.className="rt";habiller(r,t);d.appendChild(r)}
+    else if(p.zi&&p.zi[k]){const im=document.createElement("img");im.src=urlDe(p.zi[k]);im.alt="";Object.assign(im.style,{width:"100%",left:0,top:0});d.appendChild(im)} // réponse découpée question par question
     else if(p.c){const im=document.createElement("img");im.src=urlDe(p.c);im.alt="";Object.assign(im.style,{width:100/w+"%",left:-x/w*100+"%",top:-y/h*100+"%"});d.appendChild(im)}
     d.addEventListener("pointerdown",e=>{
       if(mode==="crayon"||mode==="loupe")return;e.stopPropagation();
-      if(mode==="edition"){const z=zonesDe().slice();z.splice(k,1);majZonesLecon(z);return}
+      if(mode==="edition"){choix.has(k)?choix.delete(k):choix.add(k);d.classList.toggle("choisie",choix.has(k));majEd();return}
       vues.has(k)?vues.delete(k):vues.add(k);majZones();
     });
     boite.appendChild(d);
   });
-  majZones();
+  ajusterTextes();majZones();
+  $("#b-complet").disabled=!(p.c||zonesDe().some(z=>z[4]));
 }
-function majZonesLecon(z){
+/* réponses tapées : z[4] = {s:texte, c:couleur, n:taille (1000 = largeur de la page ; 0 = remplit le cadre), i:interligne, g:gras, a:"l"|"c"} */
+const choix=new Set();
+const POLICE=()=>getComputedStyle(document.body).fontFamily;
+function habiller(el,t){Object.assign(el.style,{color:t.c||"#1d4ed8",lineHeight:t.i||1.15,fontWeight:t.g?"700":"400",textAlign:t.a==="c"?"center":"left"});el.textContent=t.s||""}
+function ajusterTextes(){
+  const W=$("#feuille").clientWidth;if(!W)return;
+  document.querySelectorAll(".zone .rt").forEach(el=>{
+    const t=(zonesDe()[[...el.parentNode.parentNode.children].indexOf(el.parentNode)]||[])[4];if(!t)return;
+    if(t.n>0){el.style.fontSize=t.n/1000*W+"px";return}
+    let a=6,b=Math.max(8,el.clientHeight);
+    while(b-a>.5){const m=(a+b)/2;el.style.fontSize=m+"px";if(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)a=m;else b=m}
+    el.style.fontSize=a+"px"});
+}
+/* le même texte, dessiné sur une image (export PDF, capture de la page) */
+function texteDansBoite(x,t,X,Y,W,H){
+  const f=t.g?"700":"400",bord=Math.max(2,W*.01),L=W-2*bord,lh=t.i||1.15;
+  const lignes=px=>{x.font=`${f} ${px}px ${POLICE()}`;const out=[];
+    for(const para of String(t.s||"").split("\n")){let cur="";for(const mot of para.split(/\s+/).filter(Boolean)){const essai=cur?cur+" "+mot:mot;if(x.measureText(essai).width<=L||!cur)cur=essai;else{out.push(cur);cur=mot}}out.push(cur)}return out};
+  let px;
+  if(t.n>0)px=t.n/1000*(t.W||1100);
+  else{let a=6,b=Math.max(8,H);while(b-a>.5){const m=(a+b)/2,l=lignes(m);if(l.length*m*lh<=H-bord&&l.every(z=>x.measureText(z).width<=L+1))a=m;else b=m}px=a}
+  const l=lignes(px);x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.fillStyle=t.c||"#1d4ed8";x.textBaseline="top";x.textAlign=t.a==="c"?"center":"left";
+  l.forEach((z,k)=>x.fillText(z,t.a==="c"?X+W/2:X+bord,Y+bord/2+k*px*lh));x.restore();
+}
+function majZonesLecon(z,sel=[]){
   z.sort((a,b)=>(Math.round(a[1]*40)-Math.round(b[1]*40))||a[0]-b[0]);
+  choix.clear();z.forEach((q,k)=>{if(sel.includes(q))choix.add(k)});
   const p=lecon.pages[nPage];if(!p.auto)p.auto=clone(p.zones||[]);p.zones=z;delete p.zi;
   const L=LECONS.find(x=>x.id===lecon.id);if(L)sauverLecon(L);
-  vues=new Set();dessinerZones();
+  vues=new Set();dessinerZones();majEd();
 }
 function majZones(){
   const zs=[...document.querySelectorAll(".zone")];
@@ -954,16 +1015,84 @@ brancher($("#dessin"),{surf:"f",get:()=>traits,garder:()=>garderTraits(),redessi
 brancher($("#d-dessin"),{surf:"d",get:()=>dTraits,garder:()=>dGarder(),redessiner:()=>dRedessiner(),img:()=>$("#d-img")});
 brancher($("#d2-dessin"),{surf:"d2",get:()=>d2Traits,garder:()=>d2Garder(),redessiner:()=>d2Redessiner(),img:()=>$("#d2-img")});
 
-/* ---------- édition des cadres ---------- */
-let debut=null;const feuille=$("#feuille"),trace=$("#trace");
+/* ---------- édition des cadres et corrigé tapé à la main ---------- */
+let debut=null,edTexte=true;const feuille=$("#feuille"),trace=$("#trace");
+let REG=Object.assign({c:"#1d4ed8",n:0,i:1.15,g:true,a:"l"},loc.lire("rep-reglages",{}));
+const COULEURS=["#1d4ed8","#c62828","#2e7d32","#111111","#7b4fa0","#d97706"],INTERLIGNES=[1,1.15,1.5,2];
 feuille.addEventListener("pointerdown",e=>{if(mode!=="edition")return;feuille.setPointerCapture(e.pointerId);debut=pos(e,feuille)});
 feuille.addEventListener("pointermove",e=>{if(!debut)return;const[x,y]=pos(e,feuille);Object.assign(trace.style,{display:"block",left:Math.min(x,debut[0])*100+"%",top:Math.min(y,debut[1])*100+"%",width:Math.abs(x-debut[0])*100+"%",height:Math.abs(y-debut[1])*100+"%"})});
 feuille.addEventListener("pointerup",e=>{
   if(!debut)return;const[x,y]=pos(e,feuille),cl=v=>Math.min(1,Math.max(0,v));
   const x1=cl(Math.min(x,debut[0])),y1=cl(Math.min(y,debut[1])),w=cl(Math.max(x,debut[0]))-x1,h=cl(Math.max(y,debut[1]))-y1;
   debut=null;trace.style.display="none";
-  if(w>.01&&h>.006){const r=v=>Math.round(v*1e4)/1e4;majZonesLecon([...zonesDe(),[r(x1),r(y1),r(w),r(h)]])}
+  if(w>.01&&h>.006){const r=v=>Math.round(v*1e4)/1e4,z=[r(x1),r(y1),r(w),r(h)];
+    if(edTexte){z.push({s:"",...REG});majZonesLecon([...zonesDe(),z],[z]);ouvrirTexte(z,true)}
+    else majZonesLecon([...zonesDe(),z],[z])}
 });
+const choisies=()=>[...choix].sort((a,b)=>a-b).map(k=>zonesDe()[k]).filter(Boolean);
+function majEd(){
+  if(!lecon||mode!=="edition")return;
+  const p=lecon.pages[nPage],n=choix.size,temps=p&&p.c&&p.l;
+  $("#ed-mode").hidden=!p.c;$("#ed-mode").textContent=edTexte?"Nouveau cadre : réponse tapée":"Nouveau cadre : image du corrigé";
+  $("#ed-auto").hidden=!temps;
+  $("#ed-texte").disabled=n!==1;$("#ed-fus").disabled=n<2;$("#ed-sup").disabled=n<1;
+  $("#ed-aide").textContent=n?`${pl(n,"cadre")} choisi${n>1?"s":""}.`:(edTexte||!p.c?"Je glisse sur la page pour tracer un cadre, puis je tape la réponse. Je touche un cadre pour le choisir.":"Je glisse sur la page pour ajouter un cadre (il montrera l'image du corrigé). Je touche un cadre pour le choisir.");
+}
+$("#ed-mode").onclick=()=>{edTexte=!edTexte;majEd()};
+$("#ed-tout").onclick=()=>{const z=zonesDe();if(choix.size===z.length)choix.clear();else z.forEach((_,k)=>choix.add(k));dessinerZones();majEd()};
+$("#ed-sup").onclick=()=>{const c=choisies();if(!c.length)return;majZonesLecon(zonesDe().filter(z=>!c.includes(z)))};
+$("#ed-fus").onclick=()=>{const c=choisies();if(c.length<2)return;
+  const x1=Math.min(...c.map(z=>z[0])),y1=Math.min(...c.map(z=>z[1])),x2=Math.max(...c.map(z=>z[0]+z[2])),y2=Math.max(...c.map(z=>z[1]+z[3])),r=v=>Math.round(v*1e4)/1e4;
+  const nz=[r(x1),r(y1),r(x2-x1),r(y2-y1)],tx=c.filter(z=>z[4]&&z[4].s);
+  if(tx.length)nz.push({...tx[0][4],s:tx.map(z=>z[4].s).join("\n")});else if(c.some(z=>z[4]))nz.push({...c.find(z=>z[4])[4]});
+  majZonesLecon([...zonesDe().filter(z=>!c.includes(z)),nz],[nz])};
+$("#ed-fin").onclick=()=>changerMode("edition");
+$("#ed-texte").onclick=()=>{const c=choisies();if(c.length===1)ouvrirTexte(c[0],false)};
+/* fenêtre « Réponse à afficher » : tout se voit en direct sur la page */
+let vtZone=null,vtAvant=null,vtNouveau=false;
+function ouvrirTexte(z,nouveau){
+  vtZone=z;vtNouveau=nouveau;vtAvant=z[4]?clone(z[4]):null;if(!z[4])z[4]={s:"",...REG};
+  $("#vt-s").value=z[4].s||"";majFenetreTexte();$("#v-texte").classList.add("ouvert");$("#vt-s").focus();
+}
+function majFenetreTexte(){
+  const t=vtZone[4];t.s=$("#vt-s").value;
+  $("#vt-cols").innerHTML=COULEURS.map(c=>`<button class="vt-col${t.c===c?" actif":""}" data-c="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join("");
+  $("#vt-ints").innerHTML=INTERLIGNES.map(i=>`<button class="btn${t.i===i?" actif":""}" data-i="${i}">${i}</button>`).join("");
+  $("#vt-auto").checked=!t.n;$("#vt-n").textContent=t.n?String(Math.round(t.n)):"auto";$("#vt-moins").disabled=$("#vt-plus").disabled=!t.n;
+  $("#vt-g").classList.toggle("actif",!!t.g);document.querySelectorAll("#v-texte [data-al]").forEach(b=>b.classList.toggle("actif",(t.a||"l")===b.dataset.al));
+  const k=zonesDe().indexOf(vtZone),el=document.querySelectorAll(".zone")[k];
+  if(el){el.classList.add("texte");let r=el.querySelector(".rt");if(!r){r=document.createElement("div");r.className="rt";el.appendChild(r)}habiller(r,t);ajusterTextes()}
+}
+$("#vt-s").oninput=majFenetreTexte;
+$("#vt-cols").onclick=e=>{const b=e.target.closest("[data-c]");if(b){vtZone[4].c=b.dataset.c;majFenetreTexte()}};
+$("#vt-ints").onclick=e=>{const b=e.target.closest("[data-i]");if(b){vtZone[4].i=+b.dataset.i;majFenetreTexte()}};
+$("#vt-auto").onchange=e=>{const t=vtZone[4];if(e.target.checked)t.n=0;else{const r=document.querySelectorAll(".zone")[zonesDe().indexOf(vtZone)].querySelector(".rt");t.n=Math.max(10,Math.round(parseFloat(getComputedStyle(r).fontSize)/$("#feuille").clientWidth*1000))}majFenetreTexte()};
+$("#vt-moins").onclick=()=>{vtZone[4].n=Math.max(8,vtZone[4].n-2);majFenetreTexte()};
+$("#vt-plus").onclick=()=>{vtZone[4].n=Math.min(200,vtZone[4].n+2);majFenetreTexte()};
+$("#vt-g").onclick=()=>{vtZone[4].g=!vtZone[4].g;majFenetreTexte()};
+document.querySelectorAll("#v-texte [data-al]").forEach(b=>b.onclick=()=>{vtZone[4].a=b.dataset.al;majFenetreTexte()});
+function fermerTexte(valide){
+  const z=vtZone,p=lecon.pages[nPage];$("#v-texte").classList.remove("ouvert");vtZone=null;
+  if(valide&&z[4].s.trim()){const{s,...r}=z[4];REG={...REG,...r};loc.ecrire("rep-reglages",REG);z[4].s=z[4].s.replace(/\s+$/,"");majZonesLecon(zonesDe().slice(),[z])}
+  else if(valide||vtNouveau){ // texte vide : je garde un cadre d'image s'il y a un corrigé, sinon je l'enlève
+    if(vtNouveau&&!p.c)majZonesLecon(zonesDe().filter(q=>q!==z));else{z.length=4;majZonesLecon(zonesDe().slice(),[z])}}
+  else{if(vtAvant)z[4]=vtAvant;else z.length=4;majZonesLecon(zonesDe().slice(),[z])}
+}
+$("#vt-ok").onclick=()=>fermerTexte(true);$("#vt-annule").onclick=()=>fermerTexte(false);
+$("#v-texte").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();fermerTexte(true)}else if(e.key==="Escape"){e.stopPropagation();fermerTexte(false)}};
+/* découpage automatique de la page à partir des deux images, plus ou moins fin */
+const FINESSE=[[3,1],[6,1],[12,3]];
+document.querySelectorAll("#ed-auto [data-f]").forEach(b=>b.onclick=async()=>{
+  const p=lecon.pages[nPage];if(!p.c||!p.l)return;
+  if(zonesDe().some(z=>z[4])&&!await demander("Le découpage automatique remplace tous les cadres de cette page, y compris mes réponses tapées. Continuer ?",{ok:"Remplacer"}))return;
+  b.disabled=true;
+  try{const A=await imgDe(urlDe(p.l)),B=await imgDe(urlDe(p.c)),
+      w=Math.min(A.naturalWidth,Math.round(595*75/72)),h=Math.round(w*A.naturalHeight/A.naturalWidth);
+    const mk=im=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);return c};
+    const ca=mk(A),cb=mk(B),z=zonesDiff(ca,cb,FINESSE[+b.dataset.f]);libere(ca);libere(cb);
+    majZonesLecon(z);toast(`${pl(z.length,"cadre")} trouvé${z.length>1?"s":""}.`)
+  }catch(e){toast("Découpage impossible : "+((e&&e.message)||e))}
+  b.disabled=false});
 
 /* ---------- tirage au sort ---------- */
 const tirage={
@@ -1245,8 +1374,9 @@ const nouveauCv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.hei
 async function cvFeuille(i){
   const pg=lecon.pages[i],img=await imgDe(urlDe(pg.l)),W=1100,H=Math.round(W*pg.ratio),[c,x]=nouveauCv(W,H),pr=PROG[lecon.id]||{};
   x.drawImage(img,0,0,W,H);
+  {const vz0=new Set((pr.vues||{})[i]||[]);(pg.zones||[]).forEach(([zx,zy,zw,zh,t],k)=>{if(t&&vz0.has(k))texteDansBoite(x,{...t,W},zx*W,zy*H,zw*W,zh*H)})}
   if(pg.c){const ic=await imgDe(urlDe(pg.c)),vz=new Set((pr.vues||{})[i]||[]),iw=ic.naturalWidth,ih=ic.naturalHeight;
-    for(const [k,[zx,zy,zw,zh]] of (pg.zones||[]).entries()){if(!vz.has(k))continue;
+    for(const [k,[zx,zy,zw,zh,t]] of (pg.zones||[]).entries()){if(!vz.has(k)||t)continue;
       if(pg.zi&&pg.zi[k]){const iz=await imgDe(urlDe(pg.zi[k]));x.drawImage(iz,zx*W,zy*H,zw*W,iz.naturalHeight/iz.naturalWidth*zw*W)}else x.drawImage(ic,zx*iw,zy*ih,zw*iw,zh*ih,zx*W,zy*H,zw*W,zh*H)}}
   const qv=new Set(pr.qv||[]);
   (lecon.questions||[]).filter(q=>((+q.page||1)-1)===i&&q.zone).forEach(q=>{
@@ -1415,8 +1545,10 @@ async function capturePage(){
   const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
   const complet=$("#feuille").classList.contains("complet");
   if(complet&&p.c){const ic=await charge(urlDe(p.c));x.drawImage(ic||il,0,0,W,H)}
+  if(complet)(p.zones||[]).forEach(([zx,zy,zw,zh,t])=>{if(t)texteDansBoite(x,{...t,W},zx*W,zy*H,zw*W,zh*H)});
   else{x.drawImage(il,0,0,W,H);
-    if(p.c&&vues.size){const ic=await charge(urlDe(p.c));if(ic)for(const [k,[zx,zy,zw,zh]] of (p.zones||[]).entries()){if(!vues.has(k))continue;
+    (p.zones||[]).forEach(([zx,zy,zw,zh,t],k)=>{if(t&&vues.has(k))texteDansBoite(x,{...t,W},zx*W,zy*H,zw*W,zh*H)});
+    if(p.c&&vues.size){const ic=await charge(urlDe(p.c));if(ic)for(const [k,[zx,zy,zw,zh,t]] of (p.zones||[]).entries()){if(!vues.has(k)||t)continue;
       const iz=p.zi&&p.zi[k]?await charge(urlDe(p.zi[k])):null;if(iz)x.drawImage(iz,zx*W,zy*H,zw*W,iz.naturalHeight/iz.naturalWidth*zw*W);else x.drawImage(ic,zx*ic.naturalWidth,zy*ic.naturalHeight,zw*ic.naturalWidth,zh*ic.naturalHeight,zx*W,zy*H,zw*W,zh*H)}}}
   x.drawImage($("#dessin"),0,0,W,H);
   const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85));c.width=c.height=0;
@@ -1482,7 +1614,7 @@ const libere=c=>{try{c.width=c.height=0}catch(e){}};
       une ligne qui continue la précédente (même colonne, juste en dessous, seulement des pointillés ou un trait entre les deux)
       rejoint la réponse ; une ligne qui commence après une puce, un numéro ou une étiquette de la feuille est une nouvelle réponse ;
       une case de tableau est une réponse. */
-function zonesDiff(ca,cb){
+function zonesDiff(ca,cb,fin){
   const w=ca.width,h=ca.height;let cc=cb;
   if(cb.width!==w||cb.height!==h){cc=document.createElement("canvas");cc.width=w;cc.height=h;cc.getContext("2d").drawImage(cb,0,0,w,h)}
   const A=ca.getContext("2d").getImageData(0,0,w,h).data,B=cc.getContext("2d").getImageData(0,0,w,h).data,N=w*h;
@@ -1516,7 +1648,7 @@ function zonesDiff(ca,cb){
   const nv2=new Uint8Array(N);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!nv[i])continue;const a=Math.max(0,x-5),b=Math.max(0,y-5),c=Math.min(w,x+6),d=Math.min(h,y+6);if(dens(a,b,c,d)/((c-a)*(d-b))<.7)nv2[i]=1}
   // 4a. morceaux d'une ligne (je relie les lettres et les mots, pas les lignes)
-  const RX=6,RY=1,hz=new Uint8Array(N),dil=new Uint8Array(N);
+  const RX=fin?fin[0]:6,RY=fin?fin[1]:1,hz=new Uint8Array(N),dil=new Uint8Array(N);
   for(let y=0;y<h;y++){let n=0;for(let x=-RX;x<w;x++){if(x+RX<w)n+=nv2[y*w+x+RX];if(x-RX-1>=0)n-=nv2[y*w+x-RX-1];if(x>=0)hz[y*w+x]=n>0}}
   for(let x=0;x<w;x++){let n=0;for(let y=-RY;y<h;y++){if(y+RY<h)n+=hz[(y+RY)*w+x];if(y-RY-1>=0)n-=hz[(y-RY-1)*w+x];if(y>=0)dil[y*w+x]=n>0}}
   const vu=new Uint8Array(N),P=[];
@@ -1727,11 +1859,10 @@ const importer={
     const titre=$("#imp-titre").value.trim(),matiere=$("#imp-mat").value.trim()||"Mes leçons",type=$("#imp-type").value,fl=$("#imp-l").files[0],fc=$("#imp-c").files[0];
     const et=t=>$("#imp-etat").textContent=t;
     if(!titre)return et("Il faut un titre.");if(!fl)return et("Il manque le PDF de la leçon.");
-    if(type==="lecon"&&!fc)return et("Il manque le PDF du corrigé (ou choisir « Document seul »).");
     $("#b-imp-ok").disabled=true;
     try{
       et("Préparation…");const lib=await chargerPdf();
-      const pdfL=await ouvrirPdf(lib,await fl.arrayBuffer()),pdfC=type==="lecon"?await ouvrirPdf(lib,await fc.arrayBuffer()):null;
+      const pdfL=await ouvrirPdf(lib,await fl.arrayBuffer()),pdfC=type==="lecon"&&fc?await ouvrirPdf(lib,await fc.arrayBuffer()):null;
       let dec=0,choixDec=$("#imp-dec").value;
       if(pdfC&&choixDec!=="auto")dec=+choixDec||0;
       else if(pdfC){ // je compare les titres et les numéros de question des pages pour trouver le décalage
@@ -1769,7 +1900,7 @@ const importer={
       const fd=$("#imp-d").files[0];if(fd)o.dossier=await lireDossier(lib,fd,t=>et("Dossier : "+t));
       LECONS.push(o);et("Enregistrement…");
       const nz=pages.reduce((a,p)=>a+(p.zones||[]).length,0);
-      setTimeout(()=>toast(aligne?`Corrigé aligné sur la feuille : ${pl(nz,"réponse")} à révéler une par une.`:parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:"Leçon ajoutée."),400);
+      setTimeout(()=>toast(aligne?`Corrigé aligné sur la feuille : ${pl(nz,"réponse")} à révéler une par une.`:parQ?`Corrigé découpé question par question : ${pl(parQ.trouve,"question")} retrouvée${parQ.trouve>1?"s":""} sur ${parQ.total}.`:pdfC?`Je n'ai pas retrouvé les numéros de question : corrigé découpé page par page (${pl(nz,"cadre")}, décalage de ${pl(dec,"page")}).`:type==="lecon"?"Leçon ajoutée sans corrigé : menu « … » › « Préparer le corrigé » pour tracer les cadres et taper les réponses.":"Leçon ajoutée."),400);
       if(DB){const d=clone(o);delete d.id;await DB.doc("lecons/"+o.id).set(d)}
       $("#v-imp").classList.remove("ouvert");accueil();
     }catch(e){console.error(e);et(MesDonnees.estPlein(e)?"Plus de place sur l'appareil pour cette leçon.":"Problème : "+((e&&(e.message||e.name))||e)+(e&&e.name&&e.message?" ("+e.name+")":""));$("#b-imp-ok").disabled=false}

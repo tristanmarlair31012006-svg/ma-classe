@@ -1,7 +1,7 @@
 /* ==========================================================
    Mes outils – script commun
    1. mode jour / nuit (même réglage que mes autres outils : « stageM1-mode »)
-   2. barre du bas (Aujourd'hui · DASPA · Suivi · Leçons)
+   2. barre du bas (Aujourd'hui · DASPA · Suivi · Leçons · Mémoire)
    3. hors ligne (service worker du site)
    Chaque page met <html data-outil="…"> pour dire où je suis.
    ========================================================== */
@@ -43,6 +43,7 @@
     daspa: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z"/>',
     suivi: '<path d="M7 3.5h10.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7z"/><path d="M7 3.5v17M4.5 8h4M4.5 12h4M4.5 16h4M11.5 8.5h5M11.5 12h3"/>',
     lecons: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8.5 20.5h7M7 8.5h6M7 11.5h9"/>',
+    memoire: '<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.5"/><path d="M21.5 9.5V14"/>',
     crayon: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'
   };
   /* Couleur d'un jour sans cours, d'après son motif (mêmes couleurs que mon horaire Canva).
@@ -69,7 +70,8 @@
     { id: "aujourdhui", nom: "Aujourd'hui", lien: "/accueil/", c: "var(--c-aujourdhui)" },
     { id: "daspa", nom: "DASPA", lien: "/daspa/", c: "var(--c-daspa)" },
     { id: "suivi", nom: "Suivi", lien: "/suivi/", c: "var(--c-suivi)" },
-    { id: "lecons", nom: "Leçons", lien: "/lecons/", c: "var(--c-lecons)" }
+    { id: "lecons", nom: "Leçons", lien: "/lecons/", c: "var(--c-lecons)" },
+    { id: "memoire", nom: "Mémoire", lien: "/memoire/", c: "var(--c-memoire)" }
   ];
   MesOutils.OUTILS = OUTILS;
   function barre() {

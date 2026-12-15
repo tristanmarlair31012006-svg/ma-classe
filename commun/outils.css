@@ -20,6 +20,7 @@
   --c-daspa: #0b7a56;
   --c-suivi: #7b4fa0;
   --c-lecons: #c2410c;
+  --c-memoire: #be185d;
   --accent: var(--mauve); /* changé par chaque page avec data-outil */
 
   --barre-h: 68px; /* hauteur de la barre du bas */
@@ -44,6 +45,7 @@
 [data-outil="daspa"]      { --accent: var(--c-daspa); }
 [data-outil="suivi"]      { --accent: var(--c-suivi); }
 [data-outil="lecons"]     { --accent: var(--c-lecons); }
+[data-outil="memoire"]    { --accent: var(--c-memoire); }
 
 /* --- Base --- */
 * { box-sizing: border-box; min-width: 0; }
@@ -116,7 +118,7 @@ h1 { margin: 0; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.1; color: va
 /* --- Barre du bas, commune à tous mes outils --- */
 .barre-outils {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--panneau); border-top: 1px solid var(--trait);
   padding-bottom: env(safe-area-inset-bottom);
 }

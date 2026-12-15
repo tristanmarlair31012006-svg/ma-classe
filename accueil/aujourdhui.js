@@ -15,6 +15,7 @@
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   var MATIERES = ["FHGS", "FES", "DASPA"];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
+  var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null;
   var CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -41,7 +42,8 @@
       var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? JSON.parse(JSON.stringify(h.data().cours || [])) : [];
       var k = await MesDonnees.doc("commun/calendrier").get();
       if (k.exists) { var o = JSON.parse(JSON.stringify(k.data() || {})); CAL = { debut: o.debut || CAL.debut, fin: o.fin || CAL.fin, sansCours: o.sansCours || [] }; }
-      var c = await MesDonnees.doc("meta/classes").get(); CLASSES = c.exists ? (c.data().list || []).map(function (x) { return x.nom; }) : [];
+      var c = await MesDonnees.doc("meta/classes").get(); CL_FULL = c.exists ? JSON.parse(JSON.stringify(c.data().list || [])) : []; CLASSES = CL_FULL.map(function (x) { return x.nom; });
+      var pr = await MesDonnees.doc("presences/" + iso(aujourdhui())).get(); PRES = pr.exists ? JSON.parse(JSON.stringify(pr.data() || {})) : {};
       if (!CLASSES.length) CLASSES = ["1D", "1E", "DASPA"];
       var d = await MesDonnees.doc("meta/dernieres").get(); DERNIERES = d.exists ? d.data() || {} : {};
       var s = await MesDonnees.doc("carnet/lecons").get(); LECONS_SUIVI = s.exists ? (s.data().v || []) : [];
@@ -96,6 +98,91 @@
     }
     if (manque.length) html += '<h3 class="a-noter">À noter dans mon Suivi</h3><p class="note">' + manque.map(function (m) { return m.lib + " (" + JOURS[m.d.getDay()] + " " + jjmm(m.d) + ")"; }).join(" · ") + ' · <a href="/suivi/#les">Ouvrir Mes leçons</a></p>';
     box.innerHTML = html;
+  }
+
+  /* ---------- Présences du jour (sous l'horaire) ----------
+     Noms : liste d'élèves de chaque classe ("meta/classes", la même que le tirage au sort de Leçons), gardée sur l'appareil, jamais dans le code.
+     Présences : "presences/AAAA-MM-JJ" = { <cours>: { c: classe, fait: true, a: [absents], r: [en retard] } } ; tout élève non listé est présent. */
+  function elevesDe(classe) { var c = CL_FULL.filter(function (x) { return x.nom === classe; })[0]; return c && Array.isArray(c.eleves) ? c.eleves : []; }
+  function coursPres() {
+    var d = aujourdhui(); if (sansCours(d)) return [];
+    return HORAIRE.filter(function (c) { return c.jour === d.getDay(); }).sort(tri).map(function (c) { return { cle: c.id || (c.classe + "-" + c.debut), classe: c.classe, lib: etiquette(c), heure: c.debut + "–" + c.fin }; });
+  }
+  function ecrirePres() { clearTimeout(prTimer); prTimer = setTimeout(function () { MesDonnees.doc("presences/" + iso(aujourdhui())).set(PRES).catch(function () {}); }, 250); }
+  function ecrireEleves(classe, noms) {
+    return MesDonnees.doc("meta/classes").get().then(function (s) {
+      var L = s.exists ? JSON.parse(JSON.stringify(s.data().list || [])) : [], c = L.filter(function (x) { return x.nom === classe; })[0];
+      if (!c) { c = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), nom: classe, eleves: [], deja: [] }; L.push(c); }
+      c.eleves = noms; c.deja = [];
+      return MesDonnees.doc("meta/classes").set({ list: L });
+    });
+  }
+  function presences() {
+    var box = $("#presences"); if (!box) return;
+    var d = aujourdhui(), L = coursPres(), html = "<h2>Présences · " + JOURS[d.getDay()] + " " + jjmm(d) + "</h2>";
+    if (!L.length) {
+      var tous = CLASSES.length ? CLASSES : [];
+      html += '<p class="note">Pas de cours dans mon horaire aujourd\'hui. Je peux quand même prendre les présences d\'une classe :</p><div class="pr-chips">' +
+        tous.map(function (n) { return '<button class="petit-bouton' + (prChoix === n ? " on" : "") + '" data-prclasse="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") + "</div>";
+      if (prChoix) L = [{ cle: "libre-" + prChoix, classe: prChoix, lib: esc(prChoix), heure: "" }];
+    }
+    L.forEach(function (c) {
+      var noms = elevesDe(c.classe), P = PRES[c.cle] || { c: c.classe, a: [], r: [] }, a = P.a || [], r = P.r || [];
+      html += '<div class="pr-cours" data-cle="' + esc(c.cle) + '" data-classe="' + esc(c.classe) + '"><div class="pr-tete"><b>' + (c.heure ? esc(c.heure) + " · " : "") + c.lib + "</b>" +
+        (P.fait ? '<span class="note">✓ faite</span>' : "") +
+        (noms.length ? '<span class="pr-compte">' + (noms.length - a.length - r.length) + " présent" + (noms.length - a.length - r.length > 1 ? "s" : "") + " · " + a.length + " absent" + (a.length > 1 ? "s" : "") + " · " + r.length + " retard" + (r.length > 1 ? "s" : "") + "</span>" : "") + "</div>";
+      if (!noms.length || prOuvert[c.classe]) {
+        html += '<div class="pr-coller"><p class="note">' + (noms.length ? "Je modifie la liste de " : "Je colle la liste des élèves de ") + "<b>" + esc(c.classe) + "</b> (un nom par ligne). Elle sert aussi au tirage au sort de Leçons.</p>" +
+          '<textarea rows="8" spellcheck="false" aria-label="Élèves de ' + esc(c.classe) + '">' + esc(noms.join("\n")) + '</textarea><div class="pr-actions"><button class="petit-bouton plein" data-prenreg="' + esc(c.classe) + '">Enregistrer la liste</button>' + (noms.length ? '<button class="petit-bouton" data-prferme="' + esc(c.classe) + '">Annuler</button>' : "") + "</div></div>";
+      } else {
+        html += '<ul class="pr-liste">' + noms.map(function (n) {
+          var e = a.indexOf(n) >= 0 ? "a" : r.indexOf(n) >= 0 ? "r" : "p";
+          return '<li><button class="pr-el" data-e="' + e + '" data-nom="' + esc(n) + '" aria-label="' + esc(n) + " : " + (e === "a" ? "absent" : e === "r" ? "en retard" : "présent") + '"><span>' + esc(n) + '</span><span class="pr-m">' + (e === "a" ? "✗ absent" : e === "r" ? "◷ retard" : "✓") + "</span></button></li>";
+        }).join("") + '</ul><div class="pr-actions"><button class="petit-bouton plein" data-prtous="1">Tout le monde est présent</button><button class="petit-bouton" data-prraz="1">Remettre à zéro</button><button class="petit-bouton" data-prliste="' + esc(c.classe) + '">Modifier la liste</button></div>' +
+          '<p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
+      }
+      html += "</div>";
+    });
+    if (L.length && L.some(function (c) { return !elevesDe(c.classe).length; })) html += '<details class="pr-coller"' + (L.every(function (c) { return !elevesDe(c.classe).length; }) ? " open" : "") + '><summary class="note">Coller les listes de plusieurs classes d\'un coup</summary><p class="note">Une ligne « 1D : » (ou juste le nom de la classe) avant chaque liste de noms.</p><textarea id="pr-multi" rows="8" spellcheck="false"></textarea><div class="pr-actions"><button class="petit-bouton plein" data-prmulti="1">Enregistrer les listes</button></div></details>';
+    box.innerHTML = html;
+  }
+  function lireMulti(txt) {
+    var res = {}, cur = null, connues = CLASSES.map(function (n) { return n.toLowerCase(); });
+    txt.split(/\r?\n/).forEach(function (ligne) {
+      var t = ligne.trim(); if (!t) return;
+      var m = /^(.+?)\s*:$/.exec(t), nom = m ? m[1].trim() : (connues.indexOf(t.toLowerCase()) >= 0 ? CLASSES[connues.indexOf(t.toLowerCase())] : null);
+      if (nom) { cur = (CLASSES.filter(function (n) { return n.toLowerCase() === nom.toLowerCase(); })[0]) || nom; res[cur] = res[cur] || []; }
+      else if (cur) res[cur].push(t.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, ""));
+    });
+    return res;
+  }
+  function brancherPres() {
+    var box = $("#presences"); if (!box) return;
+    box.addEventListener("click", function (e) {
+      var cours = e.target.closest(".pr-cours"), t;
+      if ((t = e.target.closest("[data-prclasse]"))) { prChoix = t.dataset.prclasse; presences(); return; }
+      if ((t = e.target.closest("[data-prliste]"))) { prOuvert[t.dataset.prliste] = true; presences(); return; }
+      if ((t = e.target.closest("[data-prferme]"))) { prOuvert[t.dataset.prferme] = false; presences(); return; }
+      if ((t = e.target.closest("[data-prenreg]"))) {
+        var ta = cours.querySelector("textarea"), noms = Array.from(new Set(ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean)));
+        ecrireEleves(t.dataset.prenreg, noms).then(function () { prOuvert[t.dataset.prenreg] = false; return charger(); }).then(presences); return;
+      }
+      if ((t = e.target.closest("[data-prmulti]"))) {
+        var res = lireMulti($("#pr-multi").value), cles = Object.keys(res).filter(function (k) { return res[k].length; });
+        if (!cles.length) return;
+        cles.reduce(function (p, k) { return p.then(function () { return ecrireEleves(k, Array.from(new Set(res[k]))); }); }, Promise.resolve()).then(charger).then(function () { coursDuJour(); presences(); }); return;
+      }
+      if (!cours) return;
+      var cle = cours.dataset.cle, classe = cours.dataset.classe, P = PRES[cle] = PRES[cle] || { c: classe, a: [], r: [] };
+      P.a = P.a || []; P.r = P.r || [];
+      if ((t = e.target.closest("[data-prtous]"))) { P.a = []; P.r = []; P.fait = true; ecrirePres(); presences(); return; }
+      if ((t = e.target.closest("[data-prraz]"))) { delete PRES[cle]; ecrirePres(); presences(); return; }
+      if ((t = e.target.closest(".pr-el"))) {
+        var n = t.dataset.nom, ia = P.a.indexOf(n), ir = P.r.indexOf(n);
+        if (ia < 0 && ir < 0) P.a.push(n); else if (ia >= 0) { P.a.splice(ia, 1); P.r.push(n); } else P.r.splice(ir, 1);
+        P.fait = true; ecrirePres(); presences();
+      }
+    });
   }
 
   /* ---------- Mon horaire ---------- */
@@ -190,7 +277,7 @@
   }
 
   // Retour arrière depuis Leçons ou Suivi : je relis mes données
-  function recharger() { return charger().then(function () { coursDuJour(); grille(); editeur(); editeurSans(); }); }
+  function recharger() { return charger().then(function () { coursDuJour(); grille(); presences(); editeur(); editeurSans(); }); }
   addEventListener("pageshow", function (e) { if (e.persisted) recharger(); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !document.querySelector("#cours-jour input:focus, #cours-jour select:focus, input:focus, textarea:focus")) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
@@ -198,7 +285,7 @@
 
   document.addEventListener("DOMContentLoaded", async function () {
     await charger();
-    coursDuJour(); grille(); editeur(); editeurSans();
+    coursDuJour(); grille(); presences(); brancherPres(); editeur(); editeurSans();
     $("#h-sem").addEventListener("click", function (e) { var b = e.target.closest("[data-sem]"); if (!b) return; semG = +b.dataset.sem; grille(); });
     setInterval(function () { coursDuJour(); grille(); }, 60000); // la période en cours avance toute seule
     // Coller mon horaire : le texte (JSON) que Claude m'a donné, ou un fichier de sauvegarde

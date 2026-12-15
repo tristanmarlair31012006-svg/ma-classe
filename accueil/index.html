@@ -67,6 +67,9 @@
   </details>
   </div>
 
+  <!-- Présences du jour : sous l'horaire -->
+  <div class="carte" id="presences" style="margin-top:16px"></div>
+
   <!-- Sauvegarde et synchro iPad ↔ Mac -->
   <div class="carte" style="margin-top:16px">
     <h2>Sauvegarde et synchro</h2>
@@ -101,6 +104,20 @@
   .badge { font-size: 13px; font-weight: 600; color: var(--c-aujourdhui); margin-left: 4px; }
   :root[data-mode="dark"] .badge { color: #7cc4ef; }
   .petit-bouton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 600 15px/1.2 "Lexend", system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .pr-cours { border-top: 1px solid var(--trait); padding: 14px 0 6px; }
+  .pr-cours:first-of-type { border-top: 0; }
+  .pr-tete { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+  .pr-tete b { font-size: 16px; }
+  .pr-compte { margin-left: auto; font-size: 14px; color: var(--gris); }
+  .pr-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+  .pr-el { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #86b99a; background: #e8f4ec; color: #1f4a30; font: 600 15px/1.2 "Lexend", system-ui, sans-serif; text-align: left; cursor: pointer; }
+  .pr-el[data-e="a"] { border-color: #d98a8a; background: #fbe9e9; color: #7a2323; }
+  .pr-el[data-e="r"] { border-color: #e0b36a; background: #fdf1dc; color: #6b4608; }
+  .pr-el .pr-m { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .pr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .pr-coller textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 15px/1.4 "Lexend", system-ui, sans-serif; }
+  .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .pr-chips .petit-bouton.on { background: var(--encre); color: var(--panneau); border-color: var(--encre); }
   .petit-bouton.plein { background: var(--encre); border-color: var(--encre); color: var(--panneau); }
   .petit-bouton svg { width: 18px; height: 18px; margin-right: 6px; }
   .a-noter { margin: 16px 0 4px; font-size: 16px; }

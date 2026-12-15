@@ -506,3 +506,10 @@ a.btn { text-decoration: none; }
 .lien-recherche .i { width:28px; height:28px; flex:none; }
 .lien-recherche strong { text-decoration:underline; }
 .legende-image { margin:8px 4px 0; color:#555; }
+
+/* Discussion : langue d'origine sous le message traduit */
+.bulle .provenance { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; opacity: .8; }
+.bulle .provenance svg { width: 14px; height: 14px; }
+/* Suivi : petit graphique des 7 derniers jours */
+.graph-jours { margin: 8px 0 0; color: var(--ink, #222); }
+.graph-jours svg { width: 100%; max-width: 220px; height: auto; display: block; }

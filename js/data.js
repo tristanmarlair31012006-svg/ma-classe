@@ -4,11 +4,11 @@
 
 window.DATA = {
   langues: {
-    fr: { nom: "Français", code: "FR", voix: "fr-FR" },
-    uk: { nom: "Українська", code: "UK", voix: "uk-UA" },
-    pl: { nom: "Polski", code: "PL", voix: "pl-PL" },
-    es: { nom: "Español", code: "ES", voix: "es-ES" },
-    rn: { nom: "Ikirundi", code: "RN", voix: null }
+    fr: { nom: "Français", code: "FR", voix: "fr-FR", de: "du français" },
+    uk: { nom: "Українська", code: "UK", voix: "uk-UA", de: "de l'ukrainien" },
+    pl: { nom: "Polski", code: "PL", voix: "pl-PL", de: "du polonais" },
+    es: { nom: "Español", code: "ES", voix: "es-ES", de: "de l'espagnol" },
+    rn: { nom: "Ikirundi", code: "RN", voix: null, de: "du kirundi" }
   },
 
   ui: {

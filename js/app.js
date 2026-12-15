@@ -157,6 +157,7 @@
   function route() { return (location.hash || "#accueil").slice(1); }
   function aller(h) { if (location.hash === "#" + h) rendre(); else location.hash = h; }
   window.addEventListener("hashchange", rendre);
+  window.addEventListener("hashchange", () => { if (route() === "mots") compterAide("mots"); });
 
   function cadre(contenu, espace, actif) {
     document.body.classList.toggle("sans-trad", !S.trad);
@@ -237,6 +238,15 @@
   }
 
   const aujourdhui = () => new Date().toISOString().slice(0, 10);
+  /* Utilisation des aides (traduction, son, Mes mots), comptée par jour pour le suivi du prof. 14 jours gardés. */
+  function compterAide(type) {
+    if (!S.profil) return;
+    const a = S.aides = S.aides || {};
+    const j = a[aujourdhui()] = a[aujourdhui()] || { trad: 0, son: 0, mots: 0 };
+    j[type] = (j[type] || 0) + 1;
+    Object.keys(a).sort().slice(0, -14).forEach(k => delete a[k]);
+    sauver();
+  }
 
   function ecranAccueil() {
     const l = langue();
@@ -574,6 +584,7 @@
         ${C.prof ? `<button class="rond mini" data-supprimer="${m.id}" aria-label="Supprimer ce message">${ic("poubelle")}</button>` : ""}</div>
       <p class="texte-bulle" lang="${lgPrincipal}">${esc(principal)}</p>
       ${frLigne}
+      ${traduit ? `<p class="petit provenance">${ic("langues")} Provient ${esc(D.langues[m.langue].de)}</p>` : ""}
       ${m.erreurTraduction ? `<p class="petit">${ic("alerte")} Traduction indisponible pour ce message.</p>` : ""}
       ${traduit ? `<details><summary>${esc(fr(D.ui.original))} (${D.langues[m.langue].code})</summary><p lang="${m.langue}">${esc(tr_[m.langue] || "")}</p></details>` : ""}
       ${fragile ? `<p class="petit avert">${ic("alerte")} ${esc(fr(D.ui.tradAuto))}</p>` : ""}
@@ -739,10 +750,10 @@
     const d = b.dataset;
 
     if (b.id === "ouvrir-prof") { profOk = false; return aller("prof"); }
-    if (b.id === "bascule-trad") { S.trad = !S.trad; sauver(); return rendre(); }
+    if (b.id === "bascule-trad") { S.trad = !S.trad; if (S.trad) compterAide("trad"); sauver(); return rendre(); }
     if (d.chiffre !== undefined) return saisirChiffre(d.chiffre);
     if (d.effacer !== undefined) { codeSaisi = codeSaisi.slice(0, -1); return ecranCode(); }
-    if (d.dire !== undefined) return parler(d.dire, d.lg);
+    if (d.dire !== undefined) { compterAide("son"); return parler(d.dire, d.lg); }
 
     if (d.humeur) { const j = S.journal[aujourdhui()] = S.journal[aujourdhui()] || {}; j.humeur = j.humeur === d.humeur ? null : d.humeur; sauver(); return rendre(); }
     if (d.hier) { const j = S.journal[aujourdhui()] = S.journal[aujourdhui()] || {}; j.hier = j.hier === d.hier ? null : d.hier; sauver(); rendre(); if (j.hier) parler("Hier, " + fr(D.hier.find(h => h.id === d.hier).t), "fr"); return; }

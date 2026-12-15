@@ -119,7 +119,7 @@
   }
   function presences() {
     var box = $("#presences"); if (!box) return;
-    var d = aujourdhui(), L = coursPres(), html = "<h2>Présences · " + JOURS[d.getDay()] + " " + jjmm(d) + "</h2>";
+    var d = aujourdhui(), L = coursPres(), html = '<div class="pr-tete"><h2 style="margin:0">Présences · ' + JOURS[d.getDay()] + " " + jjmm(d) + '</h2><button class="petit-bouton" data-plan="' + esc(L.length ? L[0].classe : prChoix || "") + '" style="margin-left:auto">Plan de classe</button></div>';
     if (prLien) html += '<div class="pr-cours"><p><b>Listes d\'élèves prêtes :</b> ' + Object.keys(prLien).map(function (k) { return esc(k) + " (" + prLien[k].length + ")"; }).join(", ") + '.</p><div class="pr-actions"><button class="petit-bouton plein" data-prlien="1">Charger les listes</button><button class="petit-bouton" data-prlienno="1">Ignorer</button></div></div>';
     if (!L.length) {
       var tous = CLASSES.length ? CLASSES : [];
@@ -140,7 +140,7 @@
           var e = a.indexOf(n) >= 0 ? "a" : r.indexOf(n) >= 0 ? "r" : "p";
           return '<li><button class="pr-el" data-e="' + e + '" data-nom="' + esc(n) + '" aria-label="' + esc(n) + " : " + (e === "a" ? "absent" : e === "r" ? "en retard" : "présent") + '"><span>' + esc(n) + '</span><span class="pr-m">' + (e === "a" ? "✗ absent" : e === "r" ? "◷ retard" : "✓") + "</span></button></li>";
         }).join("") + '</ul><div class="pr-actions"><button class="petit-bouton plein" data-prtous="1">Tout le monde est présent</button><button class="petit-bouton" data-prraz="1">Remettre à zéro</button><button class="petit-bouton" data-prliste="' + esc(c.classe) + '">Modifier la liste</button></div>' +
-          '<p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
+          '<div class="pr-actions"><button class="petit-bouton" data-plan="' + esc(c.classe) + '">Plan de classe ' + esc(c.classe) + '</button></div><p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
       }
       html += "</div>";
     });
@@ -161,6 +161,10 @@
     var box = $("#presences"); if (!box) return;
     box.addEventListener("click", function (e) {
       var cours = e.target.closest(".pr-cours"), t;
+      if ((t = e.target.closest("[data-plan]"))) {
+        var ab = {}, cl = t.dataset.plan; Object.keys(PRES).forEach(function (k) { var P = PRES[k]; if (P && P.c === cl) { (P.a || []).forEach(function (n) { ab[n] = "a"; }); (P.r || []).forEach(function (n) { if (!ab[n]) ab[n] = "r"; }); } });
+        if (window.PlanClasse) PlanClasse.ouvrir(cl, ab); return;
+      }
       if (e.target.closest("[data-prlienno]")) { prLien = null; presences(); return; }
       if (e.target.closest("[data-prlien]")) {
         var lien = prLien, ks = Object.keys(lien); prLien = null;

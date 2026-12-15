@@ -15,7 +15,7 @@
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   var MATIERES = ["FHGS", "FES", "DASPA"];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
-  var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null;
+  var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null;
   var CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -120,6 +120,7 @@
   function presences() {
     var box = $("#presences"); if (!box) return;
     var d = aujourdhui(), L = coursPres(), html = "<h2>Présences · " + JOURS[d.getDay()] + " " + jjmm(d) + "</h2>";
+    if (prLien) html += '<div class="pr-cours"><p><b>Listes d\'élèves prêtes :</b> ' + Object.keys(prLien).map(function (k) { return esc(k) + " (" + prLien[k].length + ")"; }).join(", ") + '.</p><div class="pr-actions"><button class="petit-bouton plein" data-prlien="1">Charger les listes</button><button class="petit-bouton" data-prlienno="1">Ignorer</button></div></div>';
     if (!L.length) {
       var tous = CLASSES.length ? CLASSES : [];
       html += '<p class="note">Pas de cours dans mon horaire aujourd\'hui. Je peux quand même prendre les présences d\'une classe :</p><div class="pr-chips">' +
@@ -160,6 +161,11 @@
     var box = $("#presences"); if (!box) return;
     box.addEventListener("click", function (e) {
       var cours = e.target.closest(".pr-cours"), t;
+      if (e.target.closest("[data-prlienno]")) { prLien = null; presences(); return; }
+      if (e.target.closest("[data-prlien]")) {
+        var lien = prLien, ks = Object.keys(lien); prLien = null;
+        ks.reduce(function (p, k) { return p.then(function () { return ecrireEleves(k, lien[k]); }); }, Promise.resolve()).then(charger).then(function () { coursDuJour(); presences(); }); return;
+      }
       if ((t = e.target.closest("[data-prclasse]"))) { prChoix = t.dataset.prclasse; presences(); return; }
       if ((t = e.target.closest("[data-prliste]"))) { prOuvert[t.dataset.prliste] = true; presences(); return; }
       if ((t = e.target.closest("[data-prferme]"))) { prOuvert[t.dataset.prferme] = false; presences(); return; }
@@ -319,6 +325,18 @@
         $("#horaire-etat").textContent = "Mon horaire est prêt (" + (lu.cours || []).length + " cours) : je touche Charger.";
         $("#horaire").scrollIntoView({ block: "start" });
       } catch (e) { $("#horaire-etat").textContent = "Ce lien d'horaire est incomplet."; }
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    // Lien « #listes=… » : listes d'élèves dans le lien lui-même (jamais dans le code), je les charge d'un geste
+    var ml = /^#listes=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (ml) {
+      try {
+        var bl = atob(ml[1].replace(/-/g, "+").replace(/_/g, "/")), ul = new Uint8Array(bl.length);
+        for (var j = 0; j < bl.length; j++) ul[j] = bl.charCodeAt(j);
+        var ll = JSON.parse(new TextDecoder().decode(ul)), ok = {};
+        Object.keys(ll).forEach(function (k) { if (Array.isArray(ll[k]) && ll[k].length) ok[k] = ll[k].map(String); });
+        if (Object.keys(ok).length) { prLien = ok; presences(); $("#presences").scrollIntoView({ block: "start" }); }
+      } catch (e) {}
       history.replaceState(null, "", location.pathname + location.search);
     }
     // Horaire vide : j'ouvre directement la carte pour l'encoder ou le coller

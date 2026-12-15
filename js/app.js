@@ -549,11 +549,12 @@
       if (m.type === "bienvenue") {
         const changement = C.prof !== m.prof;
         C.messages = m.historique || []; C.pause = m.pause; C.prof = m.prof;
+        if (C.prof) archiver(C.messages);
         if (changement && route() === "discuter" && deverrouille) { const ta = $("#saisie-chat"); if (ta) C.brouillon = ta.value; return rendre(); }
       }
-      if (m.type === "message") C.messages.push(m);
+      if (m.type === "message") { C.messages.push(m); if (C.prof) archiver([m]); }
       if (m.type === "presence") C.presence = m.liste;
-      if (m.type === "supprime") C.messages = C.messages.filter(x => x.id !== m.id);
+      if (m.type === "supprime") { C.messages = C.messages.filter(x => x.id !== m.id); if (S.archiveChat) { S.archiveChat = S.archiveChat.filter(x => x.id !== m.id); sauver(); } }
       if (m.type === "vide") C.messages = [];
       if (m.type === "pause") C.pause = m.valeur;
       if (m.type === "refus") C.dernierRefus = m.raison;
@@ -564,6 +565,41 @@
       clearTimeout(C.relance);
       C.relance = setTimeout(() => { if (route() === "discuter") connecter(); }, 4000);
     };
+  }
+  /* Archive de la discussion, gardée seulement sur la tablette du prof (le serveur, lui, ne garde rien).
+     « Tout effacer » vide l'écran mais pas l'archive ; un message supprimé par le prof est retiré de l'archive. */
+  const MAX_ARCHIVE = 5000;
+  function archiver(liste) {
+    const a = S.archiveChat = S.archiveChat || [];
+    const ids = new Set(a.map(x => x.id));
+    let ajout = false;
+    liste.forEach(m => { if (m && m.id && !ids.has(m.id)) { a.push({ id: m.id, heure: m.heure, groupe: m.groupe, de: m.de, tablette: m.tablette, langue: m.langue, prof: !!m.prof, traductions: m.traductions || {}, erreurTraduction: !!m.erreurTraduction }); ids.add(m.id); ajout = true; } });
+    if (!ajout) return;
+    a.sort((x, y) => (x.heure || 0) - (y.heure || 0));
+    while (a.length > MAX_ARCHIVE) a.shift();
+    sauver();
+  }
+  function csvDiscussion() {
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const lignes = [["Date", "Heure", "Groupe", "Prénom", "Tablette", "Langue d'origine", "Message original", "Traduction en français", "Traduction indisponible"]];
+    (S.archiveChat || []).forEach(m => {
+      const d = new Date(m.heure || 0);
+      const tr_ = m.traductions || {};
+      lignes.push([d.toLocaleDateString("fr-BE"), d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" }), m.groupe === "classe" ? "Classe" : nomGroupe(m.groupe), m.prof ? "Prof" : m.de, m.tablette, (D.langues[m.langue] || {}).nom || m.langue, tr_[m.langue] || "", m.langue === "fr" ? "" : (tr_.fr || ""), m.erreurTraduction ? "oui" : ""]);
+    });
+    return "\ufeff" + lignes.map(r => r.map(q).join(";")).join("\r\n");
+  }
+  async function sauverDiscussion() {
+    const msg = $("#archive-msg");
+    const n = (S.archiveChat || []).length;
+    if (!n) { if (msg) msg.textContent = "Aucun message à sauvegarder pour l'instant."; return; }
+    const nom = `discussion-classe-${aujourdhui()}.csv`;
+    const blob = new Blob([csvDiscussion()], { type: "text/csv" });
+    try {
+      const f = new File([blob], nom, { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); if (msg) msg.textContent = `${n} messages envoyés. Choisis ton Drive dans la liste.`; return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); if (msg) msg.textContent = `${n} messages téléchargés : ${nom}. Range le fichier dans ton Drive.`; } catch (e) { if (msg) msg.textContent = "La sauvegarde n'a pas marché."; }
   }
   function deconnecter() { clearTimeout(C.relance); if (C.ws) { C.ws.onclose = null; try { C.ws.close(); } catch (e) {} } C.ws = null; C.etat = "deconnecte"; C.messages = []; }
   function envoyerWS(o) { if (C.ws && C.ws.readyState === 1) { C.ws.send(JSON.stringify(o)); return true; } return false; }
@@ -624,7 +660,8 @@
       </div>
       <div class="onglets" role="tablist" style="margin-top:16px">${GROUPES.map(g => `<button class="onglet" role="tab" data-groupe="${g}" aria-selected="${C.groupe === g}">${esc(nomGroupe(g))}</button>`).join("")}</div>
       <div id="presence">${presenceHTML()}</div>
-      ${C.prof ? `<div class="barre-prof"><button class="btn btn-secondaire" data-pause>${C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause"}</button><button class="btn-discret" data-vider>Tout effacer</button></div>` : ""}
+      ${C.prof ? `<div class="barre-prof"><button class="btn btn-secondaire" data-pause>${C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause"}</button><button class="btn-discret" data-vider>Tout effacer</button></div>
+        <div class="barre-prof"><button class="btn btn-secondaire" data-archive>${ic("ok")} Sauvegarder la discussion (${(S.archiveChat || []).length} messages)</button><button class="btn-discret" data-archive-vider>Vider la sauvegarde de cette tablette</button><span class="petit" id="archive-msg" role="status"></span></div>` : ""}
       <p class="petit regle">${texte(D.ui.regleChat)}</p>
       <ul class="fil" id="fil" aria-live="polite">${filHTML()}</ul>
       <div class="compo">
@@ -647,6 +684,7 @@
     $("#presence").innerHTML = presenceHTML();
     $("#pause-msg").innerHTML = C.pause && !C.prof ? `<p class="retour-msg ko">${ic("pause")} ${texte(D.ui.chatPause)}</p>` : "";
     const b = $("#form-chat button"); if (b) b.disabled = C.pause && !C.prof;
+    const ba = $("[data-archive]"); if (ba) ba.innerHTML = `${ic("ok")} Sauvegarder la discussion (${(S.archiveChat || []).length} messages)`;
     const bp = $("[data-pause]"); if (bp) bp.innerHTML = C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause";
     defilerBas();
   }
@@ -764,6 +802,8 @@
     if (d.groupe) { C.groupe = d.groupe; S.groupe = d.groupe; sauver(); envoyerWS({ type: "groupe", groupe: d.groupe }); return rendre(); }
     if (d.amorceChat) { const ta = $("#saisie-chat"); ta.value = (ta.value ? ta.value.trim() + " " : "") + d.amorceChat + " "; C.brouillon = ta.value; ta.focus(); return; }
     if (d.supprimer) return envoyerWS({ type: "supprimer", id: d.supprimer });
+    if (d.archive !== undefined) return sauverDiscussion();
+    if (d.archiveVider !== undefined) { if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = "Touche encore : la sauvegarde de cette tablette sera effacée (fais d'abord une copie)"; return; } S.archiveChat = []; sauver(); return rendre(); }
     if (d.pause !== undefined) return envoyerWS({ type: "pause", valeur: !C.pause });
     if (d.vider !== undefined) { if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = "Touche encore : tout sera effacé"; return; } return envoyerWS({ type: "vider" }); }
     if (d.signal) { S.signal = S.signal === d.signal ? null : d.signal; sauver(); window.scrollTo(0, 0); return rendre(); }

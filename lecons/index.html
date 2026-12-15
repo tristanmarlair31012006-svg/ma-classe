@@ -1862,6 +1862,23 @@ $("#b-noter").onclick=async()=>{
 };
 
 /* ---------- classes ---------- */
+/* Une seule liste de classes pour Leçons, Aujourd'hui et Suivi : j'ajoute ici celles qui viennent d'ailleurs
+   (autre onglet ou appareil, ou « Mes classes » du Suivi), sans rien enlever de ce qui est déjà là. */
+async function fusionnerClasses(){
+  if(!DB)return false;let ch=false;
+  try{
+    const s=await DB.doc("meta/classes").get(),l=s.exists?(s.data()||{}).list:null;
+    if(Array.isArray(l))for(const c of l)if(c&&c.id&&c.nom&&!CLASSES.some(x=>x.id===c.id||x.nom===c.nom)){CLASSES.push(clone(c));ch=true}
+    const a=await DB.doc("carnet/classes").get(),v=a.exists?(a.data()||{}).v:null;
+    if(Array.isArray(v))for(const c of v){const nom=c&&String(c.nom||"").trim();
+      if(nom&&nom!=="Nouvelle classe"&&!CLASSES.some(x=>x.nom===nom)){CLASSES.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),nom,eleves:[],deja:[]});ch=true}}
+    if(ch)sauverClasses();
+  }catch(e){}
+  return ch;
+}
+async function actualiserClasses(){if(await fusionnerClasses()&&VUE==="classes")accueil()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")actualiserClasses()});
+addEventListener("pageshow",e=>{if(e.persisted)actualiserClasses()});
 $("#b-retour-cl").onclick=()=>{VUE="classes";accueil();scrollTo(0,0)};
 $("#b-modif").onclick=()=>{MODIF=true;accueil()};
 $("#b-modif-fin").onclick=()=>{MODIF=false;accueil()};
@@ -2304,6 +2321,7 @@ async function prechargerImages(ls){
   try{
     const s=await DB.doc("meta/classes").get();
     if(s.exists){const l=(s.data()||{}).list;if(Array.isArray(l)&&l.length)CLASSES=l}else sauverClasses();
+    await fusionnerClasses();
     LECONS=(await DB.collection("lecons").get()).map(d=>({...(d.data()||{}),id:d.id})).filter(l=>Array.isArray(l.pages)&&l.pages.length);
     await prechargerImages(LECONS);
     await chargerProg();

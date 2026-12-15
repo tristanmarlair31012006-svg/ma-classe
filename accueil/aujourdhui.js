@@ -192,6 +192,7 @@
   // Retour arrière depuis Leçons ou Suivi : je relis mes données
   function recharger() { return charger().then(function () { coursDuJour(); grille(); editeur(); editeurSans(); }); }
   addEventListener("pageshow", function (e) { if (e.persisted) recharger(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !document.querySelector("#cours-jour input:focus, #cours-jour select:focus, input:focus, textarea:focus")) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
   window.Aujourdhui = { recharger: recharger };
 

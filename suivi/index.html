@@ -217,11 +217,32 @@ const pill=document.getElementById('st-pill');
 const pillT=(t,bad)=>{pill.textContent=t;pill.classList.toggle('dirty',!!bad)};
 function mark(){dirty=true;lastEdit=Date.now();pillT('Enregistrement…');try{localStorage.setItem('stageM1-draft',JSON.stringify({t:Date.now(),s:S}))}catch(e){}clearTimeout(tmr);tmr=setTimeout(save,700)}
 function setPill(){pillT(dirty?'Enregistrement…':'Gardé sur cet appareil')}
+/* Une seule liste de classes pour Leçons, Aujourd'hui et Suivi : chaque classe du Suivi garde le lien (lid) vers la classe de Leçons.
+   Ajout dans un sens ou dans l'autre ; rien n'est supprimé, aucune fiche d'élève n'est touchée. */
+const nouvelleClasse=nom=>({id:'c'+Date.now()+Math.random().toString(36).slice(2,5),nom,disc:'',eleves:[],evals:[],periodes:[]});
+async function syncClasses(){
+  if(!DB)return false;
+  try{
+    const s=await DB.doc('meta/classes').get();if(!s.exists)return false;
+    const M=JSON.parse(JSON.stringify((s.data()||{}).list||[]));let chM=false,chS=false;
+    for(const m of M){if(!m||!m.nom||S.classes.some(c=>c.lid===m.id))continue;
+      const meme=S.classes.find(c=>!c.lid&&c.nom===m.nom);
+      if(meme)meme.lid=m.id;else S.classes.push({...nouvelleClasse(m.nom),lid:m.id});chS=true}
+    for(const c of S.classes){if(c.lid||!c.nom||c.nom==='Nouvelle classe')continue;
+      const m=M.find(x=>x.nom===c.nom);
+      if(m)c.lid=m.id;else{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);M.push({id,nom:c.nom,eleves:[],deja:[]});c.lid=id;chM=true}
+      chS=true}
+    if(chM)await DB.doc('meta/classes').set({list:M});
+    return chS;
+  }catch(e){return false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty)syncClasses().then(ch=>{if(ch){mark();softRender()}})});
 async function save(){
   clearTimeout(tmr);
   if(!DB){dirty=false;setPill();return}
   if(busy){tmr=setTimeout(save,400);return}
   busy=true;let fail=false;
+  await syncClasses();
   for(const k of SECS){const js=JSON.stringify(S[k]);if(js===LAST[k])continue;try{await REFS[k].set({v:JSON.parse(js)});LAST[k]=js}catch(e){fail=true;if(MesDonnees.estPlein(e)){busy=false;pillT('Plus de place sur l\'appareil',true);return}}}
   busy=false;
   if(fail){pillT('Échec, nouvel essai…',true);tmr=setTimeout(save,2000);return}
@@ -1024,6 +1045,7 @@ AS={ // fichiers déposés : gardés sur l'appareil
     }
     await chargerMem();
     try{const h=await MesDonnees.doc('commun/horaire').get();HOR=h.exists?(h.data().cours||[]):[];const k=await MesDonnees.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
+    if(await syncClasses())dirty=true;
     noterCeCours();
     migrerSeq();
     await chargerFichiers();

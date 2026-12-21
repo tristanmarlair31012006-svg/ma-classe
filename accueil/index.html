@@ -82,8 +82,11 @@
     </div>
     <p class="note" id="sauv-etat" aria-live="polite"></p>
     <p class="note">Le fichier contient les prénoms et les notes de mes élèves : je le garde dans un endroit privé (iCloud Drive, mon OneDrive), jamais dans un dossier partagé.</p>
+    <p class="note">Mac → iPad : « Exporter tout » sur le Mac, puis « Importer une sauvegarde » sur l'iPad, <b>depuis l'icône Mes outils</b> (Safari et l'icône n'ont pas les mêmes données). Les classes, élèves, présences et profils des deux appareils sont réunis.</p>
+    <p class="note" id="version-app"></p>
   </div>
 </main>
+<script>fetch("/sw.js",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/VERSION = "([^"]+)"/.exec(t);if(m)document.getElementById("version-app").textContent="Version de l'appli : "+m[1]}).catch(function(){});</script>
 
 <style>
   .etiquette { margin: 36px 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }

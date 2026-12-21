@@ -79,6 +79,30 @@
     etat(fait ? "Sauvegarde prête : " + docs.length + " documents, " + fichiers.length + " fichiers (" + Math.max(1, Math.round(f.size / 1048576)) + " Mo)." : "Sauvegarde annulée.");
   }
 
+  /* Réunir deux versions d'un même document (ici = cet appareil, la = la sauvegarde). null = pas concerné. */
+  function reunir(k, ici, la) {
+    var recent = (la.maj || 0) > (ici.maj || 0), A = JSON.parse(JSON.stringify(recent ? ici.d : la.d)), B = JSON.parse(JSON.stringify(recent ? la.d : ici.d)); // B = la plus récente
+    if (k === "meta/classes" && Array.isArray(A.list) && Array.isArray(B.list)) {
+      var L = B.list;
+      A.list.forEach(function (c) {
+        if (!c || !c.nom) return;
+        var m = L.filter(function (x) { return x.nom === c.nom; })[0];
+        if (!m) { L.push(c); return; }
+        m.eleves = m.eleves || []; (c.eleves || []).forEach(function (n) { if (m.eleves.indexOf(n) < 0) m.eleves.push(n); });
+      });
+      return B;
+    }
+    if (k === "carnet/classes" && Array.isArray(A.v) && Array.isArray(B.v)) {
+      A.v.forEach(function (c) { if (c && !B.v.some(function (x) { return x.id === c.id || (c.nom && c.nom !== "Nouvelle classe" && x.nom === c.nom); })) B.v.push(c); });
+      return B;
+    }
+    if (/^(profils|presences)\//.test(k) && A && B && typeof A === "object" && typeof B === "object" && !Array.isArray(A)) {
+      Object.keys(A).forEach(function (x) { if (!(x in B)) B[x] = A[x]; });
+      return B;
+    }
+    return null;
+  }
+
   async function importer(fichier, etat) {
     etat("Je lis la sauvegarde…");
     var j;
@@ -86,11 +110,14 @@
     if (!j || j.format !== "mes-outils" || !j.docs) { etat("Ce fichier n'est pas une sauvegarde de Mes outils."); return; }
     var db = await ouvrir(), nouveaux = 0, plusRecents = 0, gardes = 0, nf = 0;
     var cles = Object.keys(j.docs);
-    // Documents : le plus récent gagne
+    // Documents : le plus récent gagne, sauf les classes, élèves, profils et présences, qu'on réunit
+    // (sinon la liste vide créée en ouvrant l'appli sur l'iPad écraserait celle du Mac, ou l'inverse)
     for (var i = 0; i < cles.length; i++) {
       var k = cles[i], v = j.docs[k];
       var actuel = await new Promise(function (ok) { var r = db.transaction("docs").objectStore("docs").get(k); r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ok(undefined); }; });
-      if (actuel === undefined) nouveaux++;
+      var mix = actuel !== undefined && v && v.d && actuel.d ? reunir(k, actuel, v) : null;
+      if (mix) { if (JSON.stringify(mix) === JSON.stringify(actuel.d)) { gardes++; continue; } v = { d: mix, maj: Date.now() }; plusRecents++; }
+      else if (actuel === undefined) nouveaux++;
       else if ((v && v.maj || 0) > (actuel.maj || 0)) plusRecents++;
       else { gardes++; continue; }
       await new Promise(function (ok, ko) { var t = db.transaction("docs", "readwrite"); t.objectStore("docs").put(v, k); t.oncomplete = ok; t.onerror = function () { ko(t.error); }; });

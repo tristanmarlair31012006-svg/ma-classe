@@ -15,5 +15,5 @@ tag = "v1"
 new_sqlite_classes = ["Coffre"]
 
 [vars]
-# Seules ces deux adresses peuvent parler au serveur depuis un navigateur.
-ORIGINES = "https://ma-classe-arh-daspa.pages.dev,https://essai.ma-classe-arh-daspa.pages.dev"
+# Seules ces adresses peuvent parler au serveur depuis un navigateur.
+ORIGINES = "https://ma-classe-arh-daspa.pages.dev,https://maclassetm.pages.dev,https://essai.ma-classe-arh-daspa.pages.dev"

@@ -1,6 +1,6 @@
 # Mettre l'app en ligne
 
-Adresse de l'app : **https://ma-classe-arh-daspa.pages.dev**
+Adresse de l'app : **https://maclassetm.pages.dev** (adresse courte). La première adresse, https://ma-classe-arh-daspa.pages.dev, reste en ligne avec la même version pour les iPads déjà installés. Les données d'un appareil sont propres à chaque adresse : une tablette garde toujours la même.
 
 L'app est hébergée gratuitement par **Cloudflare Pages**. Elle se met à jour toute seule à chaque changement sur GitHub. Le même compte Cloudflare sert pour le serveur de la classe (discussion et suivi, voir `serveur/LISEZMOI.md`).
 

@@ -1,4 +1,5 @@
-# Met l'app en ligne sur Cloudflare Pages : https://ma-classe-arh-daspa.pages.dev
+# Met l'app en ligne sur Cloudflare Pages : https://maclassetm.pages.dev (adresse courte)
+# et https://ma-classe-arh-daspa.pages.dev (première adresse, gardée pour les iPads déjà installés).
 # Se lance tout seul à chaque changement de l'app, ou à la main (onglet Actions → « Run workflow »).
 # Utilise les mêmes secrets que le serveur : CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID.
 # Seuls les fichiers de l'app sont publiés (pas le dossier serveur/ ni les guides).
@@ -13,6 +14,7 @@ on:
 
 env:
   PROJET: ma-classe-arh-daspa
+  COURT: maclassetm
 
 jobs:
   publier:
@@ -52,3 +54,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 pages deploy _site --project-name "$PROJET" --branch "${{ github.ref_name }}" --commit-dirty=true
+      # Adresse courte : la même appli, seulement pour la version finale (branche main)
+      - name: Publier à l'adresse courte
+        if: steps.verif.outputs.ok == '1' && github.ref_name == 'main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages project create "$COURT" --production-branch main || true
+          npx --yes wrangler@4 pages deploy _site --project-name "$COURT" --branch main --commit-dirty=true
+          npx --yes wrangler@4 pages project list
+      - name: Vérifier ce qui est en ligne
+        if: steps.verif.outputs.ok == '1' && github.ref_name == 'main'
+        run: |
+          echo "attendu : $(grep -o 'VERSION = "[^"]*"' sw.js)"
+          sleep 20
+          for U in "$PROJET" "$COURT"; do
+            echo "$U : $(curl -s "https://$U.pages.dev/sw.js?$(date +%s)" | grep -o 'VERSION = "[^"]*"')"
+            for P in / /accueil/ /lecons/ /suivi/ /memoire/ /daspa/; do echo "  $P $(curl -s "https://$U.pages.dev$P" | grep -o '<title>[^<]*' | head -1)"; done
+          done

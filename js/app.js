@@ -29,7 +29,19 @@
   function tr(o) {
     const l = langue();
     if (l === "fr" || !o) return null;
+    if (l === "rn" && !o.rn) return o.fr ? RN[String(o.fr).split("|")[0]] || null : null;
     return choisirGenre(o[l]);
+  }
+  /* Kirundi : textes traduits automatiquement (js/langues/rn.json) puis corrigés (js/langues/rn-relu.json, prioritaire).
+     Chargés seulement sur les tablettes réglées en kirundi. */
+  let RN = {}, rnCharge = false;
+  async function chargerRn() {
+    if (langue() !== "rn" || rnCharge) return;
+    rnCharge = true;
+    const lire = f => fetch("js/langues/" + f).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const [auto, relu] = await Promise.all([lire("rn.json"), lire("rn-relu.json")]);
+    RN = Object.assign({}, auto, relu);
+    if (Object.keys(RN).length) rendre();
   }
   // Mise en forme du verbe en MAJUSCULES : on met en gras les mots tout en capitales.
   const grasVerbes = s => esc(s).replace(/(^|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])([A-ZÀ-ÖØ-ÞА-ЯІЇЄҐĄĆĘŁŃÓŚŹŻÑ]{3,})(?=$|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])/g, "$1<b>$2</b>");
@@ -171,6 +183,7 @@
         <span class="qui">${p ? `<b>${esc(p.prenom)}</b>, tablette n° ${esc(p.tablette)}` : "Mode découverte"}</span>
         ${l !== "fr" ? `<button class="langue" id="bascule-trad" aria-pressed="${S.trad}" aria-label="Afficher ou masquer la traduction">${ic("langues")}<span class="code">FR</span><span class="code trad-code">${D.langues[l].code}</span></button>` : ""}
       </header>
+      ${l === "rn" && S.trad && Object.keys(RN).length ? `<p class="avis-rn">${esc(fr(D.ui.rnAuto))}</p>` : ""}
       <main data-espace="${espace || ""}"${(() => { const n = window.LECONS && LECONS.chapDeRoute ? LECONS.chapDeRoute(location.hash) : -1; return n >= 0 ? ` data-chap="${n}"` : ""; })()}>${contenu}</main>
       <nav class="nav">${nav.map(([h, i, k, e]) => `<a href="#${h}" data-espace="${e}" ${actif === h ? 'aria-current="page"' : ""}>${ic(i)}<span>${esc(fr(D.ui[k]))}</span>${l !== "fr" && tr(D.ui[k]) ? `<span class="trad" lang="${l}">${esc(tr(D.ui[k]))}</span>` : ""}</a>`).join("")}</nav>
       <button class="coin-prof" id="ouvrir-prof">Prof</button>`;
@@ -526,7 +539,7 @@
   const GROUPES = ["classe", "g1", "g2", "g3", "g4", "g5", "g6"];
   const C = { etat: "deconnecte", messages: [], presence: [], pause: false, prof: false, groupe: S.groupe || "classe", ws: null, relance: null, brouillon: "" };
   const nomGroupe = g => g === "classe" ? fr(D.ui.toutLaClasse) : `${fr(D.ui.groupe)} ${g.slice(1)}`;
-  const reglages = () => S.discussion || {};
+  const reglages = () => Object.assign({}, S.discussion, { serveur: (S.discussion || {}).serveur || D.serveur });
   const estConfigure = () => !!(reglages().serveur && reglages().codeClasse);
 
   function connecter() {
@@ -547,7 +560,10 @@
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.type === "bienvenue") {
         const changement = C.prof !== m.prof;
-        C.messages = m.historique || []; C.pause = m.pause; C.prof = m.prof;
+        // Après une mise en veille, le serveur a oublié les messages : on garde ceux déjà reçus sur cet iPad (3 heures).
+        const h = m.historique || [], r = m.retraits || {}, ids = new Set(h.map(x => x.id).concat(r.ids || []));
+        C.messages = C.messages.filter(x => !ids.has(x.id) && x.heure > Math.max(r.videA || 0, Date.now() - 3 * 3600000)).concat(h).sort((a, b) => a.heure - b.heure);
+        C.pause = m.pause; C.prof = m.prof;
         if (C.prof) archiver(C.messages);
         if (changement && route() === "discuter" && deverrouille) { const ta = $("#saisie-chat"); if (ta) C.brouillon = ta.value; return rendre(); }
       }
@@ -556,7 +572,12 @@
       if (m.type === "supprime") { C.messages = C.messages.filter(x => x.id !== m.id); if (S.archiveChat) { S.archiveChat = S.archiveChat.filter(x => x.id !== m.id); sauver(); } }
       if (m.type === "vide") C.messages = [];
       if (m.type === "pause") C.pause = m.valeur;
-      if (m.type === "refus") C.dernierRefus = m.raison;
+      if (m.type === "refus") {
+        const ta = $("#saisie-chat"); // le message refusé revient dans la case : rien n'est perdu
+        if (ta && !ta.value) ta.value = C.envoye || "";
+        C.refus = m.raison === "trop-vite" ? "tropVite" : "chatPause";
+        setTimeout(() => { C.refus = null; majDiscussion(); }, 3500);
+      }
       majDiscussion();
     };
     C.ws.onclose = () => {
@@ -620,7 +641,7 @@
       <p class="texte-bulle" lang="${lgPrincipal}">${esc(principal)}</p>
       ${frLigne}
       ${traduit ? `<p class="petit provenance">${ic("langues")} Provient ${esc(D.langues[m.langue].de)}</p>` : ""}
-      ${m.erreurTraduction ? `<p class="petit">${ic("alerte")} Traduction indisponible pour ce message.</p>` : ""}
+      ${traduit && !tr_[l] ? `<p class="petit">${ic("alerte")} <span>${texte(D.ui.pasTraduit)}</span></p>` : ""}
       ${traduit ? `<details><summary>${esc(fr(D.ui.original))} (${D.langues[m.langue].code})</summary><p lang="${m.langue}">${esc(tr_[m.langue] || "")}</p></details>` : ""}
       ${fragile ? `<p class="petit avert">${ic("alerte")} ${esc(fr(D.ui.tradAuto))}</p>` : ""}
       <div class="outils-bulle">
@@ -647,9 +668,10 @@
   function presenceHTML() {
     const ici = C.presence.filter(p => C.prof || p.groupe === C.groupe || p.prof);
     if (!ici.length) return "";
-    return `<p class="presence">${ic("users")} ${ici.map(p => `${esc(p.prenom)} <span class="code-lg">${D.langues[p.langue] ? D.langues[p.langue].code : "?"}</span>`).join(" · ")}</p>`;
+    return `<p class="presence">${ic("users")} ${ici.map(p => `${esc(p.prenom)} <span class="code-lg">${D.langues[p.langue] ? D.langues[p.langue].code : "?"}</span>`).join(" ")}</p>`;
   }
 
+  const messageChat = () => C.pause && !C.prof ? `<p class="retour-msg ko">${ic("pause")} ${texte(D.ui.chatPause)}</p>` : C.refus ? `<p class="retour-msg ko">${ic("alerte")} <span>${texte(D.ui[C.refus])}</span></p>` : "";
   function ecranDiscuter() {
     if (C.etat === "deconnecte" || C.etat === "essai") connecter();
     cadre(`
@@ -665,7 +687,7 @@
       <ul class="fil" id="fil" aria-live="polite">${filHTML()}</ul>
       <div class="compo">
         <div class="amorces">${D.amorcesChat.map(a => `<button class="amorce" data-amorce-chat="${esc(a)}">${esc(a)}…</button>`).join("")}</div>
-        <div id="pause-msg">${C.pause && !C.prof ? `<p class="retour-msg ko">${ic("pause")} ${texte(D.ui.chatPause)}</p>` : ""}</div>
+        <div id="pause-msg">${messageChat()}</div>
         <form id="form-chat" class="ligne-compo">
           <textarea id="saisie-chat" rows="2" maxlength="300" aria-label="Ton message" placeholder="${esc(D.langues[langue()].nom)}…"></textarea>
           <button class="btn btn-principal" data-espace="social" ${C.pause && !C.prof ? "disabled" : ""}>${ic("envoyer")} ${esc(fr(D.ui.envoyer))}</button>
@@ -681,7 +703,7 @@
     f.innerHTML = filHTML();
     $("#etat-chat").innerHTML = etatHTML();
     $("#presence").innerHTML = presenceHTML();
-    $("#pause-msg").innerHTML = C.pause && !C.prof ? `<p class="retour-msg ko">${ic("pause")} ${texte(D.ui.chatPause)}</p>` : "";
+    $("#pause-msg").innerHTML = messageChat();
     const b = $("#form-chat button"); if (b) b.disabled = C.pause && !C.prof;
     const ba = $("[data-archive]"); if (ba) ba.innerHTML = `${ic("ok")} Sauvegarder la discussion (${(S.archiveChat || []).length} messages)`;
     const bp = $("[data-pause]"); if (bp) bp.innerHTML = C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause";
@@ -694,7 +716,7 @@
     if (C.etat === "essai") {
       // Mode essai : le message reste sur la tablette, sans traduction.
       C.messages.push({ id: String(Date.now()), de: S.profil.prenom, tablette: S.profil.tablette, langue: langue(), groupe: C.groupe, traductions: { [langue()]: t }, heure: Date.now() });
-    } else if (!envoyerWS({ type: "message", texte: t })) return majDiscussion();
+    } else { if (!envoyerWS({ type: "message", texte: t })) return majDiscussion(); C.envoye = t; }
     ta.value = ""; C.brouillon = "";
     majDiscussion();
   }
@@ -722,13 +744,14 @@
       <label>Code secret de l'élève (4 chiffres)<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required value="${esc(p.code)}"></label>
       <label>Nouveau code prof (laisser vide pour garder)<input name="codeProf" inputmode="numeric" autocomplete="off"></label>
       <h2 style="margin-top:8px">Serveur de la classe (discussion et suivi)</h2>
-      <label>Adresse du serveur<input name="serveur" placeholder="https://daspa-discussion.….workers.dev" value="${esc((S.discussion || {}).serveur || "")}"></label>
+      <label>Adresse du serveur (déjà remplie)<input name="serveur" value="${esc(reglages().serveur || "")}"></label>
       <label>Code de la classe<input name="codeClasse" autocomplete="off" value="${esc((S.discussion || {}).codeClasse || "")}"></label>
       <label>Clé prof (uniquement sur la tablette du prof : modération et suivi)<input name="clePof" type="password" autocomplete="off" value="${esc((S.discussion || {}).clePof || "")}"></label>
       <div class="ligne-boutons">
         <button type="button" class="btn btn-secondaire" id="demo">Profil de démonstration</button>
         <button class="btn btn-principal" style="--espace:var(--ink)">Enregistrer</button>
       </div>
+      ${S.discussion && S.discussion.clePof ? `<div class="ligne-boutons"><button type="button" class="btn btn-secondaire" id="tester-chat">Tester la discussion et les traductions</button></div><div id="test-chat" class="test-chat" role="status"></div>` : `<p class="petit">Pour tester les traductions : enregistre d'abord la clé prof sur cette tablette, puis reviens ici.</p>`}
       <h2 style="margin-top:8px">Suivi de la classe</h2>
       <p class="petit">La progression de chaque élève, tes feedbacks et le cahier de cotes. Il faut l'adresse du serveur, le code de la classe et la clé prof.</p>
       <div class="ligne-boutons"><a class="btn btn-principal" style="--espace:var(--ink)" href="#suivi">Ouvrir le suivi de la classe</a></div>
@@ -746,6 +769,23 @@
       </div>
       <p class="petit">${S.discussion && S.discussion.serveur && S.discussion.codeClasse ? "Envoyé au serveur de la classe (Europe) : prénom, numéro de tablette et avancement dans les leçons, pour le suivi du prof. Le reste (créations, humeur, réponses, dico) reste sur cette tablette." : "Les données restent sur cette tablette. Rien n'est envoyé sur Internet."}<br>Pictogrammes : ARASAAC (Gobierno de Aragón, Sergio Palao), licence CC BY-NC-SA.</p>
     </form></div></main>`;
+  }
+
+  /* Test du serveur, en clair : chaque ligne dit ce qui marche et quoi faire sinon. */
+  async function testerChat() {
+    const z = $("#test-chat"), r = reglages();
+    const ligne = (ok, t) => `<p class="${ok ? "ok" : "ko"}">${ic(ok ? "ok" : "x")} <span>${t}</span></p>`;
+    z.innerHTML = `<p>Test en cours…</p>`;
+    let rep;
+    try { rep = await fetch(r.serveur.replace(/\/+$/, "") + "/prof/test?" + new URLSearchParams({ classe: r.codeClasse || "", cleprof: r.clePof || "" })); }
+    catch (e) { z.innerHTML = ligne(false, "Le serveur ne répond pas, ou cette adresse de l'app n'est pas autorisée. Vérifie le wifi et l'adresse du serveur."); return; }
+    if (rep.status === 403) { const j = await rep.json().catch(() => ({})); z.innerHTML = ligne(true, "Le serveur répond.") + ligne(false, j.erreur === "code-classe" ? "Le code de la classe est faux." : j.erreur === "cle-prof" ? "La clé prof est fausse." : "Cette adresse de l'app n'est pas autorisée par le serveur."); return; }
+    if (rep.status === 404) { z.innerHTML = ligne(true, "Le serveur répond.") + ligne(false, "Il a encore l'ancienne version : elle sera remplacée à la prochaine mise en ligne sur main."); return; }
+    if (!rep.ok) { z.innerHTML = ligne(false, `Le serveur a répondu par une erreur (${rep.status}).`); return; }
+    const j = await rep.json();
+    z.innerHTML = ligne(true, "Serveur, code de la classe et clé prof : tout est bon.")
+      + (j.cle ? "" : ligne(false, "Pas de clé de traduction : les messages passent, mais restent dans la langue de l'élève. Ajoute AZURE_CLE et AZURE_REGION dans les Secrets GitHub."))
+      + (j.cle ? Object.entries(D.langues).filter(([k]) => k !== "fr").map(([k, v]) => j.textes[k] ? ligne(true, `${esc(v.nom)} : ${esc(j.textes[k])}`) : ligne(false, `${esc(v.nom)} : ${/401|403/.test(j.raisons[k] || "") ? "la clé ou la région Azure est refusée" : esc(j.raisons[k] || "pas de réponse")}`)).join("") : "");
   }
 
   /* ---------- Sauvegarde / restauration ---------- */
@@ -833,6 +873,7 @@
       return aller("accueil");
     }
     if (b.id === "sauvegarder") return sauvegarder();
+    if (b.id === "tester-chat") return testerChat();
     if (b.id === "reinit") {
       if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = "Touche encore pour confirmer : tout sera effacé"; return; }
       S = { profil: null, codeProf: S.codeProf, journal: {}, progres: {}, dico: [], reponses: {}, trad: true, signal: null };
@@ -867,7 +908,7 @@
       S.profil = { tablette: f.get("tablette").trim(), prenom: f.get("prenom").trim(), langue: f.get("langue"), genre: f.get("genre"), code: f.get("code").trim() };
       if (f.get("codeProf").trim()) S.codeProf = f.get("codeProf").trim();
       S.discussion = { serveur: f.get("serveur").trim(), codeClasse: f.get("codeClasse").trim(), clePof: f.get("clePof").trim() };
-      deconnecter();
+      deconnecter(); rnCharge = false; chargerRn();
       sauver(); setDeverrouille(false); profOk = false; aller("accueil");
     }
   });
@@ -883,4 +924,5 @@
   };
 
   rendre();
+  chargerRn();
 })();

@@ -1,0 +1,1 @@
+{ "name": "kirundi-ma-classe", "private": true, "type": "module", "dependencies": { "acorn": "^8" } }

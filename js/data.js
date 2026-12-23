@@ -11,7 +11,13 @@ window.DATA = {
     rn: { nom: "Ikirundi", code: "RN", voix: null, de: "du kirundi" }
   },
 
+  // Serveur de la classe (discussion traduite et suivi) : adresse déjà remplie sur chaque iPad, il ne reste que le code de la classe.
+  serveur: "https://daspa-discussion.tristanmarlair31012006.workers.dev",
+
   ui: {
+    rnAuto: { fr: "Kirundi : traduction automatique, elle peut se tromper.", uk: "Кірунді: автоматичний переклад, можливі помилки.", pl: "Kirundi: tłumaczenie automatyczne, może się mylić.", es: "Kirundi: traducción automática, puede equivocarse.", rn: null },
+    tropVite: { fr: "Attends un instant avant d'envoyer un autre message.", uk: "Зачекай трохи, перш ніж надіслати ще одне повідомлення.", pl: "Poczekaj chwilę przed wysłaniem kolejnej wiadomości.", es: "Espera un momento antes de enviar otro mensaje.", rn: null },
+    pasTraduit: { fr: "Pas traduit dans ta langue pour l'instant.", uk: "Поки що не перекладено твоєю мовою.", pl: "Na razie bez tłumaczenia na twój język.", es: "Por ahora no está traducido a tu idioma.", rn: null },
     accueil: { fr: "Accueil", uk: "Головна", pl: "Start", es: "Inicio", rn: null },
     lecons: { fr: "Leçons", uk: "Уроки", pl: "Lekcje", es: "Lecciones", rn: null },
     atelier: { fr: "Atelier", uk: "Майстерня", pl: "Pracownia", es: "Taller", rn: null },

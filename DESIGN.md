@@ -168,3 +168,10 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - Au bout de la route d'histoire et de géographie. S'ouvre quand tous les modules d'une des deux cartes sont réussis.
 - Sept lieux réels : un fait, une question, une phrase à raconter. « Mon guide de Huy » rassemble les phrases.
 - Fond `img/carte/huy.webp`, fait par `outils-dessin/huy.py` à partir de `img/geo/carte-huy-plan.svg` (OpenStreetMap, ODbL : garder le crédit).
+
+## 17. Kirundi et discussion
+
+- `rn` reste à `null` dans les textes : le kirundi vient de `js/langues/rn.json` (automatique) et `rn-relu.json` (corrigé, prioritaire). Ne rien écrire à la main dans `rn.json`.
+- Tant que c'est automatique, l'app le dit en haut de page (`D.ui.rnAuto`).
+- Un nouveau texte de l'app se traduit en relançant le workflow « Kirundi ».
+- Discussion : la case pour écrire reste visible sans défiler. Un message refusé revient dans la case, avec la raison.

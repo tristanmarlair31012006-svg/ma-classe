@@ -28,7 +28,7 @@
   ];
   const TYPE = { bravo: { ic: "trophee", nom: "Bravo" }, info: { ic: "megaphone", nom: "Conseil" }, attention: { ic: "ampoule", nom: "Attention" } };
 
-  const reglages = () => A.S.discussion || {};
+  const reglages = () => Object.assign({}, A.S.discussion, { serveur: (A.S.discussion || {}).serveur || A.D.serveur });
   const configure = () => !!(reglages().serveur && reglages().codeClasse);
   const estProf = () => !!reglages().clePof;
   const base = () => reglages().serveur.replace(/\/+$/, "");

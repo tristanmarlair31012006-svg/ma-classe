@@ -519,3 +519,14 @@ a.rond { color: var(--ink); }
 .graph-jours { margin: 8px 0 0; color: var(--ink, #222); }
 .graph-jours svg { width: 100%; max-width: 220px; height: auto; display: block; }
 [hidden] { display: none !important; }
+
+/* Kirundi automatique ; test du serveur (mode prof) */
+.avis-rn { margin: 0 var(--s-5) var(--s-2); font: 400 15px/21px var(--font-fr); color: var(--ink-muted); }
+.test-chat { display: grid; gap: 8px; } .test-chat p { display: flex; gap: 8px; font: 400 17px/24px var(--font-fr); }
+.test-chat .ok svg { color: var(--ok); } .test-chat .ko svg { color: var(--erreur); }
+/* Discussion : la case pour écrire reste visible sans défiler, même sur un iPad en paysage */
+.fil { height: auto; min-height: 150px; max-height: none; }
+@media (min-width: 700px) { .fil { height: calc(100dvh - 590px); min-height: 190px; } .amorces { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .amorces > * { flex: none; } }
+.compo:has(#pause-msg > *) .amorces { display: none; }
+#pause-msg .retour-msg { margin: 0 0 var(--s-2); padding: 8px 14px; }
+@media (min-width: 700px) { .bulle .outils-bulle { margin-top: 4px; } .chat-tete h1 { margin: 0; } }

@@ -61,6 +61,13 @@ export class Classe {
     this.env = env;
     this.historique = []; // en mémoire seulement
     this.enPause = false;
+    // La pause survit à une mise en veille du serveur (les messages, eux, ne sont jamais écrits).
+    // On retient aussi quels messages le prof a retirés (leur numéro seulement) : un iPad revenu en ligne les efface à son tour.
+    this.retraits = { ids: [], videA: 0 };
+    ctx.blockConcurrencyWhile(async () => {
+      this.enPause = !!(await ctx.storage.get("pause"));
+      this.retraits = (await ctx.storage.get("retraits")) || this.retraits;
+    });
   }
 
   async fetch(req) {
@@ -84,6 +91,7 @@ export class Classe {
     serveur.send(JSON.stringify({
       type: "bienvenue",
       pause: this.enPause,
+      retraits: this.retraits,
       prof,
       historique: this.historique.filter(m => prof || m.groupe === groupe)
     }));
@@ -111,20 +119,25 @@ export class Classe {
     // Actions réservées au prof
     if (info.prof && m.type === "supprimer") {
       this.historique = this.historique.filter(x => x.id !== m.id);
+      this.retraits.ids = [...this.retraits.ids, String(m.id).slice(0, 40)].slice(-200);
+      await this.ctx.storage.put("retraits", this.retraits);
       return this.envoyer(() => true, { type: "supprime", id: m.id });
     }
     if (info.prof && m.type === "vider") {
       this.historique = [];
+      this.retraits = { ids: [], videA: Date.now() };
+      await this.ctx.storage.put("retraits", this.retraits);
       return this.envoyer(() => true, { type: "vide" });
     }
     if (info.prof && m.type === "pause") {
       this.enPause = !!m.valeur;
+      await this.ctx.storage.put("pause", this.enPause);
       return this.envoyer(() => true, { type: "pause", valeur: this.enPause });
     }
     if (m.type === "groupe" && GROUPES.includes(m.groupe)) {
       info.groupe = m.groupe;
       ws.serializeAttachment(info);
-      ws.send(JSON.stringify({ type: "bienvenue", pause: this.enPause, prof: info.prof, historique: this.historique.filter(x => info.prof || x.groupe === info.groupe) }));
+      ws.send(JSON.stringify({ type: "bienvenue", pause: this.enPause, retraits: this.retraits, prof: info.prof, historique: this.historique.filter(x => info.prof || x.groupe === info.groupe) }));
       return this.presence();
     }
     if (m.type !== "message") return;
@@ -145,8 +158,9 @@ export class Classe {
     const traductions = { [info.langue]: texte };
     let erreurTraduction = false;
     if (cibles.size) {
-      try { Object.assign(traductions, await this.traduire(texte, info.langue, [...cibles])); }
-      catch (e) { erreurTraduction = true; }
+      const r = await this.traduireTout(texte, info.langue, [...cibles]);
+      Object.assign(traductions, r.textes);
+      erreurTraduction = r.manque.length > 0;
     }
 
     const msg = {
@@ -159,6 +173,19 @@ export class Classe {
     this.historique.push(msg);
     if (this.historique.length > MAX_HISTORIQUE) this.historique.shift();
     this.envoyer(i => i.prof || i.groupe === msg.groupe, msg);
+  }
+
+  /* Toutes les langues d'un coup. Si Microsoft refuse (une langue pose problème), on réessaie langue par langue :
+     une panne du kirundi ne prive pas les autres élèves de leur traduction. */
+  async traduireTout(texte, de, vers) {
+    try { return { textes: await this.traduire(texte, de, vers), manque: [], raisons: {} }; }
+    catch (e) {
+      if (vers.length < 2 || /pas de clé| 401| 403/.test(e.message)) return { textes: {}, manque: vers, raisons: Object.fromEntries(vers.map(v => [v, e.message])) };
+    }
+    const textes = {}, manque = [], raisons = {};
+    const r = await Promise.allSettled(vers.map(v => this.traduire(texte, de, [v])));
+    r.forEach((x, i) => { if (x.status === "fulfilled") Object.assign(textes, x.value); else { manque.push(vers[i]); raisons[vers[i]] = x.reason && x.reason.message; } });
+    return { textes, manque, raisons };
   }
 
   async traduire(texte, de, vers) {
@@ -214,6 +241,12 @@ export class Classe {
       fb.forEach(f => { if (lus.includes(f.id) && !f.lu) { f.lu = Date.now(); change = true; } });
       if (change) await S.put("f:" + b.tablette, fb);
       return json({ ok: true, feedbacks: fb.filter(f => !f.lu) }, 200, origine);
+    }
+
+    // Prof : tester la traduction dans chaque langue de la classe (bouton « Tester la discussion »).
+    if (url.pathname === "/prof/test" && req.method === "GET") {
+      const r = await this.traduireTout("Bonjour ! On travaille ensemble aujourd'hui.", "fr", Object.keys(LANGUES).filter(l => l !== "fr"));
+      return json({ cle: !!(this.env.AZURE_CLE || this.env.TRADUCTION_FACTICE), textes: r.textes, raisons: r.raisons, pause: this.enPause, enLigne: this.sockets().length }, 200, origine);
     }
 
     // Prof : toute la classe.

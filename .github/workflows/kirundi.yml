@@ -1,0 +1,46 @@
+# Traduit les textes de l'app en kirundi (Microsoft Translator), une seule fois : ensuite, seuls les nouveaux textes.
+# Se lance à la main (onglet Actions → « Kirundi » → Run workflow). Besoin des Secrets AZURE_CLE et AZURE_REGION.
+# Aucune donnée d'élève n'est envoyée. Durée : un quart d'heure la première fois.
+name: Kirundi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [design-carte]
+    paths: ["outils/kirundi/**", ".github/workflows/kirundi.yml"]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: kirundi
+
+jobs:
+  traduire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+        working-directory: outils/kirundi
+      - name: Traduire les textes manquants
+        env:
+          AZURE_CLE: ${{ secrets.AZURE_CLE }}
+          AZURE_REGION: ${{ secrets.AZURE_REGION }}
+        run: node outils/kirundi/traduire.mjs --envoyer
+      - name: Enregistrer et publier
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add js/langues outils/kirundi/a-relire.csv sw.js 2>/dev/null || git add js/langues
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git config user.name "Kirundi automatique"
+          git config user.email "actions@github.com"
+          git commit -m "Kirundi : traduction automatique des textes de l'app"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
+          gh workflow run site.yml --ref "${{ github.ref_name }}"

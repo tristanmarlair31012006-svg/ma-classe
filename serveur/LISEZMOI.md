@@ -9,7 +9,7 @@ Le suivi marche **sans Azure** : seule la traduction de la discussion a besoin d
 
 Ce qui est enregistré pour le suivi : prénom, numéro de tablette, langue, avancement, résultats aux tests, feedbacks. Rien d'autre (pas d'humeur, pas de réponses, pas de créations). Le cahier de cotes reste sur la tablette du prof. Pour effacer : le prof peut retirer un feedback ; une tablette entière s'efface par la route `/prof/oublier`.
 
-La discussion, elle, n'enregistre aucun message sur disque. Les messages restent en mémoire pendant le cours, puis ils disparaissent quand tu cliques sur « Tout effacer » ou quand le serveur se met en veille. Le serveur tourne dans un centre de données de l'Union européenne.
+La discussion, elle, n'enregistre aucun message sur disque. Les messages restent en mémoire pendant le cours, puis ils disparaissent quand tu cliques sur « Tout effacer » ou quand le serveur se met en veille. Le serveur retient seulement la pause et le numéro des messages retirés. Chaque iPad garde à l'écran les messages reçus depuis moins de 3 heures, tant que l'app reste ouverte ; ta tablette de prof garde aussi l'archive. Le serveur tourne dans un centre de données de l'Union européenne.
 
 Temps total : environ 30 minutes, à faire une seule fois.
 
@@ -25,38 +25,32 @@ Temps total : environ 30 minutes, à faire une seule fois.
    - Niveau tarifaire : **F0 (gratuit)**, soit 2 millions de caractères par mois. Pour une classe de 15 élèves, c'est largement assez.
 4. Une fois la ressource créée, ouvre **Clés et point de terminaison**. Note la **Clé 1** et la **région** (`westeurope`).
 
-## Étape 2 – Le serveur (Cloudflare)
+## Étape 2 – Donner la clé au serveur
 
-1. Crée un compte gratuit sur **dash.cloudflare.com**.
-2. Sur ton ordinateur, ouvre le Terminal dans le dossier `serveur`, puis tape :
+Le serveur est **déjà en ligne** : `https://daspa-discussion.tristanmarlair31012006.workers.dev`. Il se met à jour tout seul depuis GitHub (`.github/workflows/serveur.yml`).
 
-```bash
-npm install
-npx wrangler login
-```
+1. Sur GitHub, ouvre le dépôt `ma-classe`, puis **Settings → Secrets and variables → Actions → New repository secret**.
+2. Crée deux secrets :
+   - `AZURE_CLE` : la Clé 1 d'Azure ;
+   - `AZURE_REGION` : `westeurope`.
+3. Onglet **Actions → Serveur de la classe → Run workflow**.
 
-3. Crée les 4 secrets. Chaque commande te demande la valeur :
-
-```bash
-npx wrangler secret put AZURE_CLE      # la Clé 1 d'Azure
-npx wrangler secret put AZURE_REGION   # westeurope
-npx wrangler secret put CODE_CLASSE    # un code de 6 chiffres pour les élèves
-npx wrangler secret put CLE_PROF       # une clé longue, pour toi seul
-```
-
-4. `wrangler.toml` contient déjà l’adresse de l’app (`https://ma-classe-arh-daspa.pages.dev`) dans `ORIGINES`.
-5. Mets en ligne :
-
-```bash
-npx wrangler deploy
-```
-
-Le terminal affiche une adresse du type `https://daspa-discussion.ton-compte.workers.dev`. C'est l'**adresse du serveur**.
+La clé ne se met jamais dans le code, dans un message ou dans une conversation. `CODE_CLASSE` et `CLE_PROF` sont déjà enregistrés.
 
 ## Étape 3 – Brancher les iPad
 
-Sur chaque iPad : touche **Prof** (en bas à gauche), puis remplis **Adresse du serveur** et **Code de la classe**.
+Sur chaque iPad : touche **Prof** (en bas à gauche), puis remplis le **Code de la classe** (l'adresse du serveur est déjà remplie).
 Sur **ta** tablette uniquement, ajoute aussi la **Clé prof**. Elle te permet de mettre la discussion en pause, de supprimer un message ou de tout effacer.
+
+---
+
+Pour vérifier : sur ta tablette, **Mode prof → Tester la discussion et les traductions**. Chaque langue s'affiche avec une phrase traduite, ou avec la raison de la panne.
+
+## Le kirundi
+
+- **Discussion** : traduite par Microsoft comme les autres langues. Si le kirundi tombe en panne, les autres langues continuent.
+- **Textes de l'app** (environ 405 000 caractères) : `outils/kirundi/traduire.mjs`, lancé par `.github/workflows/kirundi.yml`. Une seule fois, puis seulement les nouveaux textes.
+- **Relecture** : `outils/kirundi/a-relire.csv` s'ouvre dans Excel. La personne qui relit remplit la colonne « correction ». Ses corrections vont dans `js/langues/rn-relu.json` et passent toujours avant l'automatique.
 
 ---
 

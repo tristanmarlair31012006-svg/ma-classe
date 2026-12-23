@@ -43,6 +43,7 @@
   function texte(o, opts) { return `${opts && opts.gras ? grasVerbes(fr(o)) : esc(fr(o))}${ligneTrad(o, opts)}`; }
 
   const ICONES = {
+    loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>',
     house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     book: '<path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/>',
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
@@ -111,8 +112,15 @@
     return `<${tag} class="argent ${cls}" ${attrs || ""}>${esc(valeur)}</${tag}>`;
   }
 
-  // Petit nombre stable tiré d'un texte (pour mélanger toujours de la même façon).
-  const hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 100003; return h; };
+  // Vrai hasard à chaque essai. L'ordre est gardé dans « memo » pour que rien ne bouge pendant la question.
+  function auHasard(memo, cle, liste) {
+    if (!memo[cle]) {
+      const t = liste.map((_, i) => i);
+      for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+      memo[cle] = t;
+    }
+    return memo[cle].map(i => liste[i]);
+  }
   const T_ENLEVER = { fr: "Enlever le dernier", uk: "Прибрати останнє", pl: "Usuń ostatnie", es: "Quitar el último", rn: null };
 
   // Élément à classer : de l'argent (valeur) ou un jeton (texte traduit, image facultative).
@@ -149,6 +157,7 @@
   function route() { return (location.hash || "#accueil").slice(1); }
   function aller(h) { if (location.hash === "#" + h) rendre(); else location.hash = h; }
   window.addEventListener("hashchange", rendre);
+  window.addEventListener("hashchange", () => { if (route() === "mots") compterAide("mots"); });
 
   function cadre(contenu, espace, actif) {
     document.body.classList.toggle("sans-trad", !S.trad);
@@ -162,7 +171,7 @@
         <span class="qui">${p ? `<b>${esc(p.prenom)}</b> · tablette N°${esc(p.tablette)}` : "Mode découverte"}</span>
         ${l !== "fr" ? `<button class="langue" id="bascule-trad" aria-pressed="${S.trad}" aria-label="Afficher ou masquer la traduction">${ic("langues")}<span class="code">FR</span><span class="code trad-code">${D.langues[l].code}</span></button>` : ""}
       </header>
-      <main data-espace="${espace || ""}">${contenu}</main>
+      <main data-espace="${espace || ""}"${(() => { const n = window.LECONS && LECONS.chapDeRoute ? LECONS.chapDeRoute(location.hash) : -1; return n >= 0 ? ` data-chap="${n}"` : ""; })()}>${contenu}</main>
       <nav class="nav">${nav.map(([h, i, k, e]) => `<a href="#${h}" data-espace="${e}" ${actif === h ? 'aria-current="page"' : ""}>${ic(i)}<span>${esc(fr(D.ui[k]))}</span>${l !== "fr" && tr(D.ui[k]) ? `<span class="trad" lang="${l}">${esc(tr(D.ui[k]))}</span>` : ""}</a>`).join("")}</nav>
       <button class="coin-prof" id="ouvrir-prof">Prof</button>`;
   }
@@ -182,6 +191,8 @@
     if (!deverrouille) return ecranCode();
     if (window.LECONS && window.LECONS.gere(r)) return window.LECONS.ecran(r);
     if (r === "lecons") return ecranLecons();
+    const ferme = r.startsWith("act-") && window.LECONS && window.LECONS.activiteBloquee(r.slice(4));
+    if (ferme) return aller(ferme);
     if ((r.startsWith("act-") || (r.startsWith("atelier-"))) && (!S.dernier || S.dernier.r !== r)) { S.dernier = { r, t: Date.now() }; sauver(); }
     if (r === "groupes" && window.GROUPES) return window.GROUPES.ecran();
     if (r === "suivi" && window.SUIVI) return window.SUIVI.ecran();
@@ -227,6 +238,15 @@
   }
 
   const aujourdhui = () => new Date().toISOString().slice(0, 10);
+  /* Utilisation des aides (traduction, son, Mes mots), comptée par jour pour le suivi du prof. 14 jours gardés. */
+  function compterAide(type) {
+    if (!S.profil) return;
+    const a = S.aides = S.aides || {};
+    const j = a[aujourdhui()] = a[aujourdhui()] || { trad: 0, son: 0, mots: 0 };
+    j[type] = (j[type] || 0) + 1;
+    Object.keys(a).sort().slice(0, -14).forEach(k => delete a[k]);
+    sauver();
+  }
 
   function ecranAccueil() {
     const l = langue();
@@ -314,7 +334,7 @@
     const act = D.activites.find(a => a.id === id);
     if (!act) return aller("accueil");
     const pr = S.progres[id] = S.progres[id] || { etape: 0, fini: false };
-    if (!A || A.id !== id || A.etape !== pr.etape) A = { id, etape: pr.etape, aides: 0, choix: null, resultat: null, place: {}, selection: null, ordre: [] };
+    if (!A || A.id !== id || A.etape !== pr.etape) A = { id, etape: pr.etape, aides: 0, choix: null, resultat: null, place: {}, selection: null, ordre: [], ordres: {} };
     const fin = pr.etape >= act.etapes.length;
     const pastilles = act.etapes.map((_, i) => `<i class="${i < pr.etape ? "fait" : i === pr.etape ? "actuel" : ""}"></i>`).join("");
     const tete = `<div class="bandeau">
@@ -333,7 +353,8 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:8px">${boutonsSon(e.consigne)}</div>
       </div>
-      ${e.image ? `<div class="doc-cadre bloc"><img src="${esc(e.image)}" alt=""></div>` : ""}
+      ${e.image ? `<div class="doc-cadre bloc"><img src="${esc(e.image)}" alt="">${e.legendeImage ? `<p class="petit legende-image">${texte(e.legendeImage)}</p>` : ""}</div>` : ""}
+      ${e.lien ? `<a class="lien-recherche bloc" href="${esc(e.lien.url)}" target="_blank" rel="noopener noreferrer">${ic("loupe")}<span><strong>${esc(fr(e.lien.label))}</strong><br><span class="petit">${esc(e.lien.site)}</span></span></a>` : ""}
       <div class="zone">${zoneEtape(e)}</div>
       ${retourEtape(e)}
       ${A.aides ? `<div class="aides">${e.aides.slice(0, A.aides).map((a, i) => `<div class="aide">${ic("ampoule")}<div><span class="n">${esc(fr(D.ui.coupDePouce))} ${i + 1}</span><p>${texte(a)}</p></div></div>`).join("")}</div>` : ""}
@@ -347,14 +368,16 @@
 
   function zoneEtape(e) {
     if (e.type === "choix" || e.type === "partage") {
-      return `<div class="options">${e.options.map(o => {
+      // Choix : ordre au hasard, pour que la position ne donne pas la réponse.
+      const opts = e.type === "choix" ? auHasard(A.ordres, "choix", e.options) : e.options;
+      return `<div class="options">${opts.map(o => {
         let etat = "";
         if (A.resultat && e.type === "choix" && A.choix === o.id) etat = o.correct ? "juste" : "faux";
         return `<button class="option ${etat}" data-option="${o.id}" aria-pressed="${A.choix === o.id}">${o.symbole ? `<span class="symb">${esc(o.symbole)}</span>` : ""}<span>${typeof o.label === "string" ? esc(o.label) : texte(o.label)}${o.pays ? `<small>${esc(o.pays)}</small>` : ""}</span></button>`;
       }).join("")}</div>`;
     }
     if (e.type === "classer") {
-      const restants = e.elements.filter(x => !A.place[x.id]);
+      const restants = auHasard(A.ordres, "classer", e.elements).filter(x => !A.place[x.id]);
       return `<div class="classer">
         <div class="stock" aria-label="À classer">${restants.map(x => jeton(x, true, `data-element="${x.id}" aria-pressed="${A.selection === x.id}"`)).join("") || `<span class="petit">${ic("ok")}</span>`}</div>
         <div class="bacs">${e.bacs.map(b => `<button class="bac ${A.selection ? "cible" : ""}" data-bac="${b.id}">
@@ -366,10 +389,19 @@
         </button>`).join("")}</div>
       </div>`;
     }
+    if (e.type === "carte") {
+      // Situer sur une carte : des repères (A, B, C…) posés sur l'image ; on touche le bon. Positions en % de l'image.
+      return `<div class="carte-reperes"><img src="${esc(e.carte)}" alt="">${auHasard(A.ordres, "carte", e.points).map((pt, i) => {
+        let etat = "";
+        if (A.resultat && A.choix === pt.id) etat = pt.id === e.bonne ? "juste" : "faux";
+        if (A.resultat === "ok" && pt.id === e.bonne) etat = "juste";
+        return `<button class="repere ${etat}" data-option="${pt.id}" aria-pressed="${A.choix === pt.id}" style="left:${pt.x}%;top:${pt.y}%" aria-label="Repère ${"ABCDEFGH"[i]}">${"ABCDEFGH"[i]}</button>`;
+      }).join("")}</div>`;
+    }
     if (e.type === "ordre") {
       // Remettre dans l'ordre : on touche les étiquettes une par une (1er, 2e…). Les éléments sont écrits dans le BON ordre ;
-      // l'écran les mélange toujours de la même façon (pas de hasard → la classe voit la même chose).
-      const melange = [...e.elements].sort((a, b) => hash(a.id) - hash(b.id));
+      // l'écran les mélange au hasard.
+      const melange = auHasard(A.ordres, "ordre", e.elements);
       const restants = melange.filter(x => !A.ordre.includes(x.id));
       const juste = id => e.elements.findIndex(x => x.id === id) === A.ordre.indexOf(id);
       return `<div class="ordre">
@@ -412,7 +444,7 @@
   }
 
   function boutonAvancer(e) {
-    const verifiable = ["choix", "classer", "nombre", "ordre"].includes(e.type);
+    const verifiable = ["choix", "classer", "nombre", "ordre", "carte"].includes(e.type);
     if (e.facultatif && !A.resultat) return `<button class="btn-discret" data-passer>${esc(fr(D.ui.passer))}</button><button class="btn btn-principal" data-valider ${A.choix ? "" : "disabled"}>${esc(fr(D.ui.suivant))} ${ic("droite")}</button>`;
     if (verifiable && A.resultat !== "ok") {
       const pret = e.type === "classer" ? Object.keys(A.place).length === e.elements.length
@@ -430,7 +462,7 @@
       A.resultat = null;
       if (e.type === "classer") { A.place = {}; A.selection = null; }
       if (e.type === "ordre") A.ordre = [];
-      if (e.type === "choix") A.choix = null;
+      if (e.type === "choix" || e.type === "carte") A.choix = null;
       return rendre();
     }
     let juste = false;
@@ -438,6 +470,7 @@
     if (e.type === "classer") juste = e.elements.every(x => A.place[x.id] === x.bac);
     if (e.type === "nombre") juste = parseInt(A.choix, 10) === e.reponse;
     if (e.type === "ordre") juste = e.elements.every((x, i) => A.ordre[i] === x.id);
+    if (e.type === "carte") juste = A.choix === e.bonne;
     A.resultat = juste ? "ok" : "ko";
     S.reponses[`${act.id}-${A.etape}-essais`] = (S.reponses[`${act.id}-${A.etape}-essais`] || 0) + 1;
     sauver();
@@ -516,11 +549,12 @@
       if (m.type === "bienvenue") {
         const changement = C.prof !== m.prof;
         C.messages = m.historique || []; C.pause = m.pause; C.prof = m.prof;
+        if (C.prof) archiver(C.messages);
         if (changement && route() === "discuter" && deverrouille) { const ta = $("#saisie-chat"); if (ta) C.brouillon = ta.value; return rendre(); }
       }
-      if (m.type === "message") C.messages.push(m);
+      if (m.type === "message") { C.messages.push(m); if (C.prof) archiver([m]); }
       if (m.type === "presence") C.presence = m.liste;
-      if (m.type === "supprime") C.messages = C.messages.filter(x => x.id !== m.id);
+      if (m.type === "supprime") { C.messages = C.messages.filter(x => x.id !== m.id); if (S.archiveChat) { S.archiveChat = S.archiveChat.filter(x => x.id !== m.id); sauver(); } }
       if (m.type === "vide") C.messages = [];
       if (m.type === "pause") C.pause = m.valeur;
       if (m.type === "refus") C.dernierRefus = m.raison;
@@ -531,6 +565,41 @@
       clearTimeout(C.relance);
       C.relance = setTimeout(() => { if (route() === "discuter") connecter(); }, 4000);
     };
+  }
+  /* Archive de la discussion, gardée seulement sur la tablette du prof (le serveur, lui, ne garde rien).
+     « Tout effacer » vide l'écran mais pas l'archive ; un message supprimé par le prof est retiré de l'archive. */
+  const MAX_ARCHIVE = 5000;
+  function archiver(liste) {
+    const a = S.archiveChat = S.archiveChat || [];
+    const ids = new Set(a.map(x => x.id));
+    let ajout = false;
+    liste.forEach(m => { if (m && m.id && !ids.has(m.id)) { a.push({ id: m.id, heure: m.heure, groupe: m.groupe, de: m.de, tablette: m.tablette, langue: m.langue, prof: !!m.prof, traductions: m.traductions || {}, erreurTraduction: !!m.erreurTraduction }); ids.add(m.id); ajout = true; } });
+    if (!ajout) return;
+    a.sort((x, y) => (x.heure || 0) - (y.heure || 0));
+    while (a.length > MAX_ARCHIVE) a.shift();
+    sauver();
+  }
+  function csvDiscussion() {
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const lignes = [["Date", "Heure", "Groupe", "Prénom", "Tablette", "Langue d'origine", "Message original", "Traduction en français", "Traduction indisponible"]];
+    (S.archiveChat || []).forEach(m => {
+      const d = new Date(m.heure || 0);
+      const tr_ = m.traductions || {};
+      lignes.push([d.toLocaleDateString("fr-BE"), d.toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" }), m.groupe === "classe" ? "Classe" : nomGroupe(m.groupe), m.prof ? "Prof" : m.de, m.tablette, (D.langues[m.langue] || {}).nom || m.langue, tr_[m.langue] || "", m.langue === "fr" ? "" : (tr_.fr || ""), m.erreurTraduction ? "oui" : ""]);
+    });
+    return "\ufeff" + lignes.map(r => r.map(q).join(";")).join("\r\n");
+  }
+  async function sauverDiscussion() {
+    const msg = $("#archive-msg");
+    const n = (S.archiveChat || []).length;
+    if (!n) { if (msg) msg.textContent = "Aucun message à sauvegarder pour l'instant."; return; }
+    const nom = `discussion-classe-${aujourdhui()}.csv`;
+    const blob = new Blob([csvDiscussion()], { type: "text/csv" });
+    try {
+      const f = new File([blob], nom, { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); if (msg) msg.textContent = `${n} messages envoyés. Choisis ton Drive dans la liste.`; return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); if (msg) msg.textContent = `${n} messages téléchargés : ${nom}. Range le fichier dans ton Drive.`; } catch (e) { if (msg) msg.textContent = "La sauvegarde n'a pas marché."; }
   }
   function deconnecter() { clearTimeout(C.relance); if (C.ws) { C.ws.onclose = null; try { C.ws.close(); } catch (e) {} } C.ws = null; C.etat = "deconnecte"; C.messages = []; }
   function envoyerWS(o) { if (C.ws && C.ws.readyState === 1) { C.ws.send(JSON.stringify(o)); return true; } return false; }
@@ -551,6 +620,7 @@
         ${C.prof ? `<button class="rond mini" data-supprimer="${m.id}" aria-label="Supprimer ce message">${ic("poubelle")}</button>` : ""}</div>
       <p class="texte-bulle" lang="${lgPrincipal}">${esc(principal)}</p>
       ${frLigne}
+      ${traduit ? `<p class="petit provenance">${ic("langues")} Provient ${esc(D.langues[m.langue].de)}</p>` : ""}
       ${m.erreurTraduction ? `<p class="petit">${ic("alerte")} Traduction indisponible pour ce message.</p>` : ""}
       ${traduit ? `<details><summary>${esc(fr(D.ui.original))} (${D.langues[m.langue].code})</summary><p lang="${m.langue}">${esc(tr_[m.langue] || "")}</p></details>` : ""}
       ${fragile ? `<p class="petit avert">${ic("alerte")} ${esc(fr(D.ui.tradAuto))}</p>` : ""}
@@ -590,7 +660,8 @@
       </div>
       <div class="onglets" role="tablist" style="margin-top:16px">${GROUPES.map(g => `<button class="onglet" role="tab" data-groupe="${g}" aria-selected="${C.groupe === g}">${esc(nomGroupe(g))}</button>`).join("")}</div>
       <div id="presence">${presenceHTML()}</div>
-      ${C.prof ? `<div class="barre-prof"><button class="btn btn-secondaire" data-pause>${C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause"}</button><button class="btn-discret" data-vider>Tout effacer</button></div>` : ""}
+      ${C.prof ? `<div class="barre-prof"><button class="btn btn-secondaire" data-pause>${C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause"}</button><button class="btn-discret" data-vider>Tout effacer</button></div>
+        <div class="barre-prof"><button class="btn btn-secondaire" data-archive>${ic("ok")} Sauvegarder la discussion (${(S.archiveChat || []).length} messages)</button><button class="btn-discret" data-archive-vider>Vider la sauvegarde de cette tablette</button><span class="petit" id="archive-msg" role="status"></span></div>` : ""}
       <p class="petit regle">${texte(D.ui.regleChat)}</p>
       <ul class="fil" id="fil" aria-live="polite">${filHTML()}</ul>
       <div class="compo">
@@ -613,6 +684,7 @@
     $("#presence").innerHTML = presenceHTML();
     $("#pause-msg").innerHTML = C.pause && !C.prof ? `<p class="retour-msg ko">${ic("pause")} ${texte(D.ui.chatPause)}</p>` : "";
     const b = $("#form-chat button"); if (b) b.disabled = C.pause && !C.prof;
+    const ba = $("[data-archive]"); if (ba) ba.innerHTML = `${ic("ok")} Sauvegarder la discussion (${(S.archiveChat || []).length} messages)`;
     const bp = $("[data-pause]"); if (bp) bp.innerHTML = C.pause ? ic("play") + " Rouvrir la discussion" : ic("pause") + " Mettre en pause";
     defilerBas();
   }
@@ -716,10 +788,10 @@
     const d = b.dataset;
 
     if (b.id === "ouvrir-prof") { profOk = false; return aller("prof"); }
-    if (b.id === "bascule-trad") { S.trad = !S.trad; sauver(); return rendre(); }
+    if (b.id === "bascule-trad") { S.trad = !S.trad; if (S.trad) compterAide("trad"); sauver(); return rendre(); }
     if (d.chiffre !== undefined) return saisirChiffre(d.chiffre);
     if (d.effacer !== undefined) { codeSaisi = codeSaisi.slice(0, -1); return ecranCode(); }
-    if (d.dire !== undefined) return parler(d.dire, d.lg);
+    if (d.dire !== undefined) { compterAide("son"); return parler(d.dire, d.lg); }
 
     if (d.humeur) { const j = S.journal[aujourdhui()] = S.journal[aujourdhui()] || {}; j.humeur = j.humeur === d.humeur ? null : d.humeur; sauver(); return rendre(); }
     if (d.hier) { const j = S.journal[aujourdhui()] = S.journal[aujourdhui()] || {}; j.hier = j.hier === d.hier ? null : d.hier; sauver(); rendre(); if (j.hier) parler("Hier, " + fr(D.hier.find(h => h.id === d.hier).t), "fr"); return; }
@@ -730,6 +802,8 @@
     if (d.groupe) { C.groupe = d.groupe; S.groupe = d.groupe; sauver(); envoyerWS({ type: "groupe", groupe: d.groupe }); return rendre(); }
     if (d.amorceChat) { const ta = $("#saisie-chat"); ta.value = (ta.value ? ta.value.trim() + " " : "") + d.amorceChat + " "; C.brouillon = ta.value; ta.focus(); return; }
     if (d.supprimer) return envoyerWS({ type: "supprimer", id: d.supprimer });
+    if (d.archive !== undefined) return sauverDiscussion();
+    if (d.archiveVider !== undefined) { if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = "Touche encore : la sauvegarde de cette tablette sera effacée (fais d'abord une copie)"; return; } S.archiveChat = []; sauver(); return rendre(); }
     if (d.pause !== undefined) return envoyerWS({ type: "pause", valeur: !C.pause });
     if (d.vider !== undefined) { if (b.dataset.confirme !== "1") { b.dataset.confirme = "1"; b.textContent = "Touche encore : tout sera effacé"; return; } return envoyerWS({ type: "vider" }); }
     if (d.signal) { S.signal = S.signal === d.signal ? null : d.signal; sauver(); window.scrollTo(0, 0); return rendre(); }
@@ -752,10 +826,10 @@
       if (d.valider !== undefined) { A.resultat = "merci"; return rendre(); }
       if (d.passer !== undefined || d.suivant !== undefined) return etapeSuivante();
     }
-    if (d.recommencer) { S.progres[d.recommencer] = { etape: 0, fini: false }; A = null; sauver(); return rendre(); }
+    if (d.recommencer) { const p = S.progres[d.recommencer] || {}; S.progres[d.recommencer] = { etape: 0, fini: false, dejaFini: !!(p.fini || p.dejaFini) }; A = null; sauver(); return rendre(); }
 
     if (b.id === "demo") {
-      S.profil = { tablette: "7", prenom: "Olena", langue: "uk", genre: "f", code: "1234" };
+      S.profil = { tablette: "7", prenom: "Olena", langue: "uk", genre: "f", code: "1234", demo: true };
       sauver(); setDeverrouille(false); profOk = false;
       return aller("accueil");
     }

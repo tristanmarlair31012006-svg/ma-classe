@@ -492,3 +492,24 @@ a.btn { text-decoration: none; }
 .liste-ordre .place-vide { opacity: .55; }
 .liste-ordre .argent.jeton { max-width: none; flex: 1; }
 .bout-ordre { font: 700 16px/22px var(--font-fr); color: var(--ink-muted); }
+
+/* Situer sur une carte : repères à toucher */
+.carte-reperes { position: relative; border: var(--trait-fort); border-radius: var(--r-md); box-shadow: var(--ombre); background: var(--papier); overflow: hidden; }
+.carte-reperes img { display: block; width: 100%; height: auto; }
+.repere { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; font: 700 20px/1 var(--font-fr); display: grid; place-items: center; box-shadow: 0 2px 0 var(--ink); cursor: pointer; }
+.repere[aria-pressed="true"] { background: #f2c200; }
+.repere.juste { background: var(--succes, #2e7d32); color: #fff; }
+.repere.faux { background: var(--erreur, #c62828); color: #fff; }
+
+/* Lien de recherche sur Internet (modules d'histoire) */
+.lien-recherche { display:flex; align-items:center; gap:12px; padding:14px 16px; border:2px solid var(--brun, #8b4513); border-radius:14px; background:#fff8ec; color:inherit; text-decoration:none; }
+.lien-recherche .i { width:28px; height:28px; flex:none; }
+.lien-recherche strong { text-decoration:underline; }
+.legende-image { margin:8px 4px 0; color:#555; }
+
+/* Discussion : langue d'origine sous le message traduit */
+.bulle .provenance { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; opacity: .8; }
+.bulle .provenance svg { width: 14px; height: 14px; }
+/* Suivi : petit graphique des 7 derniers jours */
+.graph-jours { margin: 8px 0 0; color: var(--ink, #222); }
+.graph-jours svg { width: 100%; max-width: 220px; height: auto; display: block; }

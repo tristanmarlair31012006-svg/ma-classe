@@ -45,7 +45,7 @@
       const lus = S.feedbacksLus || [];
       const r = await fetch(base() + "/suivi" + qs(false), {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ tablette: S.profil.tablette, prenom: S.profil.prenom, langue: S.profil.langue, bilan: Object.assign(window.LECONS ? window.LECONS.bilan() : {}, { derniereActivite: S.derniereActivite || null }), lus })
+        body: JSON.stringify({ tablette: S.profil.tablette, prenom: S.profil.prenom, langue: S.profil.langue, bilan: Object.assign(window.LECONS ? window.LECONS.bilan() : {}, { derniereActivite: S.derniereActivite || null, aides: Object.fromEntries(Object.entries(S.aides || {}).sort().slice(-7)) }), lus })
       });
       if (r.ok) {
         const j = await r.json();
@@ -170,6 +170,31 @@
       </form>`, "", "");
   }
 
+  /* Aides utilisées sur 7 jours (traduction, son, Mes mots). */
+  function aidesHTML(b) {
+    const s = { trad: 0, son: 0, mots: 0 };
+    Object.values(b.aides || {}).forEach(j => { s.trad += j.trad || 0; s.son += j.son || 0; s.mots += j.mots || 0; });
+    if (!s.trad && !s.son && !s.mots) return "";
+    return `<p class="petit">${ic("langues")}<span>Aides sur 7 jours : traduction ${s.trad} · son ${s.son} · Mes mots ${s.mots}</span></p>`;
+  }
+  /* Petit graphique : nombre d'étapes faites par jour, sur les 7 derniers jours. */
+  function graphiqueJours(b) {
+    const jours = [];
+    for (let i = 6; i >= 0; i--) jours.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+    const n = jours.map(d => ((b.jours || {})[d] || []).length);
+    const max = Math.max(1, ...n);
+    if (!n.some(x => x)) return "";
+    const L = ["D", "L", "M", "M", "J", "V", "S"];
+    return `<figure class="graph-jours" aria-label="Étapes faites par jour, 7 derniers jours">
+      <svg viewBox="0 0 140 46" role="img">${n.map((x, i) => {
+        const h = Math.round((x / max) * 30);
+        return `<rect x="${i * 20 + 3}" y="${32 - h}" width="14" height="${Math.max(h, 1)}" rx="2" fill="currentColor" opacity="${x ? 0.85 : 0.2}"><title>${jours[i]} : ${x} étape${x > 1 ? "s" : ""}</title></rect>
+          <text x="${i * 20 + 10}" y="44" text-anchor="middle" font-size="9" fill="currentColor">${L[new Date(jours[i] + "T12:00:00").getDay()]}</text>`;
+      }).join("")}</svg>
+      <figcaption class="petit">Étapes faites par jour (7 jours)</figcaption>
+    </figure>`;
+  }
+
   /* ---------- Onglet Progression ---------- */
   function progression(l) {
     return `<div class="grille-eleves bloc">${l.map(e => {
@@ -194,6 +219,8 @@
         <div class="discs">${disc || `<span class="petit">Pas encore commencé.</span>`}</div>
         ${b.enCours ? `<p class="petit">${ic("book")}<span>En cours : <b>${esc(b.enCours.titre)}</b></span></p>` : ""}
         ${tests.length ? `<p class="petit">${ic("cible")}<span>${tests.map(t => `${esc(t.titre.replace(/^Mini-test : |^Test de fin de chapitre : /, ""))} ${t.meilleurNb}/${t.total}`).join(" · ")}</span></p>` : ""}
+        ${aidesHTML(b)}
+        ${graphiqueJours(b)}
         ${inactif ? `<p class="alerte-inactif">${ic("ampoule")} Pas d'activité depuis plus de 2 jours</p>` : ""}
         <div class="ligne-boutons">
           <button class="btn btn-secondaire" data-sv-panneau="${esc(e.tablette)}">${ic("megaphone")} Feedback${nonLus ? ` <span class="compteur">${nonLus} non lu${nonLus > 1 ? "s" : ""}</span>` : ""}</button>
@@ -298,6 +325,8 @@
           disciplines: { histoire: { pct: pctH, f: fH, n: 4, crit: 2, critOk: Math.min(2, crit) }, eco: { pct: pctE, f: fE, n: 5, crit: 2, critOk: Math.max(0, crit - 2) } },
           tests: pctE > 50 ? { "test-euro": { titre: "Mini-test : les euros", meilleurNb: 3, total: 4, essais: 2 } } : {},
           enCours: { titre: pctH < 100 ? "Les dates et les siècles" : "Reconnaître et compter les euros", discipline: "histoire" },
+          jours: Object.fromEntries([0, 1, 3, 4].map(i => [new Date(maintenant - i * 86400000).toISOString().slice(0, 10), Array.from({ length: (i * 2 + crit) % 5 + 1 }, (_, k) => "d" + k)])),
+          aides: { [new Date(maintenant).toISOString().slice(0, 10)]: { trad: crit * 2 + 1, son: 3, mots: crit } },
           derniereActivite: maintenant - vuMin * 60000 } };
     };
     return { maintenant, eleves: [

@@ -35,6 +35,7 @@
     minitest: { fr: "Mini-test", uk: "Міні-тест", pl: "Mini-test", es: "Mini-prueba", rn: null },
     synthese: { fr: "Synthèse", uk: "Підсумок", pl: "Podsumowanie", es: "Síntesis", rn: null },
     bilan: { fr: "Test de fin de chapitre", uk: "Тест у кінці розділу", pl: "Test na koniec rozdziału", es: "Prueba de fin de capítulo", rn: null },
+    etapeVerrou: { fr: "Les étapes s'ouvrent une par une. Termine d'abord l'étape d'avant.", uk: "Кроки відкриваються по одному. Спочатку заверши попередній крок.", pl: "Kroki otwierają się po kolei. Najpierw ukończ poprzedni krok.", es: "Los pasos se abren uno a uno. Primero termina el paso anterior.", rn: null },
     bilanVerrou: { fr: "Termine d'abord toutes les séquences du chapitre.", uk: "Спочатку закінчи всі частини розділу.", pl: "Najpierw skończ wszystkie części rozdziału.", es: "Primero termina todas las partes del capítulo.", rn: null },
     moi: { fr: "Moi", uk: "Я", pl: "Ja", es: "Yo", rn: null },
     test: { fr: "Test", uk: "Тест", pl: "Test", es: "Prueba", rn: null },
@@ -77,7 +78,36 @@
   const discipline = id => A.D.disciplines.find(d => d.id === id);
   const seq = id => P.sequences.find(s => s.id === id);
   const test = id => P.tests.find(t => t.id === id);
-  const chapitresDe = d => P.chapitres.filter(c => c.discipline === d);
+  const tousChapitresDe = d => P.chapitres.filter(c => c.discipline === d);
+  /* Chapitre verrouillé ?
+     verrou: { test, min }      → s'ouvre quand le test (ex. rappels) est réussi à au moins « min » (0.5 = 50 %).
+     verrou: { min }            → pas de condition de départ ; seul l'ordre des modules compte.
+     Aucune matière ne dépend d'une autre. Dans un chapitre, les étapes s'ouvrent une par une (etapeOuverte).
+     recompense: { nb, min }    → BONUS : s'ouvre quand « nb » tests de fin de module (chapitres avec verrou) sont réussis.
+     Le prof peut ouvrir un chapitre pour une tablette : S.parcours.ouverts[id] = true. */
+  const reussi = (id, min) => { const r = E().tests[id]; return !!r && r.total > 0 && r.meilleurNb / r.total >= (min == null ? 0.5 : min); };
+  const surChemin = c => /^pr-/.test(c.id) || !!c.verrou;
+  function precedent(ch) {
+    const l = P.chapitres.filter(c => c.discipline === ch.discipline && surChemin(c));
+    const i = l.indexOf(ch);
+    return i > 0 ? l[i - 1] : null;
+  }
+  function ouvert(ch) {
+    if ((E().ouverts || {})[ch.id]) return true;
+    if (A.S.profil && A.S.profil.demo) return true; // profil de démonstration : tout est ouvert pour que le prof voie tout
+    // Chapitre déjà commencé (par exemple « la Belgique », avant l'arrivée des autres modules) : il reste ouvert, rien n'est perdu.
+    if (seqsDe(ch).some(s => s.etapes.some((_, i) => etapeFaite(s, i))) || (ch.bilan && E().tests[ch.bilan])) return true;
+    if (ch.verrou && ch.verrou.test && !reussi(ch.verrou.test, ch.verrou.min)) return false;
+    // Parcours dans l'ordre (comme un jeu) : un module s'ouvre quand le test de fin du module d'avant est réussi.
+    const prec = precedent(ch);
+    if (ch.verrou && prec && prec.bilan && !reussi(prec.bilan, ch.verrou.min)) return false;
+    if (ch.recompense) {
+      const faits = P.chapitres.filter(c => c.verrou && c.bilan && reussi(c.bilan, ch.recompense.min)).length;
+      if (faits < ch.recompense.nb) return false;
+    }
+    return true;
+  }
+  const chapitresDe = d => tousChapitresDe(d).filter(ouvert);
   const seqsDe = ch => ch.sequences.map(seq).filter(Boolean);
   const chapitreDeSeq = id => P.chapitres.find(c => c.sequences.includes(id));
   const chapitreDeBilan = id => P.chapitres.find(c => c.bilan === id);
@@ -87,9 +117,33 @@
 
   function etapeFaite(s, i) {
     const e = s.etapes[i];
-    if (e.type === "activite") return !!(A.S.progres[e.activite] || {}).fini;
+    if (e.type === "activite") { const p = A.S.progres[e.activite] || {}; return !!(p.fini || p.dejaFini); }
     if (e.type === "minitest") return !!E().tests[e.test];
     return !!E().faits[s.id + ":" + i];
+  }
+  /* Une étape s'ouvre quand toutes celles d'avant (dans le même chapitre) sont faites. Une étape déjà faite reste ouverte.
+     Profil de démonstration et chapitre ouvert par le prof : tout est ouvert. */
+  function etapeOuverte(s, i) {
+    const ch = chapitreDeSeq(s.id);
+    if (!ch) return true;
+    if ((E().ouverts || {})[ch.id] || (A.S.profil && A.S.profil.demo)) return true;
+    if (!ouvert(ch)) return false;
+    if (etapeFaite(s, i)) return true;
+    for (const x of seqsDe(ch)) {
+      const n = x.id === s.id ? i : x.etapes.length;
+      for (let k = 0; k < n; k++) if (!etapeFaite(x, k)) return false;
+      if (x.id === s.id) return true;
+    }
+    return true;
+  }
+  const seqOuverte = s => s.etapes.some((_, i) => etapeOuverte(s, i));
+  /* Activité pas encore accessible → route de sa séquence (sinon null). */
+  function activiteBloquee(id) {
+    for (const s of P.sequences) {
+      const i = s.etapes.findIndex(e => e.activite === id);
+      if (i >= 0) return etapeOuverte(s, i) ? null : "seq-" + s.id;
+    }
+    return null;
   }
   function avSeq(s) {
     const n = s.etapes.length;
@@ -162,7 +216,8 @@
     </div>`;
   }
   const exemple = o => o && o.exemple ? `<span class="etiquette exemple">Exemple</span>`
-    : o && o.prerequis ? `<span class="etiquette rappel">${esc(fr({ fr: "Rappel" }))}</span>` : "";
+    : o && o.prerequis ? `<span class="etiquette rappel">${esc(fr({ fr: "Rappel" }))}</span>`
+    : o && o.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : "";
 
   /* ---------- Écran 1 : choisir sa matière ---------- */
   function ecranChoix() {
@@ -206,6 +261,23 @@
     cadre(entete(T.tout, "lecons", "", "neutre") + `<div class="grille-prochaines bloc">${cartes}</div>`, "", "lecons");
   }
 
+  /* Chapitre encore fermé : on montre ce qui arrive (titres) et comment l'ouvrir. */
+  const T_FERME = {
+    verrou: { fr: "Réussis d'abord le test des rappels pour ouvrir ce module.", uk: "Спочатку склади тест повторення, щоб відкрити цей модуль.", pl: "Najpierw zalicz test powtórki, żeby otworzyć ten moduł.", es: "Primero aprueba la prueba de repaso para abrir este módulo.", rn: null },
+    ordre: { fr: "Réussis d'abord le test de fin du chapitre d'avant :", uk: "Спочатку склади підсумковий тест попереднього розділу:", pl: "Najpierw zalicz test końcowy poprzedniego rozdziału:", es: "Primero aprueba la prueba final del capítulo anterior:", rn: null },
+    bonus: { fr: "Module bonus : réussis 2 tests de fin de module pour l'ouvrir.", uk: "Бонусний модуль: склади 2 тести в кінці модулів, щоб його відкрити.", pl: "Moduł bonusowy: zalicz 2 testy końcowe modułów, żeby go otworzyć.", es: "Módulo extra: aprueba 2 pruebas de fin de módulo para abrirlo.", rn: null }
+  };
+  function chapitreFerme(ch, ci) {
+    const prec = precedent(ch);
+    const parOrdre = !ch.recompense && ch.verrou && (!ch.verrou.test || reussi(ch.verrou.test, ch.verrou.min)) && prec && /^pr-/.test(prec.id) === false;
+    const msg = ch.recompense ? T_FERME.bonus : parOrdre ? T_FERME.ordre : T_FERME.verrou;
+    return `<section class="bloc chapitre ferme" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
+      <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${ch.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : ""}</h2>${ligneTrad(ch.titre)}
+      <p class="msg-ferme">${ic("verrou")} ${parOrdre ? `<span>${esc(fr(msg))} <b>${esc(fr(prec.titre))}</b>${ligneTrad(msg)}</span>` : texte(msg)}</p>
+      <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>
+    </section>`;
+  }
+
   /* ---------- Écran 3 : une matière (chapitres et séquences) ---------- */
   function ecranDisc(id) {
     const d = discipline(id);
@@ -215,10 +287,12 @@
     const resume = av ? `<div class="resume-av">
         <span>${esc(fr(T.avancement))} ${barre(av.pct)} <b>${av.pct} %</b></span>
         <span>${esc(fr(T.maitrise))} <b>${av.critOk} / ${av.crit}</b></span></div>` : "";
-    const chapitres = chapitresDe(id).map((ch, ci) => {
+    const chapitres = tousChapitresDe(id).map((ch, ci) => {
+      if (!ouvert(ch)) return chapitreFerme(ch, ci);
       const seqs = seqsDe(ch).map((s, si) => {
         const a = avSeq(s);
         if (!a) return `<li class="ligne-seq bientot"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span><span class="etiquette">${esc(fr(A.D.ui.bientot))}</span></li>`;
+        if (!seqOuverte(s)) return `<li class="ligne-seq verrou"><span class="num-seq">${ic("verrou")}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`;
         const etat = a.f === a.n ? "fini" : a.f ? "en-cours" : "";
         return `<li><a class="ligne-seq ${etat}" href="#seq-${s.id}">
           <span class="num-seq">${a.f === a.n ? ic("ok") : si + 1}</span>
@@ -238,7 +312,7 @@
       }
       const dejaVu = (ch.dejaVu || []).length ? `<div class="deja-vu"><h3>${ic("fini")} ${esc(fr(T.dejaVu))}</h3>${ligneTrad(T.dejaVu)}
           <ul>${ch.dejaVu.map(x => `<li>${texte(x)}</li>`).join("")}</ul></div>` : "";
-      return `<section class="bloc chapitre">
+      return `<section class="bloc chapitre" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
         <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${exemple(ch)}</h2>${ligneTrad(ch.titre)}
         ${dejaVu}
         <ol class="parcours">${seqs}${bilan}</ol>
@@ -246,11 +320,22 @@
     }).join("");
     const res = [];
     chapitresDe(id).forEach(ch => seqsDe(ch).forEach(s => s.etapes.forEach((e, i) => {
-      if (e.type === "ressource" || e.type === "synthese") res.push(`<a class="ressource-lien" href="#res-${s.id}--${i}" data-retour="disc-${id}">${ic(TYPE_ICONE[e.type])}<span><b>${esc(fr(e.titre))}</b><span class="petit">${esc(fr(s.titre))}</span></span></a>`);
+      if ((e.type === "ressource" || e.type === "synthese") && etapeOuverte(s, i)) res.push(`<a class="ressource-lien" href="#res-${s.id}--${i}" data-retour="disc-${id}">${ic(TYPE_ICONE[e.type])}<span><b>${esc(fr(e.titre))}</b><span class="petit">${esc(fr(s.titre))}</span></span></a>`);
     })));
-    cadre(entete(d.t, "lecons", resume) + (chapitres || `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`)
+    const carte = window.CARTEJEU ? window.CARTEJEU.html({
+      disc: id, chapitres: tousChapitresDe(id), ouvert, rang: rangChap, resume: av ? resume.replace('class="resume-av"', 'class="resume-av sur-carte"') : "",
+      etat: ch => {
+        let f = 0, n = 0;
+        seqsDe(ch).forEach(s => { const a = avSeq(s); if (a) { f += a.f; n += a.n; } });
+        const b = ch.bilan && test(ch.bilan);
+        if (b) { n++; if (E().tests[ch.bilan]) f++; }
+        return { fait: b ? !!E().tests[ch.bilan] : (n > 0 && f === n), pct: n ? Math.round((f / n) * 100) : 0 };
+      }
+    }) : "";
+    cadre(entete(d.t, "lecons", carte ? "" : resume) + carte + (chapitres || `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`)
       + (res.length ? `<section class="bloc"><h2>${ic("lire")} ${esc(fr(T.ressources))}${ligneTrad(T.ressources)}</h2><div class="ressources">${res.join("")}</div></section>` : ""),
       id, "lecons");
+    if (carte) window.CARTEJEU.animer(id);
   }
 
   /* ---------- Écran 4 : une séquence ---------- */
@@ -258,6 +343,7 @@
     const s = seq(id);
     if (!s) return aller("lecons");
     const ch = chapitreDeSeq(id);
+    if (ch && !ouvert(ch)) return aller("disc-" + ch.discipline);
     const d = ch ? ch.discipline : "";
     if (!A.S.dernier || A.S.dernier.r !== "seq-" + id) { A.S.dernier = { r: "seq-" + id, t: Date.now() }; A.sauver(); }
     const a = avSeq(s) || { f: 0, n: 0, pct: 0 };
@@ -267,10 +353,11 @@
       const fait = etapeFaite(s, i);
       const lien = lienEtape(s, i);
       const lbl = fait ? (e.type === "ressource" || e.type === "synthese" ? T.revoir : T.refaire) : T.commencer;
-      return `<li class="ligne-etape ${fait ? "fait" : ""} ${i === prochain ? "actuelle" : ""}">
-        <span class="ico-etape">${fait ? ic("ok") : ic(TYPE_ICONE[e.type])}</span>
+      const libre = etapeOuverte(s, i);
+      return `<li class="ligne-etape ${fait ? "fait" : ""} ${libre && i === prochain ? "actuelle" : ""} ${libre ? "" : "verrou"}">
+        <span class="ico-etape">${fait ? ic("ok") : ic(libre ? TYPE_ICONE[e.type] : "verrou")}</span>
         <span class="txt"><span class="petit">${esc(fr(T[e.type]))}${fait ? ` · ${esc(fr(T.fait))}` : ""}</span><b>${esc(titreEtape(e))}</b></span>
-        <a class="btn ${i === prochain ? "btn-principal" : "btn-secondaire"} btn-etape" href="#${lien}" data-retour="seq-${id}">${esc(fr(lbl))}</a>
+        ${libre ? `<a class="btn ${i === prochain ? "btn-principal" : "btn-secondaire"} btn-etape" href="#${lien}" data-retour="seq-${id}">${esc(fr(lbl))}</a>` : ""}
       </li>`;
     }).join("");
     const auto = E().auto;
@@ -290,6 +377,7 @@
       <div class="seq-colonnes bloc">
         <section><h2>${esc(fr(T.etapes))}${ligneTrad(T.etapes)}</h2>
           <p class="ligne-av" style="margin-bottom:16px">${barre(a.pct)}<b>${a.f}/${a.n}</b></p>
+          ${s.etapes.some((_, i) => !etapeOuverte(s, i)) ? `<p class="petit msg-etapes">${ic("verrou")} <span>${texte(T.etapeVerrou)}</span></p>` : ""}
           <ol class="liste-etapes">${etapes}</ol></section>
         ${s.criteres.length ? `<section class="guide carte"><h2>${esc(fr(T.guide))}${ligneTrad(T.guide)}</h2>
           <p class="petit" style="margin-bottom:16px">${texte(T.guideConsigne, { gras: true })}</p>
@@ -314,6 +402,7 @@
     const s = seq(sid); const i = parseInt(idx, 10);
     const e = s && s.etapes[i];
     if (!e) return aller("lecons");
+    if (!etapeOuverte(s, i)) return aller("seq-" + sid);
     const ch = chapitreDeSeq(sid);
     const c = e.contenu || {};
     const retour = retourPour("res-" + r, "seq-" + sid);
@@ -343,6 +432,8 @@
     const sDe = P.sequences.find(s => s.etapes.some(e => e.test === id));
     const retour = retourPour("test-" + id, estBilan ? "disc-" + d : sDe ? "seq-" + sDe.id : "lecons");
     const r = E().tests[id];
+    if (!r && sDe && !etapeOuverte(sDe, sDe.etapes.findIndex(e => e.test === id))) return aller("seq-" + sDe.id);
+    if (!r && estBilan && !bilanOuvert(ch) && !(A.S.profil && A.S.profil.demo) && !(E().ouverts || {})[ch.id]) return aller("disc-" + d);
 
     if (!Q || Q.id !== id) {
       return cadre(entete(t.titre, retour) + `
@@ -360,10 +451,13 @@
     const q = t.questions[Q.n];
     const lettres = "ABCDEF";
     const pastilles = `<div class="etapes">${t.questions.map((_, i) => `<i class="${i < Q.n ? "fait" : i === Q.n ? "actuel" : ""}"></i>`).join("")}</div>`;
-    const opts = q.options.map((o, k) => {
+    // Réponses au hasard à chaque essai (ordre gardé pendant la question). k = numéro d'origine.
+    const ordreOpts = Q.ordres[Q.n] = Q.ordres[Q.n] || auHasard(q.options.map((o, k) => k));
+    const opts = ordreOpts.map((k, pos) => {
+      const o = q.options[k];
       let etat = "";
       if (Q.valide) { if (o.correct) etat = "juste"; else if (Q.choix === k) etat = "faux"; }
-      return `<button class="option ${etat}" data-qopt="${k}" aria-pressed="${Q.choix === k}" ${Q.valide ? "disabled" : ""}><span class="symb">${lettres[k]}</span><span>${lab(o.label)}</span></button>`;
+      return `<button class="option ${etat}" data-qopt="${k}" aria-pressed="${Q.choix === k}" ${Q.valide ? "disabled" : ""}><span class="symb">${lettres[pos]}</span><span>${lab(o.label)}</span></button>`;
     }).join("");
     const juste = Q.valide && Q.bonnes[Q.n];
     const bonneRep = q.options.find(o => o.correct);
@@ -384,6 +478,10 @@
           ? `<button class="btn btn-principal" data-qsuivant>${esc(fr(Q.n + 1 >= t.questions.length ? T.resultatVoir : A.D.ui.suivant))} ${ic("droite")}</button>`
           : `<button class="btn btn-principal" data-qvalider ${Q.choix == null ? "disabled" : ""}>${esc(fr(T.valider))}</button>`}
       </div></div>`, d, "lecons");
+  }
+  function auHasard(t) {
+    for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+    return t;
   }
   const lab = l => typeof l === "string" ? esc(l) : texte(l);
   const labTxt = l => typeof l === "string" ? esc(l) : esc(fr(l));
@@ -468,7 +566,7 @@
     if (d.lu) {
       E().faits[d.lu] = true; A.sauver(); window.scrollTo(0, 0); return aller(d.vers);
     }
-    if (d.testStart) { Q = { id: d.testStart, n: 0, choix: null, valide: false, bonnes: [] }; window.scrollTo(0, 0); return A.rendre(); }
+    if (d.testStart) { Q = { id: d.testStart, n: 0, choix: null, valide: false, bonnes: [], ordres: [] }; window.scrollTo(0, 0); return A.rendre(); }
     if (!Q) return;
     const t = test(Q.id);
     if (d.qopt !== undefined && !Q.valide) { Q.choix = parseInt(d.qopt, 10); return A.rendre(); }
@@ -545,7 +643,18 @@
   }
 
   const titreSeq = id => { const s = seq(id); return s ? fr(s.titre) : ""; };
+  /* Couleur par chapitre : chaque chapitre d'une matière reçoit sa teinte (data-chap = rang dans la matière). */
+  const rangChap = ch => ch ? tousChapitresDe(ch.discipline).indexOf(ch) : -1;
+  function chapDeRoute(h) {
+    h = (h || "").replace(/^#/, "");
+    let ch = null;
+    if (h.startsWith("seq-")) ch = chapitreDeSeq(h.slice(4));
+    else if (h.startsWith("res-")) ch = chapitreDeSeq(h.slice(4).split("--")[0]);
+    else if (h.startsWith("test-")) { const id = h.slice(5); ch = chapitreDeBilan(id) || P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.test === id))); }
+    else if (h.startsWith("act-")) { const id = h.slice(4); ch = P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.activite === id))); }
+    return rangChap(ch);
+  }
   const espaceSeq = id => { const ch = chapitreDeSeq(id); return ch ? ch.discipline : ""; };
 
-  window.LECONS = { ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
+  window.LECONS = { activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
 })();

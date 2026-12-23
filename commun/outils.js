@@ -77,6 +77,21 @@
     return m ? [m[1], m[2], m[3]] : ["#94a3b8", "#ffffff", "Autre"];
   };
 
+  /* Mes matières : « FHG » (et plus « FHGS »). Les horaires déjà enregistrés sont lus avec le bon nom. */
+  MesOutils.cours = function (L) {
+    return (L || []).map(function (c) { var o = JSON.parse(JSON.stringify(c)); if (o.matiere === "FHGS") o.matiere = "FHG"; return o; });
+  };
+  /* Ce que je vois en classe, par période : "commun/programme" = { list: [{ id, du, au, matiere, texte }] }.
+     Tant que je n'ai rien modifié : histoire, moment clé 3, pour mes deux premières semaines de FHG. */
+  var PROGRAMME = [{ id: "g1", du: "2027-01-04", au: "2027-01-15", matiere: "FHG", texte: "Histoire, moment clé 3" }];
+  MesOutils.lireProgramme = function () {
+    return MesDonnees.doc("commun/programme").get().then(function (s) { return JSON.parse(JSON.stringify(s.exists ? (s.data() || {}).list || [] : PROGRAMME)); }, function () { return []; });
+  };
+  MesOutils.auProgramme = function (P, matiere, jour) { // jour : "2027-01-05"
+    var x = (P || []).filter(function (g) { return g.matiere === matiere && g.du && jour >= g.du && jour <= (g.au || g.du); })[0];
+    return x ? x.texte || "" : "";
+  };
+
   MesOutils.icone = function (nom) {
     return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[nom] || "") + "</svg>";
   };

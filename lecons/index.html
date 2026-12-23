@@ -639,7 +639,7 @@ const etat=t=>{$("#etat").textContent=t};
 /* ---------- données ---------- */
 let DB=null,AS=null,local=false;
 let LECONS=[];                                 // {id,titre,matiere,type,ordre,pages:[{ratio,zones,auto,l,c}]}
-let CLASSES=[{id:"c1",nom:"1D",eleves:[],deja:[]},{id:"c2",nom:"1E",eleves:[],deja:[]},{id:"c3",nom:"DASPA",eleves:[],deja:[]}];
+let CLASSES=[{id:"c1",nom:"1D",eleves:[],deja:[]},{id:"c2",nom:"1E",eleves:[],deja:[]},{id:"c4",nom:"1B",eleves:[],deja:[]},{id:"c5",nom:"1H",eleves:[],deja:[]},{id:"c3",nom:"DASPA",eleves:[],deja:[]}];
 let PROG={};                                   // progression de la classe active
 let TR={},trKey=null;                          // traits de la leçon ouverte {page:[...]}
 let CL=loc.lire("classe","c1");
@@ -1883,6 +1883,15 @@ async function fusionnerClasses(){
   }catch(e){}
   return ch;
 }
+/* 1B et 1H : ajoutées une seule fois à mes classes. Si je les supprime ensuite, elles ne reviennent pas. */
+async function ajouter1B1H(){
+  try{
+    const f=DB.doc("meta/ajouts"),s=await f.get(),v=s.exists?clone(s.data()||{}):{};if(v.b1h)return;
+    let n=0;[["c4","1B"],["c5","1H"]].forEach(([id,nom])=>{if(CLASSES.some(c=>c.nom===nom))return;const i=CLASSES.findIndex(c=>c.nom==="DASPA"),c={id:CLASSES.some(x=>x.id===id)?id+Date.now().toString(36):id,nom,eleves:[],deja:[]};i<0?CLASSES.push(c):CLASSES.splice(i,0,c);n++});
+    if(n)await DB.doc("meta/classes").set({list:clone(CLASSES)});
+    v.b1h=1;await f.set(v);
+  }catch(e){}
+}
 async function actualiserClasses(){if(await fusionnerClasses()&&VUE==="classes")accueil()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")actualiserClasses()});
 addEventListener("pageshow",e=>{if(e.persisted)actualiserClasses()});
@@ -2217,7 +2226,7 @@ const importer={
         pages.push(p);
       }
       try{pdfL.destroy();pdfC&&pdfC.destroy()}catch(e){}
-      const o={id:"l"+Date.now().toString(36),titre,matiere,type,ordre:Date.now(),pages};
+      const o={id:"l"+Date.now().toString(36),titre,matiere,type,ordre:Date.now(),pages,classe:cls().nom};
       const fd=$("#imp-d").files[0];if(fd)o.dossier=await lireDossier(lib,fd,t=>et("Dossier : "+t));
       LECONS.push(o);et("Enregistrement…");
       const nz=pages.reduce((a,p)=>a+(p.zones||[]).length,0);
@@ -2329,6 +2338,7 @@ async function prechargerImages(ls){
     const s=await DB.doc("meta/classes").get();
     if(s.exists){const l=(s.data()||{}).list;if(Array.isArray(l)&&l.length)CLASSES=l}else sauverClasses();
     await fusionnerClasses();
+    await ajouter1B1H();
     LECONS=(await DB.collection("lecons").get()).map(d=>({...(d.data()||{}),id:d.id})).filter(l=>Array.isArray(l.pages)&&l.pages.length);
     await prechargerImages(LECONS);
     await chargerProg();

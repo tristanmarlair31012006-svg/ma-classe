@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/commun/polices.css">
 <link rel="stylesheet" href="/commun/outils.css">
 <script src="/commun/outils.js"></script>
+<script src="/suivi/objectifs.js"></script>
 <script src="/commun/db.js"></script>
 <style>
 /* Même direction que le reste de Mes outils : voir DESIGN-OUTILS.md. Le style commun est dans /commun/outils.css. */
@@ -93,11 +94,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .note{font-size:13px;color:var(--muted)}
 .empty{border:1px dashed var(--line);border-radius:var(--r2);padding:18px;color:var(--muted);text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:var(--r2);padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:20;}
-.famh{scroll-margin-top:80px}
+.famh,.card.fam{scroll-margin-top:72px}
 .trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
 .trip div{border-radius:var(--r);padding:5px;background:var(--bg)}
 .hg{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;min-width:660px}
-.hg th,.hg td{border:0}.hg th{font-weight:600;font-size:13px;text-align:center;padding:4px 0}.hg th small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.hg th,.hg td{border:0}.hg td{height:1px}.hg th{font-weight:600;font-size:13px;text-align:center;padding:4px 0}.hg th small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
 .hg .ph{width:86px;font-size:12px;color:var(--muted);text-align:left;vertical-align:middle;padding:0}.hg .ph b{display:block;color:var(--ink);font-size:13px}
 .gc{width:100%;height:100%;min-height:58px;border-radius:4px;border:1px solid transparent;background:color-mix(in srgb,var(--line) 38%,transparent);color:var(--ink);padding:5px 7px;text-align:left;font:500 12.5px/1.25 var(--police);cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:flex-start}
 .gc:hover{border-color:var(--or)}.gc.sel{outline:3px solid var(--or);outline-offset:1px}
@@ -109,6 +110,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:8px 0}.gleg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
 .wkseg{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}.wkseg button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:6px 10px;font:600 13px var(--police);cursor:pointer;min-height:36px}.wkseg button.on{background:var(--or);border-color:var(--or);color:var(--sur-marque)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--bg);border-radius:var(--r);padding:4px 10px;font-size:13px}.chips b{font-variant-numeric:tabular-nums}
+.prop{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.prop .ck{flex:none;margin:2px 0 0}.prop b{font-weight:600}.prop small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.btn:disabled{opacity:.45;cursor:default}
 .printonly{display:none}
 .tl{border-collapse:separate;border-spacing:2px;min-width:1100px;table-layout:fixed}.tl th,.tl td{border:0;padding:3px;font-size:12px;vertical-align:top;text-align:center}.tl th small{display:block;font-weight:400;color:var(--muted)}.tl td.lb{width:130px;text-align:left}.tl .band{border-radius:6px;height:26px;color:#fff;font-weight:600}.tl .cr{display:block;width:100%;margin:2px 0;min-height:30px;padding:2px 4px;font-size:11.5px;border-radius:var(--r)}
 @page{size:A4 landscape;margin:10mm}
@@ -217,7 +220,7 @@ async function syncClasses(){
     const M=JSON.parse(JSON.stringify((s.data()||{}).list||[]));let chM=false,chS=false;
     for(const m of M){if(!m||!m.nom||S.classes.some(c=>c.lid===m.id))continue;
       const meme=S.classes.find(c=>!c.lid&&c.nom===m.nom);
-      if(meme)meme.lid=m.id;else S.classes.push({...nouvelleClasse(m.nom),lid:m.id});chS=true}
+      if(meme)meme.lid=m.id;else S.classes.push({...nouvelleClasse(m.nom),disc:[...new Set(HOR.filter(h=>h.classe===m.nom&&h.matiere).map(h=>h.matiere))].join(', '),lid:m.id});chS=true}
     for(const c of S.classes){if(c.lid||!c.nom||c.nom==='Nouvelle classe')continue;
       const m=M.find(x=>x.nom===c.nom);
       if(m)c.lid=m.id;else{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);M.push({id,nom:c.nom,eleves:[],deja:[]});c.lid=id;chM=true}
@@ -226,7 +229,22 @@ async function syncClasses(){
     return chS;
   }catch(e){return false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty)syncClasses().then(ch=>{if(ch){mark();softRender()}})});
+/* Leçons → Suivi : chaque leçon ajoutée dans « Leçons » reçoit sa fiche dans « Mes leçons », une seule fois.
+   Je retiens les leçons déjà vues ("meta/lecons-suivi") : une fiche que je supprime ne revient pas. */
+let LECIDS=null;
+async function syncLecons(){
+  if(!DB)return false;
+  try{
+    const R=DB.doc('meta/lecons-suivi'),s=await R.get(),vues=new Set(s.exists?(s.data()||{}).ids||[]:[]),n0=vues.size;let ch=false;
+    const L=(await DB.collection('lecons').get()).map(d=>({id:d.id,...(d.data()||{})}));LECIDS=new Set(L.map(l=>l.id));
+    L.filter(l=>l.type==='lecon'&&!vues.has(l.id)).sort((a,b)=>(a.ordre||0)-(b.ordre||0)).forEach(l=>{vues.add(l.id);
+      if(S.lecons.some(x=>x.lecId===l.id))return;
+      S.lecons.unshift({id:'l'+l.id,titre:l.titre||'Leçon',classe:S.classes.some(c=>c.nom===l.classe)?l.classe:'',seq:'',seqId:'',date:'',per:'',statut:'Préparée',files:[],liens:'',retour:'',bilan:'',comps:[],lecId:l.id});ch=true});
+    if(vues.size!==n0)await R.set({ids:[...vues]});
+    return ch;
+  }catch(e){return false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty)syncClasses().then(async a=>{const b=await syncLecons();if(a||b){mark();softRender()}})});
 async function save(){
   clearTimeout(tmr);
   if(!DB){dirty=false;setPill();return}
@@ -253,6 +271,38 @@ async function startDb(db){
   if(dirty)save();
 }
 const ev=(b,c)=>((S.evals[b]||{})[c]||{});
+/* ---------- Objectifs proposés d'après mon bilan ----------
+   Je pars de ce que je ne maîtrise pas encore (« Pas encore », « En cours »), vu par moi ou par mes MDS / superviseurs.
+   Mes priorités passent devant. J'en choisis, elles arrivent toutes remplies, je les ajuste. */
+function propListe(b){
+  const deja=new Set((S.objectifs[b]||[]).map(o=>o.comp));
+  return C.map((c,i)=>{const e=ev(b,c[0]),n=[e.moi,e.mds,e.sup].filter(Boolean),niv=n.length?Math.min(...n):0;return{c,i,niv,prio:!!e.prio,autre:!!(e.moi>2&&niv<=2)}})
+    .filter(x=>!deja.has(x.c[0])&&(x.prio||x.niv===1||x.niv===2)).sort((a,z)=>(z.prio-a.prio)||((a.niv||3)-(z.niv||3))||(a.i-z.i));
+}
+// Cochées d'office : mes priorités (5 au plus) ; s'il y en a peu, je complète jusqu'à 3 (moins s'il y a déjà des objectifs)
+function propChoix(b,L){
+  const m=(cur.prop=cur.prop||{})[b]=(cur.prop||{})[b]||{},n=(S.objectifs[b]||[]).length,np=Math.min(5,L.filter(x=>x.prio).length),max=Math.max(np,3-n);
+  return new Set(L.filter((x,i)=>x.c[0] in m?m[x.c[0]]:i<max).map(x=>x.c[0]));
+}
+const nivTxt=x=>[x.niv?LV[x.niv]+(x.autre?' selon mes encadrants':''):'pas encore évaluée',...(x.prio?['ma priorité']:[])].join(', ');
+function propResume(b){
+  const L=propListe(b),k=C.filter(c=>ev(b,c[0]).moi).length;
+  return `<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;gap:12px"><p style="margin:0;flex:1 1 300px">${L.length?`<b>${L.length}</b> compétence${L.length>1?'s':''} à travailler d'après ce bilan. Je peux en faire mes objectifs du mois.`:k?'Rien sous « Atteint » pour l\'instant, ou tout est déjà dans mes objectifs.':'Je coche mon niveau pour chaque compétence. Mes objectifs du mois me seront proposés d\'après ce bilan.'}</p>${L.length?`<button class="btn" data-goto="obj" data-b="${b}">Voir mes objectifs proposés</button>`:''}</div></div>`;
+}
+function propCarte(b){
+  const L=propListe(b),k=C.filter(c=>ev(b,c[0]).moi).length,nom=BIL.find(x=>x[0]===b)[1].toLowerCase();
+  if(!L.length)return k?'':`<div class="card"><h3>Objectifs proposés d'après mon bilan</h3><p style="margin:0 0 12px">Je remplis d'abord mes compétences pour « ${esc(nom)} ». Ce que je ne maîtrise pas encore me sera proposé ici.</p><button class="btn alt sm" data-gocomp="${b}">Remplir mes compétences</button></div>`;
+  const ch=propChoix(b,L),ligne=x=>`<label class="prop"><input type="checkbox" class="ck" data-prop="${b}|${x.c[0]}" ${ch.has(x.c[0])?'checked':''}><span><span class="tag" style="--c:${famC(x.c[1])}">${x.c[0]}</span> <b>${esc((PROPOSITIONS[x.c[0]]||{}).o||x.c[2])}</b><small>${esc(nivTxt(x))}</small></span></label>`;
+  const A=L.slice(0,6),R=L.slice(6);
+  return `<div class="card"><h3>Objectifs proposés d'après mon bilan</h3><p class="note" style="margin:0 0 8px">D'abord mes priorités, puis ce que j'ai noté « Pas encore ». Je garde trois à cinq objectifs, je les ajuste, et j'en parle avec mes MDS.</p>
+   ${A.map(ligne).join('')}${R.length?`<details ${cur.propOpen?'open':''} id="prop-suite"><summary style="cursor:pointer;padding:12px 0;font-weight:600">Voir les ${R.length} autres</summary>${R.map(ligne).join('')}</details>`:''}
+   <div class="row" style="margin-top:14px"><button class="btn" data-propadd="${b}" ${ch.size?'':'disabled'}>${ch.size?`Ajouter ${ch.size===1?'cet objectif':'ces '+ch.size+' objectifs'}`:'Aucun objectif choisi'}</button><button class="btn alt sm" data-gocomp="${b}">Revoir mes compétences</button></div></div>`;
+}
+function propAjouter(b){
+  const L=propListe(b),ch=propChoix(b,L),t=Date.now(),O=S.objectifs[b]=S.objectifs[b]||[];
+  L.filter(x=>ch.has(x.c[0])).forEach((x,i)=>{const p=PROPOSITIONS[x.c[0]]||{};O.push({id:'o'+(t+i),comp:x.c[0],objectif:p.o||'',actions:p.a||'',indic:p.i||'',classes:'',crit:(p.c||[]).map(txt=>({txt,etat:0}))})});
+  cur.prop[b]={};mark();
+}
 function setEv(b,c,w,v){S.evals[b]=S.evals[b]||{};S.evals[b][c]=S.evals[b][c]||{};S.evals[b][c][w]=S.evals[b][c][w]===v?0:v;mark()}
 function getP(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],S)}
 function setP(p,v){const ks=p.split('.');let o=S;ks.slice(0,-1).forEach(k=>{o[k]=o[k]??{};o=o[k]});o[ks.at(-1)]=v;mark()}
@@ -291,8 +341,8 @@ function kpis(){
 const PERS=[["08:15","09:05"],["09:05","09:55"],["10:10","11:00"],["11:00","11:50"],["11:50","12:40"],["12:40","13:30"],["13:30","14:20"],["14:20","15:10"],["15:10","15:55"]];
 const HJ=["Lundi","Mardi","Mercredi","Jeudi","Vendredi"];
 const GT=[["O","Observation"],["EA","Accompagné"],["A","Autonomie"],["S","Service"],["F","Formation"],["TC","Collaboratif"],["X","Annulé"]];
-const MATC={FHGS:["var(--fhgs)","#fff"],FES:["var(--fes)","#fff"],DASPA:["var(--daspa)","#2b1c06"]};
-let HOR=[],CALN=[];
+const MATC={FHG:["var(--fhg)","#fff"],FES:["var(--fes)","#fff"],DASPA:["var(--daspa)","#2b1c06"]};
+let HOR=[],CALN=[],PROG=[];
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const hh=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const pmin=p=>{const[a,b]=PERS[p];const f=x=>+x.slice(0,2)*60+ +x.slice(3);return f(b)-f(a)};
@@ -313,6 +363,7 @@ const autresH=()=>S.missions.reduce((a,m)=>a+(+m.h||0),0)+gridOther();
 const catH=k=>S.missions.filter(m=>m.cat===k).reduce((a,m)=>a+(+m.h||0),0)+SEM.reduce((a,_,i)=>a+(weekTot(i).cats[k]||0),0);
 function weekNow(){const n=new Date();let r=0;WK.forEach((w,i)=>{if(n>=w)r=i});return r}
 function legMotifs(){if(!(window.MesOutils&&MesOutils.couleurMotif))return '';const vus={};return CALN.map(x=>{const c=MesOutils.couleurMotif(x.motif);if(vus[c[2]])return '';vus[c[2]]=1;return `<span><i style="background:${c[0]}"></i>${esc(c[2])}</span>`}).join('')}
+const themeJ=(si,j,cr)=>MesOutils.auProgramme(PROG,cr.matiere||cr.classe,isoD(dayD(si,j)));
 function hrsView(){
   const si=Math.min(13,Math.max(0,cur.wk??weekNow()));cur.wk=si;
   const key=SEM[si][0],w=S.grille[key]||{},t=weekTot(si),g=cur.gc;
@@ -324,7 +375,7 @@ function hrsView(){
     if(!ty)return `<button class="gc${sel}" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : vide"></button>`;
     const col=cr?(MATC[cr.matiere||cr.classe]||['#8b87a6','#fff']):['#8b87a6','#fff'];
     const tn=GT.find(x=>x[0]===ty)[1];
-    return `<button class="gc full${sel}${ty==='A'?' auto':''}${ty==='X'?' x':''}" style="--gcol:${col[0]};--gtx:${col[1]}" data-gc="${j}|${p}"><span class="gt">${ty}${c.cat?' · '+c.cat:''}</span>${cr?`<b>${label(cr)}</b><span class="gn">${cr.local?'local '+esc(cr.local):''}</span>`:`<b>${esc(tn)}</b>`}${c.n?`<span class="gn">${esc(c.n)}</span>`:''}${jFilled(key,j,p)?'<span class="gn">Journal rempli</span>':''}</button>`};
+    return `<button class="gc full${sel}${ty==='A'?' auto':''}${ty==='X'?' x':''}" style="--gcol:${col[0]};--gtx:${col[1]}" data-gc="${j}|${p}"><span class="gt">${ty}${c.cat?' · '+c.cat:''}</span>${cr?`<b>${label(cr)}</b><span class="gn">${cr.local?'local '+esc(cr.local):''}</span>`:`<b>${esc(tn)}</b>`}${c.n?`<span class="gn">${esc(c.n)}</span>`:cr&&themeJ(si,j,cr)?`<span class="gn">${esc(themeJ(si,j,cr))}</span>`:''}${jFilled(key,j,p)?'<span class="gn">Journal rempli</span>':''}</button>`};
   let ed='';
   if(g){const c=gCell(si,g.j,g.p),cr=courseAt(si,g.j,g.p),ty=gType(si,g.j,g.p),pp=`grille.${key}.cells.${g.j}-${g.p}`,jk=jKey(key,g.j,g.p);
     ed=`<div class="card noprint" style="border-color:var(--or)"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">${HJ[g.j-1]} ${dayD(si,g.j).getDate()}/${String(dayD(si,g.j).getMonth()+1).padStart(2,'0')} · P${g.p+1} (${PERS[g.p][0]}–${PERS[g.p][1]})${cr?' · '+label(cr):''}</h3><button class="btn alt sm" data-gx="1">Fermer</button></div>
@@ -343,7 +394,7 @@ function hrsView(){
    <div class="row noprint" style="justify-content:space-between;gap:8px"><h3 style="margin:0">Semaine ${si+1} · du ${dm(mon)} au ${dm(fri)}</h3>${si>0?`<button class="btn alt sm" data-gcopy="1">${cur.gconf?'Remplacer les types de cette semaine ?':'Copier les types de la semaine '+si}</button>`:''}</div>
    <div class="scroll"><table class="hg"><tr><th class="ph"></th>${HJ.map((n,k)=>`<th>${n}<small>${dm(dayD(si,k+1))}${motifJour(si,k+1)?' · '+esc(motifJour(si,k+1)):''}</small></th>`).join('')}</tr>
    ${PERS.map((q,p)=>`<tr><td class="ph"><b>P${p+1}</b>${q[0]}–${q[1]}</td>${[1,2,3,4,5].map(j=>`<td>${cell(j,p)}</td>`).join('')}</tr>`).join('')}</table></div>
-   <div class="gleg noprint"><span><i style="background:${MATC.FHGS[0]}"></i>FHGS</span><span><i style="background:${MATC.FES[0]}"></i>FES</span><span><i style="background:${MATC.DASPA[0]}"></i>DASPA</span><span>Hachuré : autonomie (A)</span><span>Barré : annulé</span>${legMotifs()}</div>
+   <div class="gleg noprint"><span><i style="background:${MATC.FHG[0]}"></i>FHG</span><span><i style="background:${MATC.FES[0]}"></i>FES</span><span><i style="background:${MATC.DASPA[0]}"></i>DASPA</span><span>Hachuré : autonomie (A)</span><span>Barré : annulé</span>${legMotifs()}</div>
    <p style="margin:8px 0 4px"><b>Total :</b></p><div class="chips"><span>Observation <b>${t.O}</b></span><span>Accompagné <b>${t.EA}</b></span><span>Autonomie <b>${t.A}</b></span><span>Service <b>${hh(t.S)}</b></span><span>Formation <b>${hh(t.F)}</b></span><span>Collaboratif <b>${hh(t.TC)}</b></span>${Object.keys(t.cats).sort().map(k=>`<span>Cat. ${k} <b>${hh(t.cats[k])}</b></span>`).join('')}</div>
    <div class="printonly" style="margin-top:14px;border:1px solid #000;padding:8px 12px;width:260px">Paraphe des maîtres de stage :<br><br><br></div>
   </div>
@@ -377,10 +428,12 @@ comp(){
   <div class="row" style="margin-bottom:10px">${bilSeg('comp')}</div>
   <div class="row" style="margin-bottom:6px;justify-content:space-between"><div class="seg">${[['all','Toutes'],['obj','Mes objectifs'],['todo','Pas encore évaluées']].map(f=>`<button data-filt="${f[0]}" class="${cur.filt===f[0]?'on':''}">${f[1]}</button>`).join('')}</div>
   <span class="note">${C.filter(c=>ev(b,c[0]).moi).length} / ${C.length} autoévaluées pour ce bilan</span></div>
+  ${propResume(b)}
   <div class="chips" style="margin:8px 0 4px">${FAM.map(f=>`<a class="chip" style="text-decoration:none" href="#fam${f.id}" data-jump="fam${f.id}">${f.id}. ${esc(f.nom.split(' ').slice(0,3).join(' '))}…</a>`).join('')}</div>
   ${FAM.map(f=>{const list=C.filter(c=>c[1]===f.id&&keep(b,c[0]));return list.length?`<div class="famh" id="fam${f.id}" style="--c:${famC(f.id)}"><span class="dot"></span><h3>${f.id}. ${esc(f.nom)}</h3></div>
    ${list.map(c=>{const e=ev(b,c[0]);const isObj=[...(S.objectifs[b]||[]),...(S.objectifs[prevB(b)]||[])].some(o=>o.comp===c[0]);const nt=S.traces.filter(t=>(t.comps||[]).includes(c[0])).length;return `<div class="card comp fam" style="--c:${famC(f.id)}">${isObj?'<span class="tag" style="--c:var(--or);float:right;margin-left:8px">Objectif</span>':''}<p><span class="code">${c[0]}</span>${esc(c[2])}</p>
     ${WHO.map(w=>`<div class="who"><label>${w[1]}</label><div class="lv">${[1,2,3,4].map(v=>`<button data-ev="${c[0]}|${w[0]}" data-v="${v}" class="${e[w[0]]===v?'on':''}">${LV[v]}</button>`).join('')}</div></div>`).join('')}
+    <button class="chip ${e.prio?'on':''}" data-prio="${c[0]}" aria-pressed="${!!e.prio}" style="margin-top:10px;min-height:40px">${e.prio?'✓ Je veux m\'y impliquer ce mois-ci':'Je veux m\'y impliquer ce mois-ci'}</button>
     <label class="f">Preuve ou commentaire</label><input data-p="evals.${b}.${c[0]}.com" value="${esc(e.com)}" placeholder="Une situation de classe, un retour reçu…">
     <div class="hist">Mes bilans : ${BIL.map(x=>{const v=ev(x[0],c[0]).moi;return `<span title="${x[1]}"><i style="${v?'background:var(--l'+v+');border-color:transparent':''}"></i>${x[1].replace('Fin ','').replace('Bilan initial','Init.')}</span>`}).join('')}${lecTrav(c[0])}<button class="chip" style="margin-left:auto" data-seetr="${c[0]}">${nt} trace${nt>1?'s':''}</button></div></div>`}).join('')}`:''}).join('')||'<div class="empty">Rien ici avec ce filtre.</div>'}`;
 },
@@ -388,8 +441,9 @@ obj(){
   const b=cur.obj,L=S.objectifs[b]||[];
   return `<h2>Objectifs du mois</h2><p class="lead">Ce sur quoi je bosse ce mois-ci, décidé avec mes MDS et mes superviseurs. Pour chaque objectif : ce que je vise, comment je m'y prends, et comment je saurai que ça marche.</p>
   <div class="row" style="margin-bottom:14px">${bilSeg('obj')}</div>
-  <p class="note" style="margin-top:-6px">Objectifs fixés au ${BIL.find(x=>x[0]===b)[1].toLowerCase()}, pour la période qui suit.</p>
+  <p class="note" style="margin:-6px 0 14px">Objectifs fixés au ${BIL.find(x=>x[0]===b)[1].toLowerCase()}, pour la période qui suit.</p>
   ${!L.length&&b!=='init'&&(S.objectifs[prevB(b)]||[]).length?`<div class="card"><p style="margin-top:0">Rien pour cette période. Je peux repartir des objectifs d'avant et les ajuster.</p><button class="btn alt sm" id="copyobj">Reprendre les ${S.objectifs[prevB(b)].length} objectifs précédents</button></div>`:''}
+  ${propCarte(b)}
   ${L.length?L.map((o,i)=>{const f=CM[o.comp]?.[1]||3;return `<div class="card fam" style="--c:${famC(f)}">
    <div class="row" style="justify-content:space-between"><span class="tag" style="--c:${famC(f)}">${esc(o.comp)}</span><button class="btn alt sm" data-delobj="${i}">Supprimer</button></div>
    <label class="f">Compétence visée</label><select data-p="objectifs.${b}.${i}.comp">${compOpts(o.comp)}</select>
@@ -503,12 +557,12 @@ V.les=function(){
   const f=cur.lesF||'';const L=S.lecons.map((l,i)=>[l,i]).filter(([l])=>!f||l.classe===f);
   const cls=[...new Set(S.classes.map(c=>c.nom))];
   const cnt=k=>S.lecons.filter(l=>l.statut===k).length;
-  return `<h2>Mes leçons</h2><p class="lead">Toutes mes préparations au même endroit : feuilles élèves, corrigés, dossiers, fiches descriptives, liens vers les canevas. PDF et images seulement : les Word, je les exporte en PDF d'abord.</p>
+  return `<h2>Mes leçons</h2><p class="lead">Toutes mes préparations au même endroit : feuilles élèves, corrigés, dossiers, fiches descriptives, liens vers les canevas. PDF et images seulement : les Word, je les exporte en PDF d'abord. Les leçons que j'ajoute dans « Leçons » arrivent ici toutes seules.</p>
   <div class="grid" style="margin-bottom:14px">${STAT.map(k=>`<div class="card kpi"><b>${cnt(k)}</b><span>${k.toLowerCase()}</span></div>`).join('')}</div>
   <div class="row" style="margin-bottom:12px"><div class="seg"><button data-lesf="" class="${!f?'on':''}">Toutes</button>${cls.map(c=>`<button data-lesf="${esc(c)}" class="${f===c?'on':''}">${esc(c)}</button>`).join('')}</div><button class="btn" id="addles">Ajouter une leçon</button></div>
-  ${L.length?L.map(([l,i])=>{const k=`lecons.${i}`;return `<details class="card" data-les="${l.id}" ${cur.lesOpen===l.id?'open':''}><summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag" style="--c:${['#c95b7a','#e3b15a','#7b4fa0','#5b3a8c'][Math.max(0,STAT.indexOf(l.statut))]}">${esc(l.statut)}</span><b style="font-size:17px">${esc(l.titre||'Leçon sans titre')}</b><span class="note">${esc(l.classe)} · ${esc(l.date||'date ?')} · ${(l.files||[]).length} fichier(s)</span></summary>
+  ${L.length?L.map(([l,i])=>{const k=`lecons.${i}`;return `<details class="card" data-les="${l.id}" ${cur.lesOpen===l.id?'open':''}><summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag" style="--c:${['#b3372f','#8a5a00','#1c5141','#3d62b0'][Math.max(0,STAT.indexOf(l.statut))]}">${esc(l.statut)}</span><b style="font-size:17px">${esc(l.titre||'Leçon sans titre')}</b><span class="note">${esc([l.classe||'classe à choisir',l.date||'date à noter',...((l.files||[]).length?[l.files.length+(l.files.length>1?' fichiers':' fichier')]:[])].join(', '))}</span></summary>
    <div class="two">${fld(k+'.titre','Titre de la leçon')}<div><label class="f">Séquence</label><select data-seqsel="${i}"><option value="">—</option>${S.sequences.map(q=>`<option value="${esc(q.id)}" ${l.seqId===q.id?'selected':''}>${esc(q.titre||'Sans titre')}${q.classe?' · '+esc(q.classe):''}</option>`).join('')}</select></div></div>
-   <div class="two"><div><label class="f">Classe</label><select data-p="${k}.classe">${cls.map(c=>`<option ${l.classe===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div><label class="f">Statut</label><select data-p="${k}.statut">${STAT.map(x=>`<option ${l.statut===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+   <div class="two"><div><label class="f">Classe</label><select data-p="${k}.classe">${l.classe?'':'<option value="">à choisir</option>'}${cls.map(c=>`<option ${l.classe===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div><label class="f">Statut</label><select data-p="${k}.statut">${STAT.map(x=>`<option ${l.statut===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
    <div class="two">${fld(k+'.date','Date',false,'jj/mm')}${fld(k+'.per','Périodes',false,'ex. 2')}</div>
    <label class="f">Fichiers</label>${(l.files||[]).length?`<div class="scroll"><table>${l.files.map((x,j)=>`<tr><td><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a> <span class="note">${Math.round((x.size||0)/1024)} Ko</span></td><td style="width:200px"><select data-p="${k}.files.${j}.kind">${KIND.map(o=>`<option ${x.kind===o?'selected':''}>${o}</option>`).join('')}</select></td><td style="width:60px"><button class="btn alt sm" data-delf="${i}|${j}">×</button></td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">Aucun fichier.</p>'}
    ${AS?`<label class="btn alt sm" style="display:inline-flex;align-items:center;margin-top:8px">Déposer des fichiers<input type="file" multiple accept=".pdf,image/*,.txt,.md,.csv" data-up="${i}" hidden></label> <span class="note" id="up${i}"></span>`:'<p class="note">Le dépôt de fichiers ne marche que sur la page en ligne.</p>'}
@@ -516,7 +570,7 @@ V.les=function(){
    ${(l.liens||'').split('\n').filter(u=>/^https:\/\//.test(u.trim())).map(u=>`<a href="${esc(u.trim())}" target="_blank" rel="noopener" style="margin-right:12px">${esc(u.trim().replace('https://','').slice(0,40))}…</a>`).join('')}
    <div class="two">${fld(k+'.retour','Retour du maître de stage',true)}${fld(k+'.bilan','Mon regard après la leçon',true)}</div>
    <label class="f">Compétences travaillées</label><div class="chips">${C.map(c=>`<button class="chip ${(l.comps||[]).includes(c[0])?'on':''}" style="--c:${famC(c[1])}" data-lc="${i}|${c[0]}">${c[0]}</button>`).join('')}</div>
-   <div class="row" style="margin-top:12px">${l.lecId?`<a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="/lecons/?lecon=${encodeURIComponent(l.lecId)}">Projeter cette leçon</a>`:''}<button class="btn alt sm" data-delles="${i}">Supprimer la leçon</button></div></details>`}).join(''):`<div class="empty">Pas encore de leçon${f?' en '+esc(f):''}.</div>`}`;
+   <div class="row" style="margin-top:12px">${l.lecId&&(!LECIDS||LECIDS.has(l.lecId))?`<a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="/lecons/?lecon=${encodeURIComponent(l.lecId)}">Projeter cette leçon</a>`:''}<button class="btn alt sm" data-delles="${i}">Supprimer la leçon</button></div></details>`}).join(''):`<div class="empty">Pas encore de leçon${f?' en '+esc(f):''}.</div>`}`;
 };
 
 /* ---------- Lot 2 : journal, rendez-vous, rythme, alerte, recherche, aides (idées du carnet de bord de stage) ---------- */
@@ -695,7 +749,7 @@ V.seqF=function(){
   const wk=sel=>`<option value="">—</option>${SEM.map(x=>`<option value="${x[0]}" ${sel===x[0]?'selected':''}>${x[0]} · ${x[1]}</option>`).join('')}`;
   return head+`<div class="row" style="margin-bottom:12px"><div class="seg">${L.map(x=>`<button data-seqpick="${esc(x.id)}" class="${x.id===q.id?'on':''}">${esc(x.titre||'Sans titre')}${x.classe?' · '+esc(x.classe):''}</button>`).join('')}</div><button class="btn sm" id="addseq">Nouvelle séquence</button></div>
   <div class="card"><div class="two">${fld(k+'.titre','Titre de la séquence')}<div><label class="f">Classe</label><select data-p="${k}.classe"><option value="">—</option>${cls.map(c=>`<option ${q.classe===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
-   <div class="two">${fld(k+'.matiere','Matière',false,'FHGS, FES, DASPA…')}<div class="two"><div><label class="f">Semaine de début</label><select data-p="${k}.debut" data-rr>${wk(q.debut)}</select></div><div><label class="f">Semaine de fin</label><select data-p="${k}.fin" data-rr>${wk(q.fin)}</select></div></div></div>
+   <div class="two">${fld(k+'.matiere','Matière',false,'FHG, FES, DASPA…')}<div class="two"><div><label class="f">Semaine de début</label><select data-p="${k}.debut" data-rr>${wk(q.debut)}</select></div><div><label class="f">Semaine de fin</label><select data-p="${k}.fin" data-rr>${wk(q.fin)}</select></div></div></div>
    ${fld(k+'.objectif','Objectif général',true)}</div>
   <div class="card"><h3>Où j'en suis</h3>${sem}
    <div class="row" style="gap:10px;margin:6px 0"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><b>${n} / ${ETAPES.length}</b></div>
@@ -801,9 +855,9 @@ function noterCeCours(){
   const lecId=q.get('lecon')||'',titre=q.get('titre')||'Leçon',classe=q.get('classe')||'',date=q.get('date')||'',cap=q.get('capture');
   const jj=date?date.split('-').reverse().slice(0,2).join('/'):'';
   // même leçon, même classe : je complète la fiche existante
-  let L=lecId?S.lecons.find(l=>l.lecId===lecId&&l.classe===classe):null;
+  let L=lecId?S.lecons.find(l=>l.lecId===lecId&&l.classe===classe)||S.lecons.find(l=>l.lecId===lecId&&!l.classe):null;
   if(!L){L={id:'l'+Date.now(),titre,classe,seq:q.get('matiere')||'',date:jj,per:'',statut:'Donnée',files:[],liens:'',retour:'',bilan:'',comps:[],lecId};S.lecons.unshift(L)}
-  else{L.date=jj||L.date;if(STAT.indexOf(L.statut)<2)L.statut='Donnée'}
+  else{L.classe=L.classe||classe;L.date=jj||L.date;if(STAT.indexOf(L.statut)<2)L.statut='Donnée'}
   if(!S.classes.some(c=>c.nom===classe)&&classe)L.classe=classe;
   if(cap){L.files=L.files||[];L.files.push({id:cap,url:'/_fichier/'+cap,name:`Tableau ${jj||''} p.${q.get('page')||1}.jpg`.replace('  ',' '),size:0,kind:'Autre'})}
   tab='les';cur.lesOpen=L.id;cur.lesF='';mark();
@@ -850,10 +904,11 @@ function render(){
 }
 const main=document.getElementById('main');
 main.addEventListener('focusout',()=>setTimeout(()=>{if(cur.pendR){const a=document.activeElement;if(!(a&&main.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){cur.pendR=false;rr()}}},0));
-main.addEventListener('toggle',e=>{const ds=e.target.dataset||{};for(const[a,b]of[['les','lesOpen'],['el','elOpen'],['ev2','evOpen'],['obs','obsOpen']])if(ds[a]){if(e.target.open)cur[b]=ds[a];else if(cur[b]===ds[a])cur[b]=null}if(e.target.id==='qe')cur.qeOpen=e.target.open;const k=e.target.dataset&&e.target.dataset.deb;if(k){e.target.open?openDeb.add(k):openDeb.delete(k)}},true);
+main.addEventListener('toggle',e=>{const ds=e.target.dataset||{};for(const[a,b]of[['les','lesOpen'],['el','elOpen'],['ev2','evOpen'],['obs','obsOpen']])if(ds[a]){if(e.target.open)cur[b]=ds[a];else if(cur[b]===ds[a])cur[b]=null}if(e.target.id==='qe')cur.qeOpen=e.target.open;if(e.target.id==='prop-suite')cur.propOpen=e.target.open;const k=e.target.dataset&&e.target.dataset.deb;if(k){e.target.open?openDeb.add(k):openDeb.delete(k)}},true);
 main.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;setP(p,e.target.dataset.num!=null?(e.target.value===''?'':+e.target.value):e.target.value)});
 main.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.mt!=null){const m=S.missions[+t.dataset.mt];if(m&&m.deb&&m.fin){const f=x=>+x.slice(0,2)*60+ +x.slice(3),mn=f(m.fin)-f(m.deb);if(mn>0)m.h=Math.round(mn/60*100)/100}mark();rr();return}
+  if(t.dataset.prop){const[b,c]=t.dataset.prop.split('|');((cur.prop=cur.prop||{})[b]=cur.prop[b]||{})[c]=t.checked;rr();return}
   if(t.dataset.chk){setP(t.dataset.chk,t.checked);return}
   if(t.id==='trf'){cur.trf=t.value;render();return}
   if(t.dataset.up!=null&&t.files.length){upload(+t.dataset.up,[...t.files]);return}
@@ -907,7 +962,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.seg){cur[d.seg]=d.v;render();return}
   if(d.src){cur.src=d.src;render();return}
   if(d.ev){const[c,w]=d.ev.split('|');setEv(cur.comp,c,w,+d.v);render();return}
-  if(d.goto){tab=d.goto;cur.obj=d.b;location.hash=tab;render();return}
+  if(d.goto){tab=d.goto;cur.obj=d.b;location.hash=tab;render();scrollTo(0,0);return}
+  if(d.gocomp){tab='comp';cur.comp=d.gocomp;cur.filt='all';location.hash=tab;render();scrollTo(0,0);return}
+  if(d.prio){setP(`evals.${cur.comp}.${d.prio}.prio`,!ev(cur.comp,d.prio).prio);rr();return}
+  if(d.propadd){const n0=(S.objectifs[d.propadd]||[]).length;propAjouter(d.propadd);render();const el=document.querySelectorAll('#main .card.fam')[n0];if(el)el.scrollIntoView({block:'start',behavior:MesOutils.bouge()?'smooth':'auto'});return}
   if(d.delobj!=null){del(S.objectifs[cur.obj],+d.delobj,'Objectif supprimé');return}
   if(d.deltr!=null){del(S.traces,+d.deltr,'Trace supprimée');return}
   if(d.delm!=null){del(S.missions,+d.delm,'Mission supprimée');return}
@@ -1034,8 +1092,9 @@ AS={ // fichiers déposés : gardés sur l'appareil
       if(snap.exists){const v=(snap.data()||{}).v;if(v!=null){LAST[k]=JSON.stringify(v);if(!dirty)S[k]=v}}
     }
     await chargerMem();
-    try{const h=await MesDonnees.doc('commun/horaire').get();HOR=h.exists?(h.data().cours||[]):[];const k=await MesDonnees.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
+    try{const h=await MesDonnees.doc('commun/horaire').get();HOR=h.exists?MesOutils.cours(h.data().cours):[];PROG=await MesOutils.lireProgramme();const k=await MesDonnees.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
     if(await syncClasses())dirty=true;
+    if(await syncLecons())dirty=true;
     noterCeCours();
     migrerSeq();
     await chargerFichiers();

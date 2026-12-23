@@ -15,7 +15,7 @@
   var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   var COUL = { noir: null, rouge: "#dc2626", bleu: "#2563eb", vert: "#16a34a" }; // noir = couleur de l'encre du thème (lisible la nuit)
   var LIGNE = 36, MIN_LIGNES = 9;
-  var jour, page = vide(), pleins = {}, HORAIRE = [], CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
+  var jour, page = vide(), pleins = {}, HORAIRE = [], PROG = [], CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
   var mode = "clavier", couleur = "noir", epais = 0, gomme = false, stylo = false, minuterie = 0;
 
   function vide() { return { texte: "", taches: [], traits: [] }; }
@@ -46,7 +46,7 @@
   /* ---------- mon horaire de ce jour (même règle que « Mes cours du jour ») ---------- */
   async function chargerHoraire() {
     try {
-      var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? (h.data().cours || []) : [];
+      var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? MesOutils.cours(h.data().cours) : []; PROG = await MesOutils.lireProgramme();
       var c = await MesDonnees.doc("commun/calendrier").get(); if (c.exists) { var o = c.data() || {}; CAL = { debut: o.debut || CAL.debut, fin: o.fin || CAL.fin, sansCours: o.sansCours || [] }; }
       (await MesDonnees.collection("agenda").get()).forEach(function (x) { pleins[x.id] = 1; });
     } catch (e) {}
@@ -73,7 +73,7 @@
   function cours() {
     var r = coursDe(jour), box = $("#ag-cours");
     if (r.motif) { var mc = MesOutils.couleurMotif(r.motif); box.innerHTML = '<span class="ag-c motif" style="background:' + mc[0] + ";color:" + mc[1] + '"><b>' + esc(r.motif) + "</b>, pas de cours</span>"; return; }
-    box.innerHTML = r.L.map(function (c) { return '<span class="ag-c"><b>' + esc(c.debut) + "</b> " + esc(c.classe) + (c.matiere ? " " + esc(c.matiere) : "") + (c.local ? ' <span class="loc">' + esc(c.local) + "</span>" : "") + "</span>"; }).join("");
+    box.innerHTML = r.L.map(function (c) { return '<span class="ag-c"><b>' + esc(c.debut) + "</b> " + esc(c.classe) + (c.matiere ? " " + esc(c.matiere) : "") + (c.local ? ' <span class="loc">' + esc(c.local) + "</span>" : "") + (MesOutils.auProgramme(PROG, c.matiere, jour) ? ' <span class="loc">' + esc(MesOutils.auProgramme(PROG, c.matiere, jour)) + "</span>" : "") + "</span>"; }).join("");
   }
   function taches() {
     var box = $("#ag-taches");

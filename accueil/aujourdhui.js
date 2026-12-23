@@ -2,7 +2,7 @@
    Page « Aujourd'hui » : mes cours du jour, la leçon à projeter,
    les cours à noter dans mon Suivi, et mon horaire.
    Données (sur l'appareil) :
-   - "commun/horaire"  : { cours: [{ id, jour (1 = lundi … 5 = vendredi), debut "08:20", fin "09:10", classe "1D", matiere "FHGS", local "B12" }] }
+   - "commun/horaire"  : { cours: [{ id, jour (1 = lundi … 5 = vendredi), debut "08:20", fin "09:10", classe "1D", matiere "FHG", local "B12" }] }
                            (matiere est facultatif : les anciens cours sans matière restent valables)
    - "commun/calendrier" : { debut "2027-01-04", fin "2027-04-23", sansCours: [{ id, du "2027-02-01", au "2027-02-02", motif "Formations" }] }
                            jours où mon horaire ne s'applique pas (formations, voyage, conseils de classe…)
@@ -13,7 +13,7 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-  var MATIERES = ["FHGS", "FES", "DASPA"];
+  var MATIERES = ["FHG", "FES", "DASPA"], PROG = [];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
   var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null, prConfig = null, prRecap = null, prInfo = null;
   var prCle = null; // cours choisi sur la ligne du temps
@@ -40,18 +40,20 @@
   function couleurCours(c) { return MATC[c.matiere] || MATC[c.classe] || ["#6b7f76", "#fff"]; }
   // Mes cours d'un jour : rien avant le début ni après la fin du stage, rien les jours sans cours
   function coursLe(d) { return !enStage(d) || sansCours(d) ? [] : HORAIRE.filter(function (c) { return c.jour === d.getDay(); }).sort(tri); }
+  function theme(c, d) { return MesOutils.auProgramme(PROG, c.matiere || c.classe, iso(d)); }
   function cleDe(c) { return c.id || (c.classe + "-" + c.debut); }
   function etiquette(c) { return esc(c.classe) + (c.matiere && c.matiere !== c.classe ? " " + esc(c.matiere) : ""); }
 
   async function charger() {
     try {
       // Copies : les données lues sont figées
-      var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? JSON.parse(JSON.stringify(h.data().cours || [])) : [];
+      var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? MesOutils.cours(h.data().cours) : [];
+      PROG = await MesOutils.lireProgramme();
       var k = await MesDonnees.doc("commun/calendrier").get();
       if (k.exists) { var o = JSON.parse(JSON.stringify(k.data() || {})); CAL = { debut: o.debut || CAL.debut, fin: o.fin || CAL.fin, sansCours: o.sansCours || [] }; }
       var c = await MesDonnees.doc("meta/classes").get(); CL_FULL = c.exists ? JSON.parse(JSON.stringify(c.data().list || [])) : []; CLASSES = CL_FULL.map(function (x) { return x.nom; });
       var pr = await MesDonnees.doc("presences/" + iso(aujourdhui())).get(); PRES = pr.exists ? JSON.parse(JSON.stringify(pr.data() || {})) : {};
-      if (!CLASSES.length) CLASSES = ["1D", "1E", "DASPA"];
+      if (!CLASSES.length) CLASSES = ["1D", "1E", "1B", "1H", "DASPA"];
       var d = await MesDonnees.doc("meta/dernieres").get(); DERNIERES = d.exists ? d.data() || {} : {};
       var s = await MesDonnees.doc("carnet/lecons").get(); LECONS_SUIVI = s.exists ? (s.data().v || []) : [];
       LECONS = (await MesDonnees.collection("lecons").get()).map(function (x) { var o = x.data() || {}; return { id: x.id, titre: o.titre }; });
@@ -115,7 +117,7 @@
       var c = coursChoisi(L), a = minutes(c.debut), z = minutes(c.fin);
       var quand = now >= a && now <= z ? "En cours, encore " + (z - now) + " min." : now >= 0 && now < a && a - now <= 90 ? "Dans " + (a - now) + " min." : "";
       html = ligne(L, cleDe(c), { now: now }) +
-        '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe) +
+        '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (theme(c, d) ? " " + esc(theme(c, d)) + "." : "") + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe) +
         (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter ce cours</a>') + "</div></div>";
     } else {
       if (motif) { var mc = MesOutils.couleurMotif(motif); html = ligne([], null, { motif: [motif.charAt(0).toUpperCase() + motif.slice(1), mc[0], mc[1]], now: now }); }
@@ -317,7 +319,7 @@
   /* ---------- Mon horaire en grille, comme dans mon Suivi (semaines S1 → S14, périodes P1 → P9) ---------- */
   var PERS = [["08:15", "09:05"], ["09:05", "09:55"], ["10:10", "11:00"], ["11:00", "11:50"], ["11:50", "12:40"], ["12:40", "13:30"], ["13:30", "14:20"], ["14:20", "15:10"], ["15:10", "15:55"]];
   var WK = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05", "2027-04-12", "2027-04-19"];
-  var MATC = { FHGS: ["var(--fhgs)", "#fff"], FES: ["var(--fes)", "#fff"], DASPA: ["var(--daspa)", "#2b1c06"] };
+  var MATC = { FHG: ["var(--fhg)", "#fff"], FES: ["var(--fes)", "#fff"], DASPA: ["var(--daspa)", "#2b1c06"] };
   var HJ = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], semG = null;
   function persDe(debut) { return PERS.findIndex(function (q) { return q[0] <= debut && debut < q[1]; }); }
   function semaineDuJour() { var k = iso(aujourdhui()), r = 0; WK.forEach(function (w, i) { if (k >= w) r = i; }); return r; }
@@ -344,7 +346,7 @@
         var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
         if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
         var col = couleurCours(c), now = a && hm >= q[0] && hm < q[1];
-        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + "</div></td>";
+        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + (theme(c, d) ? '<span class="gn">' + esc(theme(c, d)) + "</span>" : "") + "</div></td>";
       });
       h += "</tr>";
     });
@@ -371,6 +373,24 @@
       r.querySelector("[data-suppr]").addEventListener("click", function () { HORAIRE = HORAIRE.filter(function (x) { return x !== c; }); sauver(); editeur(); });
       box.appendChild(r);
     });
+  }
+  /* ---------- Ce que je vois en classe (thème par matière et par période) ---------- */
+  function editeurProg() {
+    var box = $("#prog-liste"); if (!box) return;
+    var L = PROG.slice().sort(function (a, b) { return a.du < b.du ? -1 : 1; });
+    box.innerHTML = L.length ? "" : '<p class="note">Aucun thème pour l\'instant.</p>';
+    L.forEach(function (g) {
+      var r = document.createElement("div"); r.className = "ligne-prog";
+      r.innerHTML = '<input type="date" data-g="du" value="' + esc(g.du) + '" aria-label="Du"><input type="date" data-g="au" value="' + esc(g.au || g.du) + '" aria-label="Au">' +
+        '<select data-g="matiere" aria-label="Cours">' + MATIERES.concat(g.matiere && MATIERES.indexOf(g.matiere) < 0 ? [g.matiere] : []).map(function (n) { return "<option" + (g.matiere === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>" +
+        '<input data-g="texte" value="' + esc(g.texte) + '" placeholder="Histoire, moment clé 3" aria-label="Thème"><button class="petit-bouton" data-suppr aria-label="Retirer ce thème">×</button>';
+      r.addEventListener("change", function (e) { var k = e.target.dataset.g; if (!k) return; g[k] = e.target.value; if (k === "du" && (!g.au || g.au < g.du)) g.au = g.du; sauverProg(); editeurProg(); });
+      r.querySelector("[data-suppr]").addEventListener("click", function () { PROG = PROG.filter(function (x) { return x !== g; }); sauverProg(); editeurProg(); });
+      box.appendChild(r);
+    });
+  }
+  function sauverProg() {
+    MesDonnees.doc("commun/programme").set({ list: PROG }).then(function () { $("#horaire-etat").textContent = "Enregistré."; coursDuJour(); grille(); }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
   }
   /* ---------- Jours sans cours ---------- */
   function editeurSans() {
@@ -405,7 +425,7 @@
   }
 
   // Retour arrière depuis Leçons ou Suivi : je relis mes données
-  function recharger() { return charger().then(function () { coursDuJour(); grille(); presences(); editeur(); editeurSans(); }); }
+  function recharger() { return charger().then(function () { coursDuJour(); grille(); presences(); editeur(); editeurProg(); editeurSans(); }); }
   addEventListener("pageshow", function (e) { if (e.persisted) recharger(); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !document.querySelector("#cours-jour input:focus, #cours-jour select:focus, input:focus, textarea:focus")) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
@@ -413,7 +433,7 @@
 
   document.addEventListener("DOMContentLoaded", async function () {
     await charger();
-    coursDuJour(); grille(); presences(); brancherPres(); editeur(); editeurSans();
+    coursDuJour(); grille(); presences(); brancherPres(); editeur(); editeurProg(); editeurSans();
     $("#h-sem").addEventListener("click", function (e) { var b = e.target.closest("[data-sem]"); if (!b) return; semG = +b.dataset.sem; grille(); });
     setInterval(function () { coursDuJour(); grille(); }, 60000); // la période en cours avance toute seule
     // Coller mon horaire : le texte (JSON) que Claude m'a donné, ou un fichier de sauvegarde
@@ -481,6 +501,9 @@
       var k = iso(aujourdhui());
       CAL.sansCours = (CAL.sansCours || []).concat([{ id: "s" + Date.now(), du: k, au: k, motif: "" }]);
       sauverCal(); editeurSans();
+    });
+    $("#p-ajouter").addEventListener("click", function () {
+      var k = iso(aujourdhui()); PROG.push({ id: "g" + Date.now(), du: k < CAL.debut ? CAL.debut : k, au: k < CAL.debut ? CAL.debut : k, matiere: "FHG", texte: "" }); sauverProg(); editeurProg();
     });
     $("#h-ajouter").addEventListener("click", function () {
       var der = HORAIRE.slice().sort(tri).pop();

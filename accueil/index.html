@@ -48,7 +48,7 @@
     <div class="wkseg" id="h-sem" role="tablist" aria-label="Semaines de stage"></div>
     <h3 class="h-titre" id="h-titre"></h3>
     <div class="h-scroll"><table class="hg" id="h-grille"></table></div>
-    <div class="gleg"><span><i style="background:var(--fhgs)"></i>FHGS</span><span><i style="background:var(--fes)"></i>FES</span><span><i style="background:var(--daspa)"></i>DASPA</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
+    <div class="gleg"><span><i style="background:var(--fhg)"></i>FHG</span><span><i style="background:var(--fes)"></i>FES</span><span><i style="background:var(--daspa)"></i>DASPA</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
   <details id="horaire">
     <summary><h3>Modifier mon horaire</h3></summary>
     <p class="note">Une ligne par cours de la semaine. Les classes viennent de Leçons au tableau.</p>
@@ -59,6 +59,10 @@
       <textarea id="coller-texte" rows="5" spellcheck="false" aria-label="Texte de mon horaire"></textarea>
       <div class="boutons"><button class="bouton" id="coller-ok">Charger</button></div>
     </div>
+    <h3 class="sous-titre">Ce que je vois en classe</h3>
+    <p class="note">Le thème s'affiche sur les cours de cette matière, entre ces deux dates (ici, dans mon agenda et dans le Suivi).</p>
+    <div id="prog-liste"></div>
+    <div class="boutons"><button class="bouton alt" id="p-ajouter">Ajouter un thème</button></div>
     <h3 class="sous-titre">Jours sans cours</h3>
     <p class="note">Formations, voyage, conseils de classe : ces jours-là, mon horaire ne s'affiche pas.</p>
     <div id="sans-liste"></div>
@@ -215,7 +219,7 @@
   .ag-main { display: none; align-items: center; gap: 6px; flex-wrap: wrap; } #agenda.stylo .ag-main { display: inline-flex; }
   .ag-coul { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--fond); box-shadow: 0 0 0 1px var(--trait); background: var(--k); flex: none; } .ag-coul.on { box-shadow: 0 0 0 3px var(--marque); }
   .ag-page { position: relative; border: 1px solid var(--trait); border-radius: var(--r); overflow: hidden; background-color: var(--panneau);
-    background-image: linear-gradient(to right, transparent 46px, color-mix(in srgb, var(--fhgs) 45%, transparent) 46px 47px, transparent 47px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); }
+    background-image: linear-gradient(to right, transparent 46px, color-mix(in srgb, var(--fhg) 45%, transparent) 46px 47px, transparent 47px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); }
   .ag-page textarea { display: block; width: 100%; border: 0; resize: none; overflow: hidden; background: transparent; color: var(--encre); padding: 0 14px 0 60px; font: 18px/36px var(--police); outline: none; }
   .ag-page canvas { position: absolute; left: 0; top: 0; pointer-events: none; touch-action: auto; }
   #agenda.stylo .ag-page canvas { pointer-events: auto; touch-action: none; cursor: crosshair; } #agenda.stylo .ag-page textarea { pointer-events: none; }
@@ -237,7 +241,7 @@
   .gc.full { background: var(--gcol); color: var(--gtx); } .gc.full b { font: 600 17px/1.15 var(--police-titre); }
   .gc .gn { overflow-wrap: anywhere; }
   .gc.jour-off { background: var(--gcol); color: var(--gtx); align-items: center; justify-content: center; text-align: center; min-height: 100%; } .gc.jour-off b { font: 600 19px/1.15 var(--police-titre); }
-  .hg td[rowspan] { height: 1px; } .hg td[rowspan] .gc { height: 100%; }
+  .hg td { height: 1px; }
   .h-leg-motifs { display: contents; }
   .gc.maintenant { outline: 4px solid var(--craie); outline-offset: 0; }
   .gleg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; color: var(--gris); margin: 12px 0 4px; }
@@ -248,12 +252,14 @@
   #horaire summary::after { content: "Ouvrir"; color: var(--marque); font-weight: 500; } #horaire[open] summary::after { content: "Fermer"; }
   .ligne-horaire { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr 1fr 44px; gap: 8px; margin: 8px 0; }
   .ligne-sans { display: grid; grid-template-columns: 1fr 1fr 2fr 44px; gap: 8px; margin: 8px 0; }
+  .ligne-prog { display: grid; grid-template-columns: 1fr 1fr .8fr 2fr 44px; gap: 8px; margin: 8px 0; }
+  .ligne-prog .petit-bouton { padding: 0; }
   .ligne-horaire .petit-bouton, .ligne-sans .petit-bouton { padding: 0; }
   #coller-texte { width: 100%; margin-top: 8px; border: 1px solid var(--trait); border-radius: var(--r); padding: 10px; background: var(--panneau); color: var(--encre); font: 14px/1.4 ui-monospace, Menlo, monospace; }
   .sous-titre { margin: 26px 0 4px; font-size: 21px; }
-  .ligne-horaire select, .ligne-horaire input, .ligne-sans input { min-height: 44px; min-width: 0; border: 1px solid var(--trait); border-radius: var(--r); padding: 0 8px; background: var(--panneau); color: var(--encre); font: 16px var(--police); }
-  @media (max-width: 560px) { .ligne-horaire { grid-template-columns: 1fr 1fr 1fr; } .ligne-horaire [data-suppr] { grid-column: 3; } .ligne-sans { grid-template-columns: 1fr 1fr; } .ligne-sans [data-h], .ligne-sans [data-s="motif"] { grid-column: 1 / -1; }
-    .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, var(--fhgs) 45%, transparent) 30px 31px, transparent 31px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
+  .ligne-horaire select, .ligne-horaire input, .ligne-sans input, .ligne-prog input, .ligne-prog select { min-height: 44px; min-width: 0; border: 1px solid var(--trait); border-radius: var(--r); padding: 0 8px; background: var(--panneau); color: var(--encre); font: 16px var(--police); }
+  @media (max-width: 560px) { .ligne-horaire { grid-template-columns: 1fr 1fr 1fr; } .ligne-horaire [data-suppr] { grid-column: 3; } .ligne-sans, .ligne-prog { grid-template-columns: 1fr 1fr; } .ligne-prog [data-g="texte"] { grid-column: 1 / -1; } .ligne-sans [data-h], .ligne-sans [data-s="motif"] { grid-column: 1 / -1; }
+    .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, var(--fhg) 45%, transparent) 30px 31px, transparent 31px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
 
   /* ---------- Sauvegarde, apparence ---------- */
   .boutons { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }

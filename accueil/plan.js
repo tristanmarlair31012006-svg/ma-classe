@@ -2,14 +2,14 @@
    Plan de classe : autant de plans que je veux, pour chaque classe.
    Données (sur l'appareil, jamais dans le code) :
    - "plans/<id>"   : { classe: "1D", nom: "Îlots de novembre", items: [ { id, k, x, y, w, h, nom?, t? } ], t }
-                      k = "s" (place d'un élève), "tbi", "prof", "porte", "fen", "txt" ; coordonnées sur une scène de 1000 × 640
-   - "profils/<id de classe>" : { "<élève>": { n: 1|2|3 (niveau), b: besoin d'être près du tableau, g: "F"|"G", x: [élèves à séparer] } }
+                      k = "s" (place d'un élève), "tbi", "prof", "appui" (table d'appui), "porte", "fen", "txt" ; coordonnées sur une scène de 1000 × 640
+   - "profils/<id de classe>" : { "<élève>": { n: 1|2|3 (niveau), b: besoin d'être près du tableau, p: à surveiller, g: "F"|"G", x: [élèves à séparer] } }
    Les élèves viennent de "meta/classes" (la même liste que les présences et le tirage au sort de Leçons).
    ========================================================== */
 (function () {
   var $ = function (s) { return root.querySelector(s); };
   var W = 1000, H = 640, G = 10, root = null;
-  var CL = [], PLANS = [], PROFILS = {}, classe = null, cur = null, sel = null, main = null, hist = [], ABS = {}, vue = "plan", confirmer = null, tms = {}, renommer = false;
+  var CL = [], PLANS = [], PROFILS = {}, classe = null, cur = null, sel = null, main = null, hist = [], ABS = {}, vue = "plan", confirmer = null, tms = {}, renommer = false, APPEL = null, appel = false;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
@@ -50,10 +50,10 @@
       for (i = 0; i < cote; i++) P.push([830, 150 + (cote - 1 - i) * 80]);
     } else if (type === "rangees") {
       var cols = Math.min(6, n), pas = 880 / cols;
-      for (i = 0; i < n; i++) P.push([50 + (i % cols) * pas, 170 + Math.floor(i / cols) * 110]);
+      var lg = Math.max(1, Math.ceil(n / cols)), py = lg > 1 ? Math.min(110, 370 / (lg - 1)) : 0; for (i = 0; i < n; i++) P.push([50 + (i % cols) * pas, 140 + Math.floor(i / cols) * py]);
     } else { // îlots de 4
       var g = Math.ceil(n / 4), c = Math.min(3, g);
-      for (i = 0; i < n; i++) { var gi = Math.floor(i / 4), j = i % 4; P.push([70 + (gi % c) * 300 + (j % 2) * 110, 170 + Math.floor(gi / c) * 200 + Math.floor(j / 2) * 60]); }
+      var lgi = Math.ceil(g / c), pg = lgi > 1 ? Math.min(200, 300 / (lgi - 1)) : 0; for (i = 0; i < n; i++) { var gi = Math.floor(i / 4), j = i % 4; P.push([70 + (gi % c) * 300 + (j % 2) * 110, 130 + Math.floor(gi / c) * pg + Math.floor(j / 2) * 60]); }
     }
     return P.slice(0, n);
   }
@@ -67,9 +67,10 @@
     if (!cur.items.some(function (i) { return i.k === "tbi"; })) cur.items.push({ id: uid("d"), k: "tbi", x: 330, y: 20, w: 340, h: 40, t: "TBI" });
     sel = null; sauver(); rendre();
   }
+  function decor() { return [{ id: uid("d"), k: "tbi", x: 330, y: 20, w: 340, h: 40, t: "TBI" }, { id: uid("d"), k: "prof", x: 800, y: 20, w: 150, h: 60, t: "Bureau" }, { id: uid("d"), k: "appui", x: 380, y: 570, w: 240, h: 50, t: "Table d'appui" }]; }
   function nouveauPlan(type) {
     var nb = plansDe().length + 1;
-    cur = { id: uid("p"), classe: classe, nom: "Plan " + nb, items: [{ id: uid("d"), k: "tbi", x: 330, y: 20, w: 340, h: 40, t: "TBI" }, { id: uid("d"), k: "prof", x: 800, y: 20, w: 150, h: 60, t: "Bureau" }], t: Date.now() };
+    cur = { id: uid("p"), classe: classe, nom: "Plan " + nb, items: decor(), t: Date.now() };
     PLANS.push(cur); hist = []; sel = null;
     var n = Math.max(eleves().length, 4); positions(type || "ilots", n).forEach(function (p, k) { cur.items.push(siege(p[0], p[1], eleves()[k])); });
     sauver(); rendre();
@@ -85,11 +86,12 @@
     }
     var noms = eleves().slice(), alea = function (t) { return t.sort(function () { return Math.random() - .5; }); };
     var par = { 3: [], 2: [], 1: [] }; alea(noms).forEach(function (n) { par[prof(n).n || 2].push(n); });
-    var liste = [];
+    var liste = noms.filter(function (n) { return prof(n).p; }); // les « à surveiller » d'abord : un par groupe
+    [3, 2, 1].forEach(function (k) { par[k] = par[k].filter(function (n) { return !prof(n).p; }); });
     [3, 2, 1].forEach(function (k) { var F = par[k].filter(function (n) { return prof(n).g === "F"; }), M = par[k].filter(function (n) { return prof(n).g !== "F"; }); while (F.length || M.length) { if (F.length) liste.push(F.shift()); if (M.length) liste.push(M.shift()); } });
     var G2 = gr.map(function () { return []; }), m = gr.length;
     liste.forEach(function (n, i) { var r = Math.floor(i / m), idx = r % 2 === 0 ? i % m : m - 1 - (i % m), t = 0; while (G2[idx].length >= gr[idx].length && t++ < m) idx = (idx + 1) % m; if (G2[idx].length < gr[idx].length) G2[idx].push(n); });
-    var conflit = function (x, y) { return (prof(x).x || []).indexOf(y) >= 0 || (prof(y).x || []).indexOf(x) >= 0; };
+    var conflit = function (x, y) { return (prof(x).x || []).indexOf(y) >= 0 || (prof(y).x || []).indexOf(x) >= 0 || (prof(x).p && prof(y).p); };
     for (var pass = 0; pass < 30; pass++) {
       var ok = true;
       G2.forEach(function (g, gi) { g.forEach(function (x) { g.forEach(function (y) {
@@ -106,8 +108,10 @@
     var avant = cur.items.filter(function (i) { return i.k === "tbi"; })[0] || cur.items.filter(function (i) { return i.k === "prof"; })[0], fx = avant ? cx(avant) : 500, fy = avant ? cy(avant) : 0;
     var proches = S.slice().sort(function (p, q) { return Math.hypot(cx(p) - fx, cy(p) - fy) - Math.hypot(cx(q) - fx, cy(q) - fy); }).slice(0, Math.max(2, Math.ceil(S.length / 3)));
     S.forEach(function (s) {
-      if (!s.nom || !prof(s.nom).b || proches.indexOf(s) >= 0) return;
-      var autre = proches.filter(function (p) { return p.nom && !prof(p.nom).b; })[0]; if (!autre) return;
+      if (!s.nom || !(prof(s.nom).b || prof(s.nom).p) || proches.indexOf(s) >= 0) return;
+      // un « à surveiller » va devant seulement si ce groupe n'en a pas déjà un (on ne les regroupe jamais)
+      var gDe = function (x) { for (var q = 0; q < gr.length; q++) if (gr[q].indexOf(x) >= 0) return gr[q]; return []; };
+      var autre = proches.filter(function (p) { return p.nom && !prof(p.nom).b && !prof(p.nom).p && (!prof(s.nom).p || !gDe(p).some(function (z) { return z !== p && z.nom && prof(z.nom).p; })) && !gDe(p).some(function (z) { return z !== p && z.nom && conflit(z.nom, s.nom); }); })[0]; if (!autre) return;
       var t = s.nom; s.nom = autre.nom; autre.nom = t;
     });
     sel = null; sauver(); rendre();
@@ -117,8 +121,8 @@
   function ajusterEchelle() { var sc = $("#pl-scene"); if (sc) sc.style.setProperty("--u", sc.clientWidth / W + "px"); }
   function itemHtml(i) {
     var st = "left:" + (i.x / W * 100) + "%;top:" + (i.y / H * 100) + "%;width:" + (i.w / W * 100) + "%;height:" + (i.h / H * 100) + "%";
-    var cls = "pl-it k-" + i.k + (sel === i.id ? " sel" : "") + (i.k === "s" && !i.nom ? " vide" : "") + (i.nom && ABS[i.nom] === "a" ? " abs" : "") + (i.nom && ABS[i.nom] === "r" ? " ret" : "") + (main && i.k === "s" ? " cible" : "");
-    var txt = i.k === "s" ? (i.nom ? esc(i.nom) : "") : esc(i.t || (i.k === "porte" ? "Porte" : i.k === "fen" ? "Fenêtre" : ""));
+    var cls = "pl-it k-" + i.k + (sel === i.id ? " sel" : "") + (i.k === "s" && !i.nom ? " vide" : "") + (i.nom && ABS[i.nom] === "a" ? " abs" : "") + (i.nom && ABS[i.nom] === "r" ? " ret" : "") + (main && i.k === "s" ? " cible" : "") + (appel && i.k === "s" && i.nom ? " appel" : "") + (i.nom && prof(i.nom).p ? " surv" : "");
+    var txt = i.k === "s" ? (i.nom ? esc(i.nom) + (ABS[i.nom] === "a" ? " ✗" : ABS[i.nom] === "r" ? " ◷" : "") : "") : esc(i.t || (i.k === "porte" ? "Porte" : i.k === "fen" ? "Fenêtre" : i.k === "appui" ? "Table d'appui" : ""));
     return '<div class="' + cls + '" data-id="' + i.id + '" style="' + st + '"><span>' + txt + "</span></div>";
   }
   function rendre() {
@@ -132,9 +136,10 @@
       (renommer && cur ? '<input id="pl-nom" value="' + esc(cur.nom) + '" aria-label="Nom du plan"><button class="petit-bouton plein" data-pl="nomok">OK</button>' : '<button class="petit-bouton" data-pl="nouveau">+ Nouveau plan</button>' +
         (cur ? '<button class="petit-bouton" data-pl="renommer">Renommer</button><button class="petit-bouton" data-pl="dupliquer">Dupliquer</button><button class="petit-bouton' + (confirmer === "sup" ? " danger" : "") + '" data-pl="supprimer">' + (confirmer === "sup" ? "Confirmer la suppression ?" : "Supprimer") + "</button>" : "")) + "</div>";
     if (!cur) { root.innerHTML = h + '<div class="pl-vide"><p class="note">Aucun plan pour ' + esc(classe) + ' pour l\'instant' + (eleves().length ? "" : " (et pas encore de liste d'élèves : elle se colle dans Présences)") + '.</p><div class="pl-actions"><button class="petit-bouton plein" data-pl="nouveau-ilots">Îlots</button><button class="petit-bouton plein" data-pl="nouveau-u">Fer à cheval</button><button class="petit-bouton plein" data-pl="nouveau-rangees">Rangées</button></div></div>'; return; }
+    if (APPEL) h += '<div class="pl-bar pl-bar2 pl-appel"><button class="petit-bouton' + (appel ? " plein" : "") + '" data-pl="appel">' + (appel ? "✓ Appel : je touche un élève (absent → retard → présent)" : "Faire l'appel sur le plan") + "</button>" + (appel ? '<span class="note">' + Object.keys(ABS).filter(function (n) { return ABS[n] === "a"; }).length + " absent(s), " + Object.keys(ABS).filter(function (n) { return ABS[n] === "r"; }).length + " retard(s)</span>" : "") + "</div>";
     h += '<div class="pl-bar pl-bar2"><span class="note">Disposer :</span><button class="petit-bouton" data-pl="d-ilots">Îlots</button><button class="petit-bouton" data-pl="d-u">Fer à cheval</button><button class="petit-bouton" data-pl="d-rangees">Rangées</button>' +
       '<button class="petit-bouton plein" data-pl="melanger">Mélanger</button><button class="petit-bouton" data-pl="profils">Profils</button><button class="petit-bouton" data-pl="annuler"' + (hist.length ? "" : " disabled") + '>↶ Annuler</button><button class="petit-bouton" data-pl="png">Image</button></div>' +
-      '<div class="pl-bar pl-bar2"><span class="note">Ajouter :</span><button class="petit-bouton" data-add="s">+ Place</button><button class="petit-bouton" data-add="ilot4">+ Îlot de 4</button><button class="petit-bouton" data-add="ilot6">+ Îlot de 6</button><button class="petit-bouton" data-add="rang">+ Rangée de 5</button><button class="petit-bouton" data-add="tbi">TBI</button><button class="petit-bouton" data-add="prof">Bureau</button><button class="petit-bouton" data-add="porte">Porte</button><button class="petit-bouton" data-add="fen">Fenêtre</button><button class="petit-bouton" data-add="txt">Texte</button></div>';
+      '<div class="pl-bar pl-bar2"><span class="note">Ajouter :</span><button class="petit-bouton" data-add="s">+ Place</button><button class="petit-bouton" data-add="ilot4">+ Îlot de 4</button><button class="petit-bouton" data-add="ilot6">+ Îlot de 6</button><button class="petit-bouton" data-add="rang">+ Rangée de 5</button><button class="petit-bouton" data-add="tbi">TBI</button><button class="petit-bouton" data-add="prof">Bureau</button><button class="petit-bouton" data-add="appui">Table d\'appui</button><button class="petit-bouton" data-add="porte">Porte</button><button class="petit-bouton" data-add="fen">Fenêtre</button><button class="petit-bouton" data-add="txt">Texte</button></div>';
     h += '<div class="pl-corps"><div class="pl-scene-wrap"><div id="pl-scene" class="' + (main ? "avec-main" : "") + '">' + cur.items.map(itemHtml).join("") + "</div></div>";
     h += '<div class="pl-cote"><h3>Sélection</h3>' + (I ? '<div class="pl-actions">' + (I.k === "s" && I.nom ? '<button class="petit-bouton" data-pl="prendre">Prendre l\'élève</button><button class="petit-bouton" data-pl="retirer">Retirer l\'élève</button>' : "") +
       '<button class="petit-bouton" data-pl="pivoter">Pivoter</button><button class="petit-bouton" data-pl="plus">Plus grand</button><button class="petit-bouton" data-pl="moins">Plus petit</button><button class="petit-bouton" data-pl="copier">Copier</button><button class="petit-bouton" data-pl="suppr">Enlever</button></div>' +
@@ -151,6 +156,7 @@
         return '<div class="pl-ligne"><b>' + esc(n) + '</b><span class="seg">' + [1, 2, 3].map(function (k) { return '<button class="petit-bouton' + (p.n === k ? " on" : "") + '" data-pn="' + esc(n) + '|' + k + '">' + k + "</button>"; }).join("") + "</span>" +
           '<span class="seg">' + [["F", "Fille"], ["G", "Garçon"], ["", "—"]].map(function (g) { return '<button class="petit-bouton' + ((p.g || "") === g[0] ? " on" : "") + '" data-pg="' + esc(n) + '|' + g[0] + '">' + g[1] + "</button>"; }).join("") + "</span>" +
           '<button class="petit-bouton' + (p.b ? " on" : "") + '" data-pb="' + esc(n) + '">Près du tableau</button>' +
+          '<button class="petit-bouton' + (p.p ? " on" : "") + '" data-pp="' + esc(n) + '">À surveiller</button>' +
           '<details><summary class="note">Pas à côté de (' + (p.x || []).length + ')</summary><div class="pl-pool">' + E.filter(function (o) { return o !== n; }).map(function (o) { return '<button class="pl-chip' + ((p.x || []).indexOf(o) >= 0 ? " on" : "") + '" data-px="' + esc(n) + '|' + esc(o) + '">' + esc(o) + "</button>"; }).join("") + "</div></details></div>";
       }).join("") : '<p class="note">Pas encore de liste d\'élèves pour cette classe.</p>') + "</div>";
   }
@@ -161,7 +167,7 @@
     if (t === "s") I.push(siege(x, y));
     else if (t === "ilot4" || t === "ilot6") { var n = t === "ilot4" ? 4 : 6; for (var k = 0; k < n; k++) I.push(siege(300 + (k % 2) * 110, 200 + Math.floor(k / 2) * 60)); }
     else if (t === "rang") for (var j = 0; j < 5; j++) I.push(siege(150 + j * 130, 400));
-    else { var d = { tbi: [340, 40, "TBI"], prof: [150, 60, "Bureau"], porte: [20, 80, "Porte"], fen: [160, 30, "Fenêtre"], txt: [160, 40, "Texte"] }[t]; I.push({ id: uid("d"), k: t, x: 400, y: 280, w: d[0], h: d[1], t: d[2] }); }
+    else { var d = { tbi: [340, 40, "TBI"], prof: [150, 60, "Bureau"], appui: [240, 50, "Table d'appui"], porte: [20, 80, "Porte"], fen: [160, 30, "Fenêtre"], txt: [160, 40, "Texte"] }[t]; I.push({ id: uid("d"), k: t, x: 400, y: 280, w: d[0], h: d[1], t: d[2] }); }
     sel = null; sauver(); rendre();
   }
   function ressembler(i) { return Object.assign({}, copie(i), { id: uid(i.k === "s" ? "s" : "d"), x: Math.min(W - i.w, i.x + 30), y: Math.min(H - i.h, i.y + 30), nom: null }); }
@@ -176,6 +182,7 @@
       var it = e.target.closest(".pl-it"); if (!it || !cur) return;
       var i = cur.items.filter(function (x) { return x.id === it.dataset.id; })[0]; if (!i) return;
       if (main && i.k === "s") { poser(i); e.preventDefault(); return; }
+      if (appel && i.k === "s") { if (i.nom) { var ea = ABS[i.nom]; ABS[i.nom] = !ea ? "a" : ea === "a" ? "r" : null; if (!ABS[i.nom]) delete ABS[i.nom]; APPEL.maj(i.nom, ABS[i.nom] || "p"); rendre(); } e.preventDefault(); return; }
       sel = i.id; pushH();
       drag = { i: i, el: it, sx: e.clientX, sy: e.clientY, x0: i.x, y0: i.y, bouge: false, sc: $("#pl-scene").clientWidth / W };
       root.querySelectorAll(".pl-it.sel").forEach(function (n) { n.classList.remove("sel"); }); it.classList.add("sel");
@@ -202,6 +209,7 @@
       if ((t = e.target.closest("[data-add]"))) { ajouter(t.dataset.add); return; }
       if ((t = e.target.closest("[data-pn]"))) { var a = t.dataset.pn.split("|"); prof(a[0]).n = +a[1]; sauverProfils(); rendre(); return; }
       if ((t = e.target.closest("[data-pg]"))) { var b = t.dataset.pg.split("|"); prof(b[0]).g = b[1]; sauverProfils(); rendre(); return; }
+      if ((t = e.target.closest("[data-pp]"))) { var pp = prof(t.dataset.pp); pp.p = !pp.p; sauverProfils(); rendre(); return; }
       if ((t = e.target.closest("[data-pb]"))) { var p = prof(t.dataset.pb); p.b = !p.b; sauverProfils(); rendre(); return; }
       if ((t = e.target.closest("[data-px]"))) {
         var c = t.dataset.px.split("|"), p1 = prof(c[0]), p2 = prof(c[1]); p1.x = p1.x || []; p2.x = p2.x || [];
@@ -213,6 +221,7 @@
       if (k === "fermer") { fermer(); return; }
       if (k === "retour") { vue = "plan"; rendre(); return; }
       if (k === "profils") { vue = "profils"; rendre(); return; }
+      if (k === "appel") { appel = !appel; main = null; sel = null; rendre(); return; }
       if (k.indexOf("nouveau") === 0) { nouveauPlan(k.split("-")[1]); return; }
       if (k === "renommer") { renommer = true; rendre(); var n = $("#pl-nom"); n && n.focus(); return; }
       if (k === "nomok") { var v = $("#pl-nom").value.trim(); if (v) { cur.nom = v; sauver(); } renommer = false; rendre(); return; }
@@ -240,7 +249,7 @@
     var s = 2, c = document.createElement("canvas"); c.width = W * s; c.height = H * s; var g = c.getContext("2d");
     g.scale(s, s); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textAlign = "center"; g.textBaseline = "middle";
     cur.items.forEach(function (i) {
-      g.fillStyle = i.k === "s" ? (i.nom ? "#eef3ff" : "#f6f6f6") : i.k === "tbi" ? "#2a1f35" : i.k === "prof" ? "#fdf1dc" : i.k === "txt" ? "#fff" : "#e8e3f1";
+      g.fillStyle = i.k === "s" ? (i.nom ? "#eef3ff" : "#f6f6f6") : i.k === "tbi" ? "#2a1f35" : i.k === "prof" ? "#fdf1dc" : i.k === "appui" ? "#e6f3ea" : i.k === "txt" ? "#fff" : "#e8e3f1";
       g.strokeStyle = "#7a7388"; g.lineWidth = 1.5; g.fillRect(i.x, i.y, i.w, i.h); g.strokeRect(i.x, i.y, i.w, i.h);
       g.fillStyle = i.k === "tbi" ? "#fff" : "#222"; g.font = "600 " + (i.k === "s" ? 15 : 16) + "px sans-serif";
       var t = i.k === "s" ? i.nom || "" : i.t || ""; var m = t.split(" "), L = m.length > 1 && i.k === "s" ? [m[0], m.slice(1).join(" ")] : [t];
@@ -261,7 +270,7 @@
       ".pl-corps{display:flex;flex-wrap:wrap;gap:14px;padding:6px 16px}.pl-scene-wrap{flex:1 1 560px;min-width:0}.pl-cote{flex:0 1 270px;min-width:220px}.pl-cote h3{margin:12px 0 6px;font-size:15px}.pl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pl-pool{display:flex;flex-wrap:wrap;gap:6px}" +
       "#pl-scene{position:relative;width:100%;aspect-ratio:1000/640;background:#fff;border:1px solid var(--trait,#ccc);border-radius:12px;overflow:hidden;touch-action:none;background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px);background-size:5% 7.8125%}" +
       ".pl-it{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px solid #8b84a0;border-radius:calc(var(--u,.7px)*8);background:#eef3ff;color:#1c2a55;font:600 calc(var(--u,.7px)*14)/1.15 'Lexend',system-ui,sans-serif;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}.pl-it span{padding:0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
-      ".pl-it.vide{background:#f7f7f7;border-style:dashed;color:#999}.pl-it.k-tbi{background:#2a1f35;color:#fff;border-color:#2a1f35}.pl-it.k-prof{background:#fdf1dc;border-color:#d9a84a;color:#6b4608}.pl-it.k-porte,.pl-it.k-fen{background:#e8e3f1;color:#4b4560}.pl-it.k-txt{background:transparent;border:1px dashed #bbb;color:#444}" +
+      ".pl-it.vide{background:#f7f7f7;border-style:dashed;color:#999}.pl-it.k-tbi{background:#2a1f35;color:#fff;border-color:#2a1f35}.pl-it.k-prof{background:#fdf1dc;border-color:#d9a84a;color:#6b4608}.pl-it.k-appui{background:#e6f3ea;border-color:#6aa57e;color:#1f4a30}.pl-it.surv{box-shadow:inset 0 0 0 2px #e0b36a}.pl-it.appel{cursor:pointer}.pl-appel{background:#f4eefa}.pl-it.k-porte,.pl-it.k-fen{background:#e8e3f1;color:#4b4560}.pl-it.k-txt{background:transparent;border:1px dashed #bbb;color:#444}" +
       ".pl-it.sel{outline:3px solid #7b4fa0;outline-offset:1px;z-index:2}.pl-it.abs{background:#fbe9e9;border-color:#d98a8a;color:#7a2323;text-decoration:line-through}.pl-it.ret{background:#fdf1dc;border-color:#e0b36a}.pl-it.cible{cursor:pointer;box-shadow:0 0 0 2px #7b4fa066}" +
       ".pl-chip{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--trait,#ccc);background:var(--panneau,#fff);font:600 14px 'Lexend',system-ui,sans-serif;cursor:pointer}.pl-chip.on{background:#7b4fa0;color:#fff;border-color:#7b4fa0}" +
       ".pl-vide{padding:20px 16px}.pl-profils{padding-bottom:20px}.pl-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;border-top:1px solid var(--trait,#ddd)}.pl-ligne b{min-width:150px}.pl-ligne .seg{display:inline-flex;gap:4px}.pl-ligne details{flex-basis:100%}";
@@ -269,11 +278,21 @@
   }
   window.PlanClasse = {
     /* ouvre le plan de la classe donnée ; absents = { "élève": "a" | "r" } pour le cours d'aujourd'hui */
-    ouvrir: async function (nom, absents) {
+    ouvrir: async function (nom, absents, appelCours) {
       if (!root) { style(); root = document.createElement("div"); root.id = "plan"; document.body.appendChild(root); brancher(); }
-      ABS = absents || {}; root.hidden = false; document.body.style.overflow = "hidden"; root.innerHTML = '<p class="note" style="padding:16px">Je charge les plans…</p>';
+      ABS = absents || {}; APPEL = appelCours || null; appel = false; root.hidden = false; document.body.style.overflow = "hidden"; root.innerHTML = '<p class="note" style="padding:16px">Je charge les plans…</p>';
       try { await charger(); } catch (e) { root.innerHTML = '<p class="note" style="padding:16px">Je n\'arrive pas à lire mes plans.</p>'; return; }
       await choisirClasse(nom && CL.some(function (c) { return c.nom === nom; }) ? nom : (CL[0] || {}).nom || null);
+      if (APPEL && cur) { appel = true; rendre(); }
+    },
+    /* crée un premier plan en îlots (TBI, bureau, table d'appui) pour chaque classe qui n'en a pas, mélangé selon les profils */
+    plansParDefaut: async function () {
+      await charger(); var faits = [];
+      for (var k = 0; k < CL.length; k++) {
+        var c = CL[k]; if (!c.nom || !(c.eleves || []).length || PLANS.some(function (p) { return p.classe === c.nom; })) continue;
+        classe = c.nom; await chargerProfils(); nouveauPlan("ilots"); hist = []; melanger(); cur.nom = "Îlots (rentrée)"; sauver(); faits.push(c.nom);
+      }
+      await new Promise(function (ok) { setTimeout(ok, 400); }); classe = null; cur = null; return faits;
     }
   };
 })();

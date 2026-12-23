@@ -1392,13 +1392,20 @@ $("#m-dupli").onclick=async()=>{$("#menu").classList.remove("ouvert");const l=le
   }catch(e){console.error(e);toast("Copie impossible : "+((e&&e.message)||e))}};
 
 /* ---------- tirage au sort ---------- */
+/* absents du jour (pointés dans Présences) : jamais tirés au sort */
+let ABS_JOUR=[];
+async function lireAbsents(){
+  ABS_JOUR=[];if(!DB)return;
+  try{const d=new Date(),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),s=await DB.doc("presences/"+k).get(),J=s.exists?s.data()||{}:{},nom=cls().nom;
+    Object.keys(J).forEach(c=>{const P=J[c];if(P&&P.c===nom)(P.a||[]).forEach(n=>{if(!ABS_JOUR.includes(n))ABS_JOUR.push(n)})})}catch(e){}
+}
 const tirage={
-  ouvrir(){$("#v-tir").classList.add("ouvert");this.vue(!cls().eleves.length);this.info()},
+  ouvrir(){$("#v-tir").classList.add("ouvert");this.vue(!cls().eleves.length);this.info();lireAbsents().then(()=>this.info())},
   vue(l){$("#tir-jeu").hidden=l;$("#tir-liste").hidden=!l;if(l){$("#liste-el").value=cls().eleves.join("\n");$("#liste-el").focus()}},
   info(){const c=cls(),n=c.eleves.length,d=(c.deja||[]).filter(x=>c.eleves.includes(x)).length;
-    $("#info-tir").textContent=n?($("#sans-rep").checked?`${n-d} élève${n-d>1?"s":""} pas encore interrogé${n-d>1?"s":""} sur ${n} · ${c.nom}`:`${n} élèves · ${c.nom}`):""},
+    $("#info-tir").textContent=n?(($("#sans-rep").checked?`${n-d} élève${n-d>1?"s":""} pas encore interrogé${n-d>1?"s":""} sur ${n} · ${c.nom}`:`${n} élèves · ${c.nom}`)+(ABS_JOUR.length?` · ${ABS_JOUR.length} absent${ABS_JOUR.length>1?"s":""} exclu${ABS_JOUR.length>1?"s":""}`:"")):""},
   tirer(){
-    const c=cls(),tous=c.eleves;if(!tous.length)return this.vue(true);
+    const c=cls(),tous=c.eleves.filter(n=>!ABS_JOUR.includes(n));if(!c.eleves.length)return this.vue(true);if(!tous.length)return;
     let deja=(c.deja||[]).filter(n=>tous.includes(n)),pool=$("#sans-rep").checked?tous.filter(n=>!deja.includes(n)):tous;
     if(!pool.length){deja=[];pool=tous}
     const choisi=pool[Math.floor(Math.random()*pool.length)],el=$("#nom-tire");el.className="roule";$("#b-tirer").disabled=true;

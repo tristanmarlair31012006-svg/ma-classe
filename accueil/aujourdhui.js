@@ -15,7 +15,7 @@
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   var MATIERES = ["FHGS", "FES", "DASPA"];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
-  var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null;
+  var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null, prConfig = null, prRecap = null, prInfo = null;
   var CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -119,7 +119,11 @@
   }
   function presences() {
     var box = $("#presences"); if (!box) return;
-    var d = aujourdhui(), L = coursPres(), html = '<div class="pr-tete"><h2 style="margin:0">Présences · ' + JOURS[d.getDay()] + " " + jjmm(d) + '</h2><button class="petit-bouton" data-plan="' + esc(L.length ? L[0].classe : prChoix || "") + '" style="margin-left:auto">Plan de classe</button></div>';
+    var d = aujourdhui(), L = coursPres(), hm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0"), enCours = L.filter(function (c) { return (c.heure.split("–")[1] || "99") > hm; })[0] || L[L.length - 1];
+    var html = '<div class="pr-tete"><h2 style="margin:0">Présences · ' + JOURS[d.getDay()] + " " + jjmm(d) + '</h2><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="petit-bouton" data-prrecap="1">Récap</button><button class="petit-bouton" data-plan="' + esc(enCours ? enCours.classe : prChoix || "") + '"' + (enCours ? ' data-plancle="' + esc(enCours.cle) + '"' : "") + '>Plan de classe' + (enCours ? " " + esc(enCours.classe) : "") + "</button></span></div>";
+    if (prConfig) html += '<div class="pr-cours"><p><b>Configuration prête :</b> ' + esc(prConfig.resume) + '.</p><p class="note">Ce qui existe déjà est gardé : les listes sont remplacées seulement pour les classes du lien, les plans créés seulement là où il n\'y en a pas.</p><div class="pr-actions"><button class="petit-bouton plein" data-prconfig="1">Tout charger</button><button class="petit-bouton" data-prconfigno="1">Ignorer</button></div></div>';
+    if (prInfo) html += prInfo;
+    if (prRecap) html += prRecap;
     if (prLien) html += '<div class="pr-cours"><p><b>Listes d\'élèves prêtes :</b> ' + Object.keys(prLien).map(function (k) { return esc(k) + " (" + prLien[k].length + ")"; }).join(", ") + '.</p><div class="pr-actions"><button class="petit-bouton plein" data-prlien="1">Charger les listes</button><button class="petit-bouton" data-prlienno="1">Ignorer</button></div></div>';
     if (!L.length) {
       var tous = CLASSES.length ? CLASSES : [];
@@ -140,7 +144,7 @@
           var e = a.indexOf(n) >= 0 ? "a" : r.indexOf(n) >= 0 ? "r" : "p";
           return '<li><button class="pr-el" data-e="' + e + '" data-nom="' + esc(n) + '" aria-label="' + esc(n) + " : " + (e === "a" ? "absent" : e === "r" ? "en retard" : "présent") + '"><span>' + esc(n) + '</span><span class="pr-m">' + (e === "a" ? "✗ absent" : e === "r" ? "◷ retard" : "✓") + "</span></button></li>";
         }).join("") + '</ul><div class="pr-actions"><button class="petit-bouton plein" data-prtous="1">Tout le monde est présent</button><button class="petit-bouton" data-prraz="1">Remettre à zéro</button><button class="petit-bouton" data-prliste="' + esc(c.classe) + '">Modifier la liste</button></div>' +
-          '<div class="pr-actions"><button class="petit-bouton" data-plan="' + esc(c.classe) + '">Plan de classe ' + esc(c.classe) + '</button></div><p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
+          '<div class="pr-actions"><button class="petit-bouton" data-plan="' + esc(c.classe) + '" data-plancle="' + esc(c.cle) + '">Plan de classe ' + esc(c.classe) + '</button></div><p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
       }
       html += "</div>";
     });
@@ -157,13 +161,70 @@
     });
     return res;
   }
+  /* ---------- Récap des présences : tous les jours enregistrés, par classe et par élève ---------- */
+  var RECAP = null;
+  async function lireRecap() {
+    var docs = await MesDonnees.collection("presences").get(), R = {};
+    docs.forEach(function (d) { var J = d.data() || {}; Object.keys(J).forEach(function (k) { var P = J[k]; if (!P || !P.c || !P.fait) return;
+      var C = R[P.c] = R[P.c] || { cours: 0, el: {} }; C.cours++;
+      (P.a || []).forEach(function (n) { (C.el[n] = C.el[n] || { a: 0, r: 0, j: [] }).a++; C.el[n].j.push(d.id); });
+      (P.r || []).forEach(function (n) { (C.el[n] = C.el[n] || { a: 0, r: 0, j: [] }).r++; });
+    }); });
+    return R;
+  }
+  async function recap() {
+    RECAP = await lireRecap(); var cls = Object.keys(RECAP).sort();
+    prRecap = '<div class="pr-cours"><div class="pr-tete"><b>Récap des présences</b><span style="margin-left:auto;display:flex;gap:8px"><button class="petit-bouton" data-prcsv="1"' + (cls.length ? "" : " disabled") + '>Exporter (CSV)</button><button class="petit-bouton" data-prrecap="1">Fermer</button></span></div>' +
+      (cls.length ? cls.map(function (c) {
+        var C = RECAP[c], tous = elevesDe(c).slice(); Object.keys(C.el).forEach(function (n) { if (tous.indexOf(n) < 0) tous.push(n); });
+        tous.sort(function (x, y) { var a = C.el[x] || { a: 0, r: 0 }, b = C.el[y] || { a: 0, r: 0 }; return (b.a - a.a) || (b.r - a.r) || x.localeCompare(y); });
+        return '<details><summary><b>' + esc(c) + "</b> · " + C.cours + " cours pointés</summary><table class=\"pr-tab\"><tr><th>Élève</th><th>Absences</th><th>Retards</th></tr>" + tous.map(function (n) { var x = C.el[n] || { a: 0, r: 0 }; return "<tr" + (x.a >= 3 ? ' class="pr-alerte"' : "") + "><td>" + esc(n) + "</td><td>" + x.a + "</td><td>" + x.r + "</td></tr>"; }).join("") + "</table></details>";
+      }).join("") : '<p class="note">Aucune présence prise pour l\'instant.</p>') + '<p class="note">En rouge : 3 absences ou plus.</p></div>';
+    presences();
+  }
+  function recapCsv() {
+    if (!RECAP) return; var L = ["Classe;Élève;Absences;Retards;Jours d'absence"];
+    Object.keys(RECAP).sort().forEach(function (c) { Object.keys(RECAP[c].el).sort().forEach(function (n) { var x = RECAP[c].el[n]; L.push([c, n, x.a, x.r, x.j.join(" ")].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(";")); }); });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + L.join("\n")], { type: "text/csv" })); a.download = "presences-" + iso(aujourdhui()) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  /* ---------- Lien « #config=… » : horaire, listes, profils, plans d'un coup ---------- */
+  async function appliquerConfig(cf) {
+    var j = cf.data;
+    if (j.horaire && Array.isArray(j.horaire.cours)) await MesDonnees.doc("commun/horaire").set({ cours: j.horaire.cours });
+    if (j.calendrier) await MesDonnees.doc("commun/calendrier").set(j.calendrier);
+    var ks = Object.keys(j.listes || {});
+    for (var i = 0; i < ks.length; i++) await ecrireEleves(ks[i], j.listes[ks[i]]);
+    var s = await MesDonnees.doc("meta/classes").get(), L = s.exists ? s.data().list || [] : [];
+    var kp = Object.keys(j.profils || {});
+    for (var n = 0; n < kp.length; n++) {
+      var c = L.filter(function (x) { return x.nom === kp[n]; })[0]; if (!c) continue;
+      var ps = await MesDonnees.doc("profils/" + c.id).get(), P = ps.exists ? JSON.parse(JSON.stringify(ps.data() || {})) : {};
+      Object.keys(j.profils[kp[n]]).forEach(function (el) { P[el] = Object.assign({ n: 2, b: false, g: "", x: [] }, P[el] || {}, j.profils[kp[n]][el]); });
+      await MesDonnees.doc("profils/" + c.id).set(P);
+    }
+    var faits = window.PlanClasse && j.plans !== false ? await PlanClasse.plansParDefaut() : [];
+    await charger(); coursDuJour(); grille(); editeur(); editeurSans();
+    prInfo = '<div class="pr-cours"><p><b>C\'est chargé.</b> ' + esc(cf.resume) + (faits.length ? ". Plans créés : " + esc(faits.join(", ")) : "") + '.</p><div class="pr-actions"><button class="petit-bouton" data-prinfo="1">OK</button></div></div>';
+    presences();
+  }
   function brancherPres() {
     var box = $("#presences"); if (!box) return;
     box.addEventListener("click", function (e) {
       var cours = e.target.closest(".pr-cours"), t;
       if ((t = e.target.closest("[data-plan]"))) {
         var ab = {}, cl = t.dataset.plan; Object.keys(PRES).forEach(function (k) { var P = PRES[k]; if (P && P.c === cl) { (P.a || []).forEach(function (n) { ab[n] = "a"; }); (P.r || []).forEach(function (n) { if (!ab[n]) ab[n] = "r"; }); } });
-        if (window.PlanClasse) PlanClasse.ouvrir(cl, ab); return;
+        var cle = t.dataset.plancle, appelCours = cle ? { cle: cle, maj: function (nom, e) {
+          var P = PRES[cle] = PRES[cle] || { c: cl, a: [], r: [] }; P.a = (P.a || []).filter(function (x) { return x !== nom; }); P.r = (P.r || []).filter(function (x) { return x !== nom; });
+          if (e === "a") P.a.push(nom); if (e === "r") P.r.push(nom); P.fait = true; ecrirePres(); presences();
+        } } : null;
+        if (cle) { var P0 = PRES[cle] || {}; ab = {}; (P0.a || []).forEach(function (n) { ab[n] = "a"; }); (P0.r || []).forEach(function (n) { ab[n] = "r"; }); }
+        if (window.PlanClasse) PlanClasse.ouvrir(cl, ab, appelCours); return;
+      }
+      if (e.target.closest("[data-prrecap]")) { if (prRecap) { prRecap = null; presences(); } else recap(); return; }
+      if (e.target.closest("[data-prinfo]")) { prInfo = null; presences(); return; }
+      if (e.target.closest("[data-prcsv]")) { recapCsv(); return; }
+      if (e.target.closest("[data-prconfigno]")) { prConfig = null; presences(); return; }
+      if (e.target.closest("[data-prconfig]")) { var cf = prConfig; prConfig = null; appliquerConfig(cf); return;
       }
       if (e.target.closest("[data-prlienno]")) { prLien = null; presences(); return; }
       if (e.target.closest("[data-prlien]")) {
@@ -340,6 +401,20 @@
         var ll = JSON.parse(new TextDecoder().decode(ul)), ok = {};
         Object.keys(ll).forEach(function (k) { if (Array.isArray(ll[k]) && ll[k].length) ok[k] = ll[k].map(String); });
         if (Object.keys(ok).length) { prLien = ok; presences(); $("#presences").scrollIntoView({ block: "start" }); }
+      } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    var mc = /^#config=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (mc) {
+      try {
+        var bc = atob(mc[1].replace(/-/g, "+").replace(/_/g, "/")), uc = new Uint8Array(bc.length);
+        for (var q = 0; q < bc.length; q++) uc[q] = bc.charCodeAt(q);
+        var jc = JSON.parse(new TextDecoder().decode(uc)), parts = [];
+        if (jc.horaire && jc.horaire.cours) parts.push("horaire (" + jc.horaire.cours.length + " cours)");
+        if (jc.listes) parts.push(Object.keys(jc.listes).map(function (k) { return k + " (" + jc.listes[k].length + ")"; }).join(", "));
+        if (jc.profils) parts.push("repères pour " + Object.keys(jc.profils).join(", "));
+        if (jc.plans !== false) parts.push("un plan de classe par classe");
+        prConfig = { data: jc, resume: parts.join(" · ") }; presences(); $("#presences").scrollIntoView({ block: "start" });
       } catch (e) {}
       history.replaceState(null, "", location.pathname + location.search);
     }

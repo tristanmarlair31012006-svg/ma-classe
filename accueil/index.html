@@ -47,6 +47,7 @@
     <div>
     <div class="wkseg" id="h-sem" role="tablist" aria-label="Semaines de stage"></div>
     <h3 class="h-titre" id="h-titre"></h3>
+    <p class="note">J'écris la matière du cours sur les pointillés. Elle est gardée semaine par semaine, et je la retrouve dans l'horaire du Suivi.</p>
     <div class="h-scroll"><table class="hg" id="h-grille"></table></div>
     <div class="gleg"><span><i style="background:var(--fhg)"></i>FHG</span><span><i style="background:var(--fes)"></i>FES</span><span><i style="background:var(--daspa)"></i>DASPA</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
   <details id="horaire">
@@ -141,6 +142,7 @@
   .jc p b { font-weight: 600; }
   .jc-act { display: flex; flex-wrap: wrap; gap: 8px; }
   .jc-act .note { align-self: center; }
+  .jc-vu { display: block; margin-top: 16px; } .jc-vu span { display: block; color: var(--gris); font-size: 15px; }
   .a-noter { margin: 28px 0 10px; font-size: 21px; line-height: 1.2; }
   .an-liste { display: flex; flex-wrap: wrap; gap: 8px; }
   .an-liste .petit-bouton b { font-weight: 600; } .an-liste .petit-bouton span { color: var(--gris); font-weight: 400; }
@@ -240,6 +242,10 @@
   .gc { min-height: 50px; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--trait) 38%, transparent); padding: 6px 8px; font: 500 14px/1.25 var(--police); display: flex; flex-direction: column; gap: 1px; }
   .gc.full { background: var(--gcol); color: var(--gtx); } .gc.full b { font: 600 17px/1.15 var(--police-titre); }
   .gc .gn { overflow-wrap: anywhere; }
+  /* Les pointillés où j'écris la matière du cours */
+  .vu { display: block; width: 100%; margin: 4px 0 0; padding: 0; border: 0; border-radius: 0; resize: none; overflow: hidden; color: inherit; font: 400 16px/23px var(--police);
+    background: radial-gradient(circle at 1.5px 21px, currentColor 1px, transparent 1.4px) 0 0 / 5px 23px; }
+  .vu:focus { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
   .gc.jour-off { background: var(--gcol); color: var(--gtx); align-items: center; justify-content: center; text-align: center; min-height: 100%; } .gc.jour-off b { font: 600 19px/1.15 var(--police-titre); }
   .hg td { height: 1px; }
   .h-leg-motifs { display: contents; }

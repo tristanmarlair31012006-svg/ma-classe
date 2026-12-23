@@ -128,7 +128,7 @@
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function (reg) {
         // L'iPad garde l'appli ouverte des jours : je vérifie s'il y a une nouvelle version chaque fois que je reviens dessus
-        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); });
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && reg) reg.update().catch(function () {}); });
       }).catch(function () {});
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     }

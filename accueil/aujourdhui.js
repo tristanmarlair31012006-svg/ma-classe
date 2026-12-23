@@ -13,7 +13,7 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-  var MATIERES = ["FHG", "FES", "DASPA"], PROG = [];
+  var MATIERES = ["FHG", "FES", "DASPA"], PROG = [], VU = {};
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
   var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null, prConfig = null, prRecap = null, prInfo = null;
   var prCle = null; // cours choisi sur la ligne du temps
@@ -49,6 +49,7 @@
       // Copies : les données lues sont figées
       var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? MesOutils.cours(h.data().cours) : [];
       PROG = await MesOutils.lireProgramme();
+      if (!Object.keys(vuAttente).length) { var gr = await MesDonnees.doc("carnet/grille").get(); VU = gr.exists ? JSON.parse(JSON.stringify((gr.data() || {}).v || {})) : {}; }
       var k = await MesDonnees.doc("commun/calendrier").get();
       if (k.exists) { var o = JSON.parse(JSON.stringify(k.data() || {})); CAL = { debut: o.debut || CAL.debut, fin: o.fin || CAL.fin, sansCours: o.sansCours || [] }; }
       var c = await MesDonnees.doc("meta/classes").get(); CL_FULL = c.exists ? JSON.parse(JSON.stringify(c.data().list || [])) : []; CLASSES = CL_FULL.map(function (x) { return x.nom; });
@@ -118,7 +119,8 @@
       var quand = now >= a && now <= z ? "En cours, encore " + (z - now) + " min." : now >= 0 && now < a && a - now <= 90 ? "Dans " + (a - now) + " min." : "";
       html = ligne(L, cleDe(c), { now: now }) +
         '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (theme(c, d) ? " " + esc(theme(c, d)) + "." : "") + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe) +
-        (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter ce cours</a>') + "</div></div>";
+        (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter ce cours</a>') + "</div></div>" +
+        (persDe(c.debut) >= 0 ? '<label class="jc-vu"><span>Matière vue</span>' + champVu(semaineDuJour(), d.getDay(), persDe(c.debut), etiquette(c)) + "</label>" : "");
     } else {
       if (motif) { var mc = MesOutils.couleurMotif(motif); html = ligne([], null, { motif: [motif.charAt(0).toUpperCase() + motif.slice(1), mc[0], mc[1]], now: now }); }
       // prochain jour de cours : je vois déjà ce qui m'attend
@@ -138,7 +140,7 @@
       });
     }
     if (manque.length) html += '<h3 class="a-noter">À noter dans mon Suivi</h3><div class="an-liste">' + manque.map(function (m) { return '<a class="petit-bouton" href="' + lienNoter(m.classe, m.d) + '"><b>' + m.lib + "</b><span>" + JOURS[m.d.getDay()] + " " + m.d.getDate() + "</span></a>"; }).join("") + "</div>";
-    box.innerHTML = html; etatsLigne();
+    box.innerHTML = html; etatsLigne(); hauteursVu();
   }
 
   /* ---------- Présences du jour (sous l'horaire) ----------
@@ -323,6 +325,41 @@
   var HJ = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], semG = null;
   function persDe(debut) { return PERS.findIndex(function (q) { return q[0] <= debut && debut < q[1]; }); }
   function semaineDuJour() { var k = iso(aujourdhui()), r = 0; WK.forEach(function (w, i) { if (k >= w) r = i; }); return r; }
+  /* La matière que j'écris sur les pointillés d'un cours : une note par semaine et par période.
+     C'est la même note que celle de la case dans l'horaire du Suivi ("carnet/grille" → S1 → cells → "1-0" → n). */
+  var vuAttente = {}, vuTimer = null;
+  function lireVu(sem, jour, p) { var w = VU["S" + (sem + 1)], c = w && w.cells && w.cells[jour + "-" + p]; return c && c.n || ""; }
+  function noterVu(champ) {
+    var k = champ.dataset.vu.split("|"), s = "S" + (+k[0] + 1), cel = k[1] + "-" + k[2], v = champ.value;
+    VU[s] = VU[s] || {}; VU[s].cells = VU[s].cells || {}; VU[s].cells[cel] = VU[s].cells[cel] || {}; VU[s].cells[cel].n = v;
+    vuAttente[s + "/" + cel] = v; clearTimeout(vuTimer); vuTimer = setTimeout(ecrireVu, 400);
+    document.querySelectorAll('[data-vu="' + champ.dataset.vu + '"]').forEach(function (x) { if (x !== champ) { x.value = v; hauteurVu(x); } });
+  }
+  // Je relis la grille avant d'écrire : je ne touche qu'à mes notes, pas aux types de cours notés dans le Suivi
+  function ecrireVu() {
+    clearTimeout(vuTimer); var A = vuAttente; if (!Object.keys(A).length) return Promise.resolve(); vuAttente = {};
+    return MesDonnees.doc("carnet/grille").get().then(function (s) {
+      var G = s.exists ? JSON.parse(JSON.stringify((s.data() || {}).v || {})) : {};
+      Object.keys(A).forEach(function (k) {
+        var q = k.split("/"), w = G[q[0]] = G[q[0]] || {}; w.cells = w.cells || {};
+        var c = w.cells[q[1]] = w.cells[q[1]] || {}; if (A[k].trim()) c.n = A[k]; else delete c.n;
+        if (!Object.keys(c).length) delete w.cells[q[1]];
+      });
+      return MesDonnees.doc("carnet/grille").set({ v: G });
+    }).catch(function () { Object.keys(A).forEach(function (k) { if (!(k in vuAttente)) vuAttente[k] = A[k]; }); $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
+  }
+  function champVu(sem, jour, p, nom) {
+    return '<textarea class="vu" rows="2" data-vu="' + sem + "|" + jour + "|" + p + '" aria-label="Matière vue, ' + nom + '" spellcheck="true">' + esc(lireVu(sem, jour, p)) + "</textarea>";
+  }
+  function hauteurVu(t) { t.style.height = "auto"; t.style.height = Math.max(46, Math.ceil(t.scrollHeight / 23) * 23) + "px"; }
+  function hauteursVu() { document.querySelectorAll("textarea.vu").forEach(hauteurVu); }
+  document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("textarea.vu")) { hauteurVu(e.target); noterVu(e.target); } });
+  document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("textarea.vu")) ecrireVu(); });
+  addEventListener("pagehide", ecrireVu);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ecrireVu(); });
+  addEventListener("resize", hauteursVu);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(hauteursVu);
+
   function grille() {
     if (!$("#h-grille")) return;
     var auj = iso(aujourdhui()), sNow = semaineDuJour(); if (semG == null) semG = sNow;
@@ -346,11 +383,11 @@
         var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
         if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
         var col = couleurCours(c), now = a && hm >= q[0] && hm < q[1];
-        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + (theme(c, d) ? '<span class="gn">' + esc(theme(c, d)) + "</span>" : "") + "</div></td>";
+        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + (theme(c, d) ? '<span class="gn">' + esc(theme(c, d)) + "</span>" : "") + champVu(semG, k + 1, p, etiquette(c) + " " + HJ[k].toLowerCase()) + "</div></td>";
       });
       h += "</tr>";
     });
-    $("#h-grille").innerHTML = h;
+    $("#h-grille").innerHTML = h; hauteursVu();
     // légende : les types de jours sans cours de mon calendrier
     var vus = {}, leg = (CAL.sansCours || []).map(function (x) { var c = MesOutils.couleurMotif(x.motif); if (vus[c[2]]) return ""; vus[c[2]] = 1; return '<span><i style="background:' + c[0] + '"></i>' + esc(c[2]) + "</span>"; }).join("");
     $("#h-leg-motifs").innerHTML = leg;

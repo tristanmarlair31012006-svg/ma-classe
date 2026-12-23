@@ -96,6 +96,14 @@
       A.v.forEach(function (c) { if (c && !B.v.some(function (x) { return x.id === c.id || (c.nom && c.nom !== "Nouvelle classe" && x.nom === c.nom); })) B.v.push(c); });
       return B;
     }
+    if (k === "carnet/grille" && A.v && B.v) { // horaire : je garde les cases et les matières notées sur l'un ou l'autre appareil
+      Object.keys(A.v).forEach(function (s) {
+        if (!B.v[s]) { B.v[s] = A.v[s]; return; }
+        var a = A.v[s].cells || {}, b = B.v[s].cells = B.v[s].cells || {};
+        Object.keys(a).forEach(function (c) { if (!b[c]) b[c] = a[c]; else if (a[c].n && !b[c].n) b[c].n = a[c].n; });
+      });
+      return B;
+    }
     if (/^(profils|presences)\//.test(k) && A && B && typeof A === "object" && typeof B === "object" && !Array.isArray(A)) {
       Object.keys(A).forEach(function (x) { if (!(x in B)) B[x] = A[x]; });
       return B;

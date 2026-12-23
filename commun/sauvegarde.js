@@ -61,7 +61,7 @@
   async function exporter(etat) {
     etat("Je rassemble mes données…");
     var db = await ouvrir();
-    var docs = await toutLire(db, "docs"), fichiers = await toutLire(db, "fichiers");
+    var docs = (await toutLire(db, "docs")).filter(function (d) { return !interne(d[0]); }), fichiers = await toutLire(db, "fichiers");
     // Le fichier est construit morceau par morceau (moins de mémoire sur l'iPad)
     var morceaux = ['{"format":"mes-outils","version":1,"date":' + JSON.stringify(new Date().toISOString()) + ',"docs":{'];
     docs.forEach(function (d, i) { morceaux.push((i ? "," : "") + JSON.stringify(String(d[0])) + ":" + JSON.stringify(d[1])); });
@@ -79,37 +79,9 @@
     etat(fait ? "Sauvegarde prête : " + docs.length + " documents, " + fichiers.length + " fichiers (" + Math.max(1, Math.round(f.size / 1048576)) + " Mo)." : "Sauvegarde annulée.");
   }
 
-  /* Réunir deux versions d'un même document (ici = cet appareil, la = la sauvegarde). null = pas concerné. */
-  function reunir(k, ici, la) {
-    var recent = (la.maj || 0) > (ici.maj || 0), A = JSON.parse(JSON.stringify(recent ? ici.d : la.d)), B = JSON.parse(JSON.stringify(recent ? la.d : ici.d)); // B = la plus récente
-    if (k === "meta/classes" && Array.isArray(A.list) && Array.isArray(B.list)) {
-      var L = B.list;
-      A.list.forEach(function (c) {
-        if (!c || !c.nom) return;
-        var m = L.filter(function (x) { return x.nom === c.nom; })[0];
-        if (!m) { L.push(c); return; }
-        m.eleves = m.eleves || []; (c.eleves || []).forEach(function (n) { if (m.eleves.indexOf(n) < 0) m.eleves.push(n); });
-      });
-      return B;
-    }
-    if (k === "carnet/classes" && Array.isArray(A.v) && Array.isArray(B.v)) {
-      A.v.forEach(function (c) { if (c && !B.v.some(function (x) { return x.id === c.id || (c.nom && c.nom !== "Nouvelle classe" && x.nom === c.nom); })) B.v.push(c); });
-      return B;
-    }
-    if (k === "carnet/grille" && A.v && B.v) { // horaire : je garde les cases et les matières notées sur l'un ou l'autre appareil
-      Object.keys(A.v).forEach(function (s) {
-        if (!B.v[s]) { B.v[s] = A.v[s]; return; }
-        var a = A.v[s].cells || {}, b = B.v[s].cells = B.v[s].cells || {};
-        Object.keys(a).forEach(function (c) { if (!b[c]) b[c] = a[c]; else if (a[c].n && !b[c].n) b[c].n = a[c].n; });
-      });
-      return B;
-    }
-    if (/^(profils|presences)\//.test(k) && A && B && typeof A === "object" && typeof B === "object" && !Array.isArray(A)) {
-      Object.keys(A).forEach(function (x) { if (!(x in B)) B[x] = A[x]; });
-      return B;
-    }
-    return null;
-  }
+  var reunir = MaFusion.reunir; // commun/fusion.js
+  // Le code et l'état de la synchro restent sur cet appareil : ni exportés, ni importés
+  function interne(k) { return /^synchro(-base)?\//.test(String(k)); }
 
   async function importer(fichier, etat) {
     etat("Je lis la sauvegarde…");
@@ -117,7 +89,7 @@
     try { j = JSON.parse(await fichier.text()); } catch (e) { etat("Ce fichier n'est pas une sauvegarde de Mes outils."); return; }
     if (!j || j.format !== "mes-outils" || !j.docs) { etat("Ce fichier n'est pas une sauvegarde de Mes outils."); return; }
     var db = await ouvrir(), nouveaux = 0, plusRecents = 0, gardes = 0, nf = 0;
-    var cles = Object.keys(j.docs);
+    var cles = Object.keys(j.docs).filter(function (k) { return !interne(k); });
     // Documents : le plus récent gagne, sauf les classes, élèves, profils et présences, qu'on réunit
     // (sinon la liste vide créée en ouvrant l'appli sur l'iPad écraserait celle du Mac, ou l'inverse)
     for (var i = 0; i < cles.length; i++) {
@@ -141,6 +113,7 @@
       await new Promise(function (ok, ko) { var t = db.transaction("fichiers", "readwrite"); t.objectStore("fichiers").put(depuisBase64(x.data, x.type), id); t.oncomplete = ok; t.onerror = function () { ko(t.error); }; });
       nf++;
     }
+    window.dispatchEvent(new Event("mesdonnees-ecrit"));
     etat("Importé : " + nouveaux + " nouveau(x), " + plusRecents + " mis à jour, " + gardes + " déjà à jour, " + nf + " fichier(s) ajouté(s).");
   }
 

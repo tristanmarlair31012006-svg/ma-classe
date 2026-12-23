@@ -16,6 +16,9 @@
 <script src="/commun/outils.js"></script>
 <script src="/suivi/objectifs.js"></script>
 <script src="/commun/db.js"></script>
+<script src="/commun/cours.js"></script>
+<script src="/commun/fusion.js"></script>
+<script src="/commun/synchro.js"></script>
 <style>
 /* Même direction que le reste de Mes outils : voir DESIGN-OUTILS.md. Le style commun est dans /commun/outils.css. */
 :root{--bg:var(--fond);--panel:var(--panneau);--ink:var(--encre);--muted:var(--gris);--line:var(--trait);
@@ -231,12 +234,12 @@ async function syncClasses(){
 }
 /* Leçons → Suivi : chaque leçon ajoutée dans « Leçons » reçoit sa fiche dans « Mes leçons », une seule fois.
    Je retiens les leçons déjà vues ("meta/lecons-suivi") : une fiche que je supprime ne revient pas. */
-let LECIDS=null;
+let LECIDS=null,LECL=[];
 async function syncLecons(){
   if(!DB)return false;
   try{
     const R=DB.doc('meta/lecons-suivi'),s=await R.get(),vues=new Set(s.exists?(s.data()||{}).ids||[]:[]),n0=vues.size;let ch=false;
-    const L=(await DB.collection('lecons').get()).map(d=>({id:d.id,...(d.data()||{})}));LECIDS=new Set(L.map(l=>l.id));
+    const L=(await DB.collection('lecons').get()).map(d=>({id:d.id,...(d.data()||{})}));LECIDS=new Set(L.map(l=>l.id));LECL=L.filter(l=>(l.pages||[]).length).sort((a,b)=>(a.ordre||0)-(b.ordre||0));
     L.filter(l=>l.type==='lecon'&&!vues.has(l.id)).sort((a,b)=>(a.ordre||0)-(b.ordre||0)).forEach(l=>{vues.add(l.id);
       if(S.lecons.some(x=>x.lecId===l.id))return;
       S.lecons.unshift({id:'l'+l.id,titre:l.titre||'Leçon',classe:S.classes.some(c=>c.nom===l.classe)?l.classe:'',seq:'',seqId:'',date:'',per:'',statut:'Préparée',files:[],liens:'',retour:'',bilan:'',comps:[],lecId:l.id});ch=true});
@@ -245,9 +248,22 @@ async function syncLecons(){
   }catch(e){return false}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dirty)syncClasses().then(async a=>{const b=await syncLecons();
-  // les notes écrites entre-temps dans l'horaire de « Aujourd'hui »
-  let g=false;try{const s=await DB.doc('carnet/grille').get(),v=s.exists?(s.data()||{}).v:null,js=JSON.stringify(v);if(v&&!dirty&&js!==LAST.grille){S.grille=JSON.parse(js);LAST.grille=js;g=true}}catch(e){}
+  const g=await relireCarnet(); // ce qui a été écrit entre-temps dans « Aujourd'hui » (matière, leçon posée, séquence)
   if(a||b)mark();if(a||b||g)softRender()})});
+/* Une autre page ou mon autre appareil a écrit dans le carnet : je relis chaque partie.
+   Si j'ai aussi des changements pas encore enregistrés, les deux sont réunis. */
+async function relireCarnet(){
+  let ch=false;
+  for(const k of SECS)try{
+    const s=await REFS[k].get();if(!s.exists)continue;const v=(s.data()||{}).v;if(v==null)continue;const js=JSON.stringify(v);if(js===LAST[k])continue;
+    const ici=JSON.stringify(S[k]);
+    if(ici===LAST[k]||LAST[k]==null)S[k]=JSON.parse(js);else{S[k]=MaFusion.trois(JSON.parse(LAST[k]),JSON.parse(ici),JSON.parse(js),false);mark()}
+    LAST[k]=js;ch=true}catch(e){}
+  return ch}
+MaSynchro.occupe=()=>dirty||busy;
+addEventListener('mesdonnees-synchro',async()=>{if(!DB)return;
+  try{const h=await DB.doc('commun/horaire').get();HOR=h.exists?MesOutils.cours(h.data().cours):[];PROG=await MesOutils.lireProgramme();const k=await DB.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
+  await relireCarnet();await chargerMem();const a=await syncClasses(),b=await syncLecons();if(a||b)mark();await chargerFichiers();softRender()});
 async function save(){
   clearTimeout(tmr);
   if(!DB){dirty=false;setPill();return}
@@ -367,6 +383,13 @@ const catH=k=>S.missions.filter(m=>m.cat===k).reduce((a,m)=>a+(+m.h||0),0)+SEM.r
 function weekNow(){const n=new Date();let r=0;WK.forEach((w,i)=>{if(n>=w)r=i});return r}
 function legMotifs(){if(!(window.MesOutils&&MesOutils.couleurMotif))return '';const vus={};return CALN.map(x=>{const c=MesOutils.couleurMotif(x.motif);if(vus[c[2]])return '';vus[c[2]]=1;return `<span><i style="background:${c[0]}"></i>${esc(c[2])}</span>`}).join('')}
 const themeJ=(si,j,cr)=>MesOutils.auProgramme(PROG,cr.matiere||cr.classe,isoD(dayD(si,j)));
+// Leçon posée sur une case de l'horaire (la même que dans « Aujourd'hui ») et séquence du créneau
+const lecPose=(si,j,p)=>{const id=gCell(si,j,p).l;return id&&LECL.find(l=>l.id===id)||null};
+function choixLecon(si,j,p,cl){const l=lecPose(si,j,p),pp=`grille.${SEM[si][0]}.cells.${j}-${p}.l`;
+  if(!LECL.length)return '';
+  return `<label class="f">Leçon à projeter</label><div class="row" style="gap:8px;flex-wrap:nowrap"><select data-p="${pp}" data-rr style="flex:1;min-width:0"><option value="">Aucune</option>${LECL.map(x=>`<option value="${esc(x.id)}" ${l&&l.id===x.id?'selected':''}>${esc(x.titre||'Sans titre')}</option>`).join('')}</select>${l?`<a class="btn sm" href="${esc(MesCours.lienLecon(l.id,cl))}">Ouvrir au tableau</a>`:''}</div>`}
+function choixSeq(si,j,p,cl){const e=crOf(si,j,p),L=[...S.sequences.filter(q=>q.classe===cl),...S.sequences.filter(q=>q.classe!==cl)];
+  return `<label class="f">Séquence</label><select data-p="creneaux.${jKey(SEM[si][0],j,p)}.seqId" data-rr><option value="">Aucune</option>${L.map(q=>`<option value="${esc(q.id)}" ${e.seqId===q.id?'selected':''}>${esc(q.titre||'Sans titre')}${q.classe?' · '+esc(q.classe):''}</option>`).join('')}</select>`}
 function hrsView(){
   const si=Math.min(13,Math.max(0,cur.wk??weekNow()));cur.wk=si;
   const key=SEM[si][0],w=S.grille[key]||{},t=weekTot(si),g=cur.gc;
@@ -378,13 +401,14 @@ function hrsView(){
     if(!ty)return `<button class="gc${sel}" data-gc="${j}|${p}" aria-label="${HJ[j-1]} période ${p+1} : vide"></button>`;
     const col=cr?(MATC[cr.matiere||cr.classe]||['#8b87a6','#fff']):['#8b87a6','#fff'];
     const tn=GT.find(x=>x[0]===ty)[1];
-    return `<button class="gc full${sel}${ty==='A'?' auto':''}${ty==='X'?' x':''}" style="--gcol:${col[0]};--gtx:${col[1]}" data-gc="${j}|${p}"><span class="gt">${ty}${c.cat?' · '+c.cat:''}</span>${cr?`<b>${label(cr)}</b><span class="gn">${cr.local?'local '+esc(cr.local):''}</span>`:`<b>${esc(tn)}</b>`}${cr&&themeJ(si,j,cr)?`<span class="gn">${esc(themeJ(si,j,cr))}</span>`:''}${c.n?`<span class="gn vu">${esc(c.n)}</span>`:''}${jFilled(key,j,p)?'<span class="gn">Journal rempli</span>':''}</button>`};
+    return `<button class="gc full${sel}${ty==='A'?' auto':''}${ty==='X'?' x':''}" style="--gcol:${col[0]};--gtx:${col[1]}" data-gc="${j}|${p}"><span class="gt">${ty}${c.cat?' · '+c.cat:''}</span>${cr?`<b>${label(cr)}</b><span class="gn">${cr.local?'local '+esc(cr.local):''}</span>`:`<b>${esc(tn)}</b>`}${cr&&themeJ(si,j,cr)?`<span class="gn">${esc(themeJ(si,j,cr))}</span>`:''}${c.n?`<span class="gn vu">${esc(c.n)}</span>`:''}${lecPose(si,j,p)?`<span class="gn vu"><b>${esc(lecPose(si,j,p).titre)}</b></span>`:''}${jFilled(key,j,p)?'<span class="gn">Journal rempli</span>':''}</button>`};
   let ed='';
   if(g){const c=gCell(si,g.j,g.p),cr=courseAt(si,g.j,g.p),ty=gType(si,g.j,g.p),pp=`grille.${key}.cells.${g.j}-${g.p}`,jk=jKey(key,g.j,g.p);
     ed=`<div class="card noprint" style="border-color:var(--or)"><div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">${HJ[g.j-1]} ${dayD(si,g.j).getDate()}/${String(dayD(si,g.j).getMonth()+1).padStart(2,'0')} · P${g.p+1} (${PERS[g.p][0]}–${PERS[g.p][1]})${cr?' · '+label(cr):''}</h3><button class="btn alt sm" data-gx="1">Fermer</button></div>
     <div class="seg" style="margin:10px 0">${GT.map(x=>`<button data-gt="${x[0]}" class="${ty===x[0]?'on':''}" title="${x[1]}">${x[0]} · ${x[1]}</button>`).join('')}</div>
     ${['S','F','TC'].includes(ty)?`<label class="f">Catégorie</label><select data-p="${pp}.cat"><option value="">—</option>${Object.keys(CAT).map(k=>`<option value="${k}" ${c.cat===k?'selected':''}>${k} · ${esc(CAT[k])}</option>`).join('')}</select>`:''}
     <label class="f">Matière vue (je peux aussi l'écrire dans l'horaire de « Aujourd'hui »)</label><textarea data-p="${pp}.n" style="min-height:60px">${esc(c.n||'')}</textarea>
+    ${cr?choixLecon(si,g.j,g.p,cr.classe)+choixSeq(si,g.j,g.p,cr.classe):''}
     ${['O','EA','A'].includes(ty)?`<h3 style="margin:14px 0 6px;font-size:15px">Journal de cette leçon</h3><div class="two">${fld(`journal.${jk}.marche`,'Ce qui a marché',true)}${fld(`journal.${jk}.revoir`,'À revoir',true)}</div>${fld(`journal.${jk}.eleves`,'Élèves à suivre')}`:''}
     <div class="row" style="margin-top:8px"><button class="btn alt sm" data-gclr="1">Remettre le type par défaut</button></div></div>`}
   const mon=WK[si],fri=addD(mon,4),dm=d=>`${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}`;
@@ -790,16 +814,16 @@ function seqTemps(){
   const seqs=S.sequences.filter(q=>q.classe===cl);
   const dm=d=>d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0');
   const g=cur.cr;let ed='';
-  if(g&&g.cl===cl){const key=jKey(SEM[g.si][0],g.j,g.p),e=crOf(g.si,g.j,g.p),pp='creneaux.'+key,c=courseAt(g.si,g.j,g.p);
-    const opts=[...S.sequences.filter(q=>q.classe===cl),...S.sequences.filter(q=>q.classe!==cl)];
+  if(g&&g.cl===cl){const key=jKey(SEM[g.si][0],g.j,g.p),e=crOf(g.si,g.j,g.p),c=courseAt(g.si,g.j,g.p);
     ed=`<div class="card" style="border-color:var(--or)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${HJ[g.j-1]} ${dm(dayD(g.si,g.j))} · P${g.p+1} (${PERS[g.p][0]}–${PERS[g.p][1]}) · ${esc(cl)}${c&&c.matiere?' '+esc(c.matiere):''}</h3><button class="btn alt sm" data-crx="1">Fermer</button></div>
-     ${fld(pp+'.vois','Ce que je vois',true,'Notion, document, activité…')}
-     <label class="f">Séquence</label><select data-p="${pp}.seqId" data-rr><option value="">—</option>${opts.map(q=>`<option value="${esc(q.id)}" ${e.seqId===q.id?'selected':''}>${esc(q.titre||'Sans titre')}${q.classe?' · '+esc(q.classe):''}</option>`).join('')}</select>
+     ${fld(`grille.${SEM[g.si][0]}.cells.${g.j}-${g.p}.n`,"Matière vue (la même que dans l'horaire)",true,'Notion, document, activité…')}
+     ${choixLecon(g.si,g.j,g.p,cl)}
+     ${choixSeq(g.si,g.j,g.p,cl)}
      <div class="seg" style="margin-top:10px">${CRE.map(x=>`<button data-crs="${x[0]}" class="${(e.etat||'prevu')===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
      <div class="row" style="margin-top:10px"><button class="btn alt sm" data-crclr="1">Vider ce créneau</button></div></div>`}
   const cell=(si,c)=>{const e=crOf(si,c.j,c.p),col=seqCol(e.seqId),sel=g&&g.cl===cl&&g.si===si&&g.j===c.j&&g.p===c.p;
     const st=e.etat==='fait'?'fait':e.etat==='reporte'?'reporté':'';
-    return `<button class="chip cr" data-cr="${si}|${c.j}|${c.p}" style="${col?`background:${col};color:#fff;border-color:transparent;`:''}${c.x?'text-decoration:line-through;opacity:.5;':''}${e.etat==='reporte'?'opacity:.7;':''}${sel?'outline:3px solid var(--or);':''}">${HJ[c.j-1].slice(0,3)} P${c.p+1}${st?' · '+st:''}${e.vois?'<br><span style="font-weight:400">'+esc(e.vois.slice(0,22))+'</span>':''}</button>`};
+    return `<button class="chip cr" data-cr="${si}|${c.j}|${c.p}" style="${col?`background:${col};color:#fff;border-color:transparent;`:''}${c.x?'text-decoration:line-through;opacity:.5;':''}${e.etat==='reporte'?'opacity:.7;':''}${sel?'outline:3px solid var(--or);':''}">${HJ[c.j-1].slice(0,3)} P${c.p+1}${st?' · '+st:''}${(x=>x?'<br><span style="font-weight:400">'+esc(x.slice(0,22))+'</span>':'')(gCell(si,c.j,c.p).n||(lecPose(si,c.j,c.p)||{}).titre||'')}</button>`};
   return head+tabs+`<div class="card"><p style="margin:0"><b>${prog} / ${all}</b> leçons programmées dans une séquence · ${fait} faite${fait>1?'s':''}</p><div class="bar" style="margin-top:6px"><i style="width:${all?prog/all*100:0}%"></i></div></div>${ed}
   <div class="card"><div class="scroll"><table class="tl"><tr><th class="lb"></th>${SEM.map((x,i)=>`<th>${x[0]}<small>${dm(WK[i])}</small></th>`).join('')}</tr>
    ${seqs.map(q=>{const di=SEM.findIndex(x=>x[0]===q.debut),fi=SEM.findIndex(x=>x[0]===q.fin),col=seqCol(q.id);const nb=Object.entries(S.creneaux).filter(([k,e])=>e&&e.seqId===q.id).length;
@@ -930,10 +954,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.gc){const[j,p]=d.gc.split('|').map(Number);cur.gc={j,p};cur.gconf=false;rr();return}
   if(d.gx){cur.gc=null;rr();return}
   if(d.gt){const g=cur.gc,k=SEM[cur.wk][0];const cur0=gCell(cur.wk,g.j,g.p).t;setP(`grille.${k}.cells.${g.j}-${g.p}.t`,cur0===d.gt?'':d.gt);rr();return}
-  if(d.gclr){const g=cur.gc,k=SEM[cur.wk][0];const C0=(S.grille[k]||{}).cells,q=g.j+'-'+g.p;if(C0&&C0[q]){const n=C0[q].n;if(n)C0[q]={n};else delete C0[q]}mark();rr();return}
+  if(d.gclr){const g=cur.gc,k=SEM[cur.wk][0];const C0=(S.grille[k]||{}).cells,q=g.j+'-'+g.p;if(C0&&C0[q]){const{n,l}=C0[q],o={};if(n)o.n=n;if(l)o.l=l;if(n||l)C0[q]=o;else delete C0[q]}mark();rr();return}
   if(d.gcopy){const k=SEM[cur.wk][0],pk=SEM[cur.wk-1][0];const pc=(S.grille[pk]||{}).cells;if(!pc||!Object.keys(pc).length){toast('La semaine précédente est vide');return}
     if(!cur.gconf){cur.gconf=true;rr();return}
-    S.grille[k]=S.grille[k]||{};{const ici=S.grille[k].cells||{},N={};Object.keys(pc).forEach(q=>{const o=JSON.parse(JSON.stringify(pc[q]));delete o.n;if(Object.keys(o).length)N[q]=o});Object.keys(ici).forEach(q=>{if(ici[q].n)(N[q]=N[q]||{}).n=ici[q].n});S.grille[k].cells=N} // les types seulement : la matière reste celle de chaque semaine
+    S.grille[k]=S.grille[k]||{};{const ici=S.grille[k].cells||{},N={};Object.keys(pc).forEach(q=>{const o=JSON.parse(JSON.stringify(pc[q]));delete o.n;delete o.l;if(Object.keys(o).length)N[q]=o});Object.keys(ici).forEach(q=>['n','l'].forEach(x=>{if(ici[q][x])(N[q]=N[q]||{})[x]=ici[q][x]}));S.grille[k].cells=N} // les types seulement : la matière et la leçon restent celles de chaque semaine
     cur.gconf=false;mark();rr();return}
   if(d.gprint){window.print();return}
   if(d.rdvsel){cur.rdv=d.rdvsel;rr();return}
@@ -952,7 +976,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.cr){const[si,j,p]=d.cr.split('|').map(Number);cur.cr={cl:cur.tcl,si,j,p};rr();return}
   if(d.crx){cur.cr=null;rr();return}
   if(d.crs){const g=cur.cr;setP('creneaux.'+jKey(SEM[g.si][0],g.j,g.p)+'.etat',d.crs);rr();return}
-  if(d.crclr){const g=cur.cr;delete S.creneaux[jKey(SEM[g.si][0],g.j,g.p)];mark();rr();return}
+  if(d.crclr){const g=cur.cr;delete S.creneaux[jKey(SEM[g.si][0],g.j,g.p)];const o=((S.grille[SEM[g.si][0]]||{}).cells||{})[g.j+'-'+g.p];if(o){delete o.n;delete o.l}mark();rr();return}
   if(d.seqgo){cur.seq=d.seqgo;cur.sv='fiche';tab='seq';location.hash=tab;render();window.scrollTo(0,0);return}
   if(d.seqpick){cur.seq=d.seqpick;rr();return}
   if(t.id==='addseq'){const q=newSeq('',(S.classes[0]||{}).nom||'');S.sequences.push(q);cur.seq=q.id;mark();render();return}
@@ -1099,6 +1123,7 @@ AS={ // fichiers déposés : gardés sur l'appareil
     try{const h=await MesDonnees.doc('commun/horaire').get();HOR=h.exists?MesOutils.cours(h.data().cours):[];PROG=await MesOutils.lireProgramme();const k=await MesDonnees.doc('commun/calendrier').get();CALN=k.exists?(k.data().sansCours||[]):[]}catch(e){}
     if(await syncClasses())dirty=true;
     if(await syncLecons())dirty=true;
+    if(MesCours.unirMatiere(S.grille,S.creneaux))dirty=true;
     noterCeCours();
     migrerSeq();
     await chargerFichiers();

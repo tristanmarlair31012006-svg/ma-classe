@@ -1,6 +1,6 @@
 /* Mode hors ligne : l'app est gardée sur l'iPad.
    À CHAQUE MISE À JOUR DE L'APP, augmenter VERSION (ex. "v2" → "v3") pour que les iPad téléchargent la nouvelle version. */
-const VERSION = "v63";
+const VERSION = "v64";
 const CACHE = "ma-classe-" + VERSION;
 const FICHIERS = [
   "./", "./index.html", "./manifest.webmanifest",
@@ -14,10 +14,10 @@ const FICHIERS = [
   "./fonts/andika-latin-ext-400-normal.woff2", "./fonts/andika-latin-ext-700-normal.woff2",
   "./fonts/andika-cyrillic-400-normal.woff2", "./fonts/andika-cyrillic-700-normal.woff2",
   // Mes outils (prof) : Aujourd'hui, Leçons, Suivi, et le raccourci /daspa/
-  "./commun/outils.css", "./commun/outils.js", "./commun/db.js", "./commun/sauvegarde.js", "./commun/lexend.css", "./commun/polices.css", "./suivi/objectifs.js", "./commun/fonts/fira-sans-latin-400-normal.woff2", "./commun/fonts/fira-sans-latin-500-normal.woff2", "./commun/fonts/fira-sans-latin-600-normal.woff2", "./commun/fonts/fira-sans-condensed-latin-600-normal.woff2", "./commun/retour-daspa.js", "./commun/daspa-memoire.js",
+  "./commun/outils.css", "./commun/outils.js", "./commun/db.js", "./commun/cours.js", "./commun/fusion.js", "./commun/synchro.js", "./commun/sauvegarde.js", "./commun/lexend.css", "./commun/polices.css", "./suivi/objectifs.js", "./commun/fonts/fira-sans-latin-400-normal.woff2", "./commun/fonts/fira-sans-latin-500-normal.woff2", "./commun/fonts/fira-sans-latin-600-normal.woff2", "./commun/fonts/fira-sans-condensed-latin-600-normal.woff2", "./commun/retour-daspa.js", "./commun/daspa-memoire.js",
   "./commun/fonts/lexend-latin-400-normal.woff2", "./commun/fonts/lexend-latin-600-normal.woff2", "./commun/fonts/lexend-latin-700-normal.woff2",
   "./commun/icone-192.png", "./commun/icone-512.png", "./commun/apple-touch-icon.png",
-  "./accueil/", "./accueil/aujourdhui.js", "./accueil/agenda.js", "./accueil/plan.js", "./accueil/manifest.webmanifest", "./lecons/", "./lecons/pdfjs/pdf.min.js", "./lecons/pdfjs/pdf.worker.min.js", "./suivi/", "./daspa/", "./memoire/", "./memoire/memoire.js"
+  "./accueil/", "./accueil/aujourdhui.js", "./accueil/agenda.js", "./accueil/plan.js", "./accueil/synchro-ui.js", "./accueil/manifest.webmanifest", "./lecons/", "./lecons/pdfjs/pdf.min.js", "./lecons/pdfjs/pdf.worker.min.js", "./suivi/", "./daspa/", "./memoire/", "./memoire/memoire.js"
 ];
 
 self.addEventListener("install", e => {

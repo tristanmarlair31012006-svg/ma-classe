@@ -8,7 +8,7 @@ name: Site de la classe
 # https://<nom-de-la-branche>.ma-classe-arh-daspa.pages.dev (sans toucher aux iPads des élèves).
 on:
   push:
-    paths-ignore: ["serveur/**", "**.md", ".github/workflows/serveur.yml"]
+    paths-ignore: ["serveur/**", "serveur-synchro/**", "**.md", ".github/workflows/serveur.yml", ".github/workflows/synchro.yml"]
   workflow_dispatch:
 
 env:
@@ -33,7 +33,7 @@ jobs:
           mkdir _site
           cp index.html sw.js manifest.webmanifest jour.json _site/
           cp -r css js fonts icones img _site/
-          cp -r commun accueil lecons suivi daspa _site/
+          cp -r commun accueil lecons suivi memoire daspa _site/
           [ -d pictos ] && cp -r pictos _site/ || true
       - uses: actions/setup-node@v4
         if: steps.verif.outputs.ok == '1'

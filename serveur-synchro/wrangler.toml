@@ -1,0 +1,19 @@
+name = "mes-outils-synchro"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Aucun journal des requêtes.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "COFFRE"
+class_name = "Coffre"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Coffre"]
+
+[vars]
+# Seules ces deux adresses peuvent parler au serveur depuis un navigateur.
+ORIGINES = "https://ma-classe-arh-daspa.pages.dev,https://essai.ma-classe-arh-daspa.pages.dev"

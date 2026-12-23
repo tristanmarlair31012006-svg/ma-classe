@@ -1,0 +1,36 @@
+# Met en ligne le coffre de synchro de « Mes outils » (Mac ↔ iPad) sur Cloudflare. Rien à voir avec le serveur des élèves.
+# Se lance tout seul quand le dossier serveur-synchro/ change. Clés : les Secrets du dépôt, jamais dans le code.
+name: Synchro de Mes outils
+
+on:
+  push:
+    branches: [main, essai]
+    paths: ["serveur-synchro/**", ".github/workflows/synchro.yml"]
+  workflow_dispatch:
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+        working-directory: serveur-synchro
+      - run: npx wrangler deploy
+        working-directory: serveur-synchro
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Le serveur doit répondre, et refuser ce qui n'a pas de code
+      - name: Vérifier que le serveur est en ligne et fermé
+        run: |
+          sleep 8
+          U=https://mes-outils-synchro.tristanmarlair31012006.workers.dev
+          O="Origin: https://essai.ma-classe-arh-daspa.pages.dev"
+          echo "sans origine : $(curl -s -o /dev/null -w '%{http_code}' $U/changements)"
+          echo "sans code : $(curl -s -o /dev/null -w '%{http_code}' -H "$O" $U/changements)"
+          C=$(curl -s -o /dev/null -w '%{http_code}' -H "$O" -H "Authorization: Bearer $(openssl rand -hex 32)" $U/changements)
+          echo "code au hasard : $C (404 = coffre encore vide, 403 = déjà fermé)"
+          [ "$C" = 404 ] || [ "$C" = 403 ]

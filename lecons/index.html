@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="/commun/outils.css">
 <script src="/commun/outils.js"></script>
 <script src="/commun/db.js"></script>
+<script src="/commun/cours.js"></script>
+<script src="/commun/fusion.js"></script>
+<script src="/commun/synchro.js"></script>
 <style>
 /* Même direction que le reste de Mes outils : voir DESIGN-OUTILS.md. Les réponses projetées gardent Lexend (même taille à l'écran et à l'export). */
 :root{--bg:var(--fond);--panel:var(--panneau);--ink:var(--encre);--muted:var(--gris);--line:var(--trait);--acc:var(--marque);--acc2:var(--mauve-clair);
@@ -79,6 +82,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .profbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--acc2);color:var(--ink);border-radius:var(--r2);padding:10px 16px;margin:0 0 18px;font-size:15px}
 .tete-cl{display:flex;align-items:center;gap:16px;margin:0 0 22px}
 .tete-cl h2{margin:0;font-size:54px;line-height:1}
+.avant-cl{margin:-8px 0 24px;max-width:72ch}.avant-cl span{color:var(--muted);font-size:15px}.avant-cl p{margin:2px 0 0;white-space:pre-line}
+#v-avant .fen{max-width:900px;width:min(900px,100%)}#v-avant p{font:600 clamp(26px,3.6vw,46px)/1.3 var(--police-titre);white-space:pre-line;margin:10px 0 6px}#v-avant span{font-size:20px;color:var(--muted)}
 .tete-cl .surnom{color:var(--acc);font-weight:500}
 
 /* sommaire du dossier */
@@ -301,6 +306,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
   </section>
   <section id="classe-vue" hidden>
     <div class="tete-cl" id="tete-cl"></div>
+    <div class="avant-cl" id="avant-cl" hidden></div>
     <div id="liste"></div>
   </section>
 </section>
@@ -418,6 +424,7 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
       <button class="btn" id="b-plein" title="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div id="menu">
+      <button class="btn" id="m-avant">La dernière fois</button>
       <button class="btn" id="m-zoom">Largeur de l'écran</button>
       <button class="btn" id="m-cadres">Cadres pointillés : visibles</button>
       <button class="btn" id="m-ed">Préparer le corrigé (cadres et réponses)</button>
@@ -439,6 +446,11 @@ body.tableau .rep,body.tableau #b-rideau,body.tableau #m-cadres,body.tableau #m-
     </div>
   </nav>
 </section>
+
+<div class="voile" id="v-avant"><div class="fen">
+  <button class="btn fermer" data-ferme="v-avant" title="Fermer">✕</button>
+  <span id="avant-t"></span><p id="avant-n"></p>
+</div></div>
 
 <div class="voile" id="v-imp"><div class="fen">
   <button class="btn fermer" data-ferme="v-imp" title="Fermer">✕</button>
@@ -723,6 +735,7 @@ function accueil(){
   if(!enCl){vueClasses();return}
   classesUI();
   $("#tete-cl").innerHTML=`${photoOk(cls())?avatar(cls(),true):""}<div><h2>${escH(cls().nom)}</h2>${cls().surnom?`<div class="surnom">${escH(cls().surnom)}</div>`:""}<div class="et" style="color:var(--muted);font-size:14px">${escH(compteurs(cls()))}</div></div>`;
+  avantCours();
   const par={"Outils":[tableau()]};
   [...LECONS].sort((a,b)=>(a.ordre||0)-(b.ordre||0)).forEach(l=>(par[l.matiere]||=[]).push(l));
   const liste=$("#liste");liste.innerHTML="";
@@ -759,6 +772,19 @@ function accueil(){
     liste.appendChild(sec);
   }
 }
+/* La dernière fois avec cette classe : ce que j'ai écrit sur les pointillés de mon horaire */
+async function derniereFois(){
+  const D=await MesCours.lire(),n=new Date(),m=n.getHours()*60+n.getMinutes(),L=MesCours.coursLe(D,n).filter(c=>c.classe===cls().nom);
+  // le cours en cours (ou le prochain) dit la matière ; sinon, le dernier cours donné à cette classe
+  const c=L.find(c=>(MesCours.min(c.fin)||1440)>=m)||{classe:cls().nom,debut:"23:59"};
+  return MesCours.derniere(D,c,n);
+}
+async function avantCours(){
+  const e=$("#avant-cl"),id=CL;let r=null;try{r=await derniereFois()}catch(x){}if(id!==CL)return;
+  e.hidden=!r;if(r)e.innerHTML=`<span>${escH(MesCours.titreDerniere(r))}</span><p>${escH(MesCours.texteDerniere(r))}</p>`;
+}
+$("#m-avant").onclick=async()=>{$("#menu").classList.remove("ouvert");let r=null;try{r=await derniereFois()}catch(x){}
+  $("#avant-t").textContent=r?MesCours.titreDerniere(r):cls().nom;$("#avant-n").textContent=r?MesCours.texteDerniere(r):"Premier cours avec cette classe.";$("#v-avant").classList.add("ouvert")};
 function recommencer(l){
   delete PROG[l.id];if(l.id==="tableau")PROG.tableau={fond:(PROG.tableau||{}).fond};sauverProg();
   if(DB)DB.doc("traits/"+CL+"__"+l.id).delete().catch(()=>{});
@@ -2318,7 +2344,7 @@ async function ouvrirDepuisHash(){
   // ?classe=1D : je passe d'abord sur cette classe
   const qc=q.get("classe"),c=qc&&CLASSES.find(x=>x.nom===qc);
   if(c&&c.id!==CL){CL=c.id;loc.ecrire("classe",CL);await chargerProg();accueil()}
-  if(ql&&trouver(ql)&&!lecon){history.replaceState(null,"",location.pathname);return ouvrir(ql,Math.max(0,(+q.get("page")||1)-1))}
+  if(ql&&trouver(ql)&&!lecon){history.replaceState(null,"",location.pathname);return ouvrir(ql,q.get("page")?Math.max(0,+q.get("page")-1):(PROG[ql]||{}).page||0)}
   const h=location.hash.slice(1);if(h&&trouver(h)&&!lecon)ouvrir(h,(PROG[h]||{}).page||0)}
 if(!document.documentElement.requestFullscreen)$("#b-plein").hidden=true;
 if(loc.lire("discret",false))corps.classList.add("discret");majMenu();
@@ -2328,6 +2354,19 @@ async function prechargerImages(ls){
   const ids=[];ls.forEach(l=>[...(l.pages||[]),...((l.dossier||{}).pages||[])].forEach(p=>[p.l,p.c,...(p.zi||[])].forEach(id=>{if(id&&!OBJ_URL[id])ids.push(id)})));
   await Promise.all(ids.map(async id=>{try{const b=await MesDonnees.fichiers.lire(id);if(b)OBJ_URL[id]=URL.createObjectURL(b)}catch(e){}}));
 }
+/* Synchro : pas pendant une leçon ni pendant un import. De retour à la liste, je relis tout. */
+MaSynchro.occupe=()=>!!lecon||!!document.querySelector(".voile.ouvert")||Object.keys(files).some(k=>!k.startsWith("t:"));
+addEventListener("mesdonnees-synchro",async()=>{
+  if(lecon||!DB)return;
+  try{
+    const s=await DB.doc("meta/classes").get(),l=s.exists?(s.data()||{}).list:null;if(Array.isArray(l)&&l.length){const n=cls().nom;CLASSES=clone(l);if(!CLASSES.some(c=>c.id===CL)){CL=(CLASSES.find(c=>c.nom===n)||CLASSES[0]).id;loc.ecrire("classe",CL)}}
+    const L=(await DB.collection("lecons").get()).map(d=>({...(d.data()||{}),id:d.id})).filter(l=>Array.isArray(l.pages)&&l.pages.length);
+    await prechargerImages(L);if(lecon)return;LECONS=L;await chargerProg();
+    const d=await DB.doc("meta/dernieres").get();if(d.exists)DERN=clone(d.data()||{});
+    const a=await DB.doc("carnet/sequences").get();SEQS=a.exists?clone((a.data()||{}).v||[]):[];const b=await DB.doc("carnet/lecons").get();FICHES=b.exists?clone((b.data()||{}).v||[]):[];
+    if(!lecon)accueil();
+  }catch(e){}
+});
 (async()=>{
   DB=MesDonnees;
   AS={ // fichiers images : gardés sur l'appareil

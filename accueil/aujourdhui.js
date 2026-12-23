@@ -13,7 +13,7 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-  var MATIERES = ["FHG", "FES", "DASPA"], PROG = [], VU = {};
+  var MATIERES = ["FHG", "FES", "DASPA"], PROG = [], VU = {}, CRE = {}, SEQS = [];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
   var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null, prConfig = null, prRecap = null, prInfo = null;
   var prCle = null; // cours choisi sur la ligne du temps
@@ -49,6 +49,9 @@
       // Copies : les données lues sont figées
       var h = await MesDonnees.doc("commun/horaire").get(); HORAIRE = h.exists ? MesOutils.cours(h.data().cours) : [];
       PROG = await MesOutils.lireProgramme();
+      if (!Object.keys(vuAttente).length) await MesCours.migrer(); // une seule matière : l'ancien « Ce que je vois » rejoint les pointillés
+      var cr = await MesDonnees.doc("carnet/creneaux").get(); CRE = cr.exists ? JSON.parse(JSON.stringify((cr.data() || {}).v || {})) : {};
+      var sq = await MesDonnees.doc("carnet/sequences").get(); SEQS = sq.exists ? (sq.data() || {}).v || [] : [];
       if (!Object.keys(vuAttente).length) { var gr = await MesDonnees.doc("carnet/grille").get(); VU = gr.exists ? JSON.parse(JSON.stringify((gr.data() || {}).v || {})) : {}; }
       var k = await MesDonnees.doc("commun/calendrier").get();
       if (k.exists) { var o = JSON.parse(JSON.stringify(k.data() || {})); CAL = { debut: o.debut || CAL.debut, fin: o.fin || CAL.fin, sansCours: o.sansCours || [] }; }
@@ -57,14 +60,16 @@
       if (!CLASSES.length) CLASSES = ["1D", "1E", "1B", "1H", "DASPA"];
       var d = await MesDonnees.doc("meta/dernieres").get(); DERNIERES = d.exists ? d.data() || {} : {};
       var s = await MesDonnees.doc("carnet/lecons").get(); LECONS_SUIVI = s.exists ? (s.data().v || []) : [];
-      LECONS = (await MesDonnees.collection("lecons").get()).map(function (x) { var o = x.data() || {}; return { id: x.id, titre: o.titre }; });
+      LECONS = (await MesDonnees.collection("lecons").get()).map(function (x) { var o = x.data() || {}; return { id: x.id, titre: o.titre, matiere: o.matiere, type: o.type, ordre: o.ordre, pages: (o.pages || []).length }; });
     } catch (e) { HORAIRE = []; }
   }
 
   // Une fiche « Mes leçons » existe-t-elle déjà pour cette classe et cette date ?
   function dejaNote(classe, d) { var k = jjmm(d); return LECONS_SUIVI.some(function (l) { return l.classe === classe && String(l.date || "").slice(0, 5) === k; }); }
 
-  function lienProjeter(classe) {
+  function lienProjeter(classe, c, d) {
+    var pose = c && leconDe(semaineDe(d), d.getDay(), persDe(c.debut)); // la leçon posée sur cette case de l'horaire passe d'abord
+    if (pose) return '<a class="petit-bouton plein" href="' + esc(MesCours.lienLecon(pose.id, classe)) + '">' + MesOutils.icone("lecons") + "Projeter « " + esc((pose.titre || "Leçon").slice(0, 40)) + " »</a>";
     var der = DERNIERES[classe];
     if (!der || !LECONS.some(function (l) { return l.id === der.id; })) return '<a class="petit-bouton" href="/lecons/">Choisir une leçon</a>';
     var q = new URLSearchParams({ lecon: der.id, page: String(der.page || 1), classe: classe });
@@ -72,8 +77,8 @@
   }
 
   // Ouvre mon Suivi sur une fiche « Mes leçons » préremplie (classe, date, dernière leçon projetée)
-  function lienNoter(classe, d) {
-    var der = DERNIERES[classe], q = new URLSearchParams({ noter: "1", classe: classe, date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") });
+  function lienNoter(classe, d, c) {
+    var der = (c && leconDe(semaineDe(d), d.getDay(), persDe(c.debut))) || DERNIERES[classe], q = new URLSearchParams({ noter: "1", classe: classe, date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") });
     if (der && LECONS.some(function (l) { return l.id === der.id; })) { q.set("lecon", der.id); q.set("titre", der.titre || "Leçon"); }
     else q.set("titre", "Cours du " + jjmm(d));
     return "/suivi/?" + q;
@@ -110,6 +115,12 @@
     return c || L.filter(function (x) { return (minutes(x.fin) || 1440) > n; })[0] || L[L.length - 1] || null;
   }
 
+  // « La dernière fois » : la matière du cours précédent avec cette classe, en grand quand le cours commence
+  function avant(c, d, now) {
+    var r = MesCours.derniere({ cours: HORAIRE, cal: CAL, grille: VU }, c, d), debut = now >= 0 && MesCours.auDebut(c, now); if (!r) return "";
+    var note = MesCours.noteDerniere(r);
+    return '<div class="jc-avant' + (debut ? " debut" : "") + (r.n ? "" : " rien") + '"><span>' + (debut ? "Le cours commence. " : "") + esc(MesCours.titreDerniere(r)) + "</span><p>" + esc(MesCours.texteDerniere(r)) + "</p>" + (note ? '<p class="note">' + esc(note) + "</p>" : "") + "</div>";
+  }
   function coursDuJour() {
     var d = aujourdhui(), box = $("#cours-jour"), html = "";
     if (!HORAIRE.length) { box.innerHTML = '<p>J\'encode mon horaire une fois (plus bas, « Mon horaire ») et ma journée apparaîtra ici.</p>'; return; }
@@ -118,8 +129,8 @@
       var c = coursChoisi(L), a = minutes(c.debut), z = minutes(c.fin);
       var quand = now >= a && now <= z ? "En cours, encore " + (z - now) + " min." : now >= 0 && now < a && a - now <= 90 ? "Dans " + (a - now) + " min." : "";
       html = ligne(L, cleDe(c), { now: now }) +
-        '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (theme(c, d) ? " " + esc(theme(c, d)) + "." : "") + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe) +
-        (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter ce cours</a>') + "</div></div>" +
+        '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (theme(c, d) ? " " + esc(theme(c, d)) + "." : "") + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe, c, d) +
+        (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d, c) + '">Noter ce cours</a>') + "</div></div>" + avant(c, d, now) +
         (persDe(c.debut) >= 0 ? '<label class="jc-vu"><span>Matière vue</span>' + champVu(semaineDuJour(), d.getDay(), persDe(c.debut), etiquette(c)) + "</label>" : "");
     } else {
       if (motif) { var mc = MesOutils.couleurMotif(motif); html = ligne([], null, { motif: [motif.charAt(0).toUpperCase() + motif.slice(1), mc[0], mc[1]], now: now }); }
@@ -317,22 +328,25 @@
     });
   }
 
-  /* ---------- Mon horaire ---------- */
   /* ---------- Mon horaire en grille, comme dans mon Suivi (semaines S1 → S14, périodes P1 → P9) ---------- */
-  var PERS = [["08:15", "09:05"], ["09:05", "09:55"], ["10:10", "11:00"], ["11:00", "11:50"], ["11:50", "12:40"], ["12:40", "13:30"], ["13:30", "14:20"], ["14:20", "15:10"], ["15:10", "15:55"]];
-  var WK = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05", "2027-04-12", "2027-04-19"];
+  var PERS = MesCours.PERS, WK = MesCours.WK, persDe = MesCours.persDe, semaineDe = MesCours.semaineDe;
   var MATC = { FHG: ["var(--fhg)", "#fff"], FES: ["var(--fes)", "#fff"], DASPA: ["var(--daspa)", "#2b1c06"] };
   var HJ = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], semG = null;
-  function persDe(debut) { return PERS.findIndex(function (q) { return q[0] <= debut && debut < q[1]; }); }
   function semaineDuJour() { var k = iso(aujourdhui()), r = 0; WK.forEach(function (w, i) { if (k >= w) r = i; }); return r; }
   /* La matière que j'écris sur les pointillés d'un cours : une note par semaine et par période.
      C'est la même note que celle de la case dans l'horaire du Suivi ("carnet/grille" → S1 → cells → "1-0" → n). */
   var vuAttente = {}, vuTimer = null;
-  function lireVu(sem, jour, p) { var w = VU["S" + (sem + 1)], c = w && w.cells && w.cells[jour + "-" + p]; return c && c.n || ""; }
+  function celDe(sem, jour, p) { var w = VU["S" + (sem + 1)]; return w && w.cells && w.cells[jour + "-" + p] || {}; }
+  function lireVu(sem, jour, p) { return celDe(sem, jour, p).n || ""; }
+  function leconDe(sem, jour, p) { var id = celDe(sem, jour, p).l; return id ? LECONS.filter(function (l) { return l.id === id; })[0] || null : null; }
+  // quoi : "n" = matière vue, "l" = leçon posée sur la case
+  function noterCase(ou, quoi, v) {
+    var k = ou.split("|"), s = "S" + (+k[0] + 1), cel = k[1] + "-" + k[2];
+    VU[s] = VU[s] || {}; VU[s].cells = VU[s].cells || {}; VU[s].cells[cel] = VU[s].cells[cel] || {}; VU[s].cells[cel][quoi] = v;
+    var A = vuAttente[s + "/" + cel] = vuAttente[s + "/" + cel] || {}; A[quoi] = v; clearTimeout(vuTimer); vuTimer = setTimeout(ecrireVu, 400);
+  }
   function noterVu(champ) {
-    var k = champ.dataset.vu.split("|"), s = "S" + (+k[0] + 1), cel = k[1] + "-" + k[2], v = champ.value;
-    VU[s] = VU[s] || {}; VU[s].cells = VU[s].cells || {}; VU[s].cells[cel] = VU[s].cells[cel] || {}; VU[s].cells[cel].n = v;
-    vuAttente[s + "/" + cel] = v; clearTimeout(vuTimer); vuTimer = setTimeout(ecrireVu, 400);
+    var v = champ.value; noterCase(champ.dataset.vu, "n", v);
     document.querySelectorAll('[data-vu="' + champ.dataset.vu + '"]').forEach(function (x) { if (x !== champ) { x.value = v; hauteurVu(x); } });
   }
   // Je relis la grille avant d'écrire : je ne touche qu'à mes notes, pas aux types de cours notés dans le Suivi
@@ -342,11 +356,11 @@
       var G = s.exists ? JSON.parse(JSON.stringify((s.data() || {}).v || {})) : {};
       Object.keys(A).forEach(function (k) {
         var q = k.split("/"), w = G[q[0]] = G[q[0]] || {}; w.cells = w.cells || {};
-        var c = w.cells[q[1]] = w.cells[q[1]] || {}; if (A[k].trim()) c.n = A[k]; else delete c.n;
+        var c = w.cells[q[1]] = w.cells[q[1]] || {}; Object.keys(A[k]).forEach(function (x) { if (String(A[k][x]).trim()) c[x] = A[k][x]; else delete c[x]; });
         if (!Object.keys(c).length) delete w.cells[q[1]];
       });
       return MesDonnees.doc("carnet/grille").set({ v: G });
-    }).catch(function () { Object.keys(A).forEach(function (k) { if (!(k in vuAttente)) vuAttente[k] = A[k]; }); $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
+    }).catch(function () { Object.keys(A).forEach(function (k) { vuAttente[k] = Object.assign({}, A[k], vuAttente[k]); }); $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
   }
   function champVu(sem, jour, p, nom) {
     return '<textarea class="vu" rows="2" data-vu="' + sem + "|" + jour + "|" + p + '" aria-label="Matière vue, ' + nom + '" spellcheck="true">' + esc(lireVu(sem, jour, p)) + "</textarea>";
@@ -359,6 +373,52 @@
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ecrireVu(); });
   addEventListener("resize", hauteursVu);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(hauteursVu);
+
+  /* ---------- La leçon posée sur une case : un toucher l'ouvre au tableau ---------- */
+  function poseLecon(sem, jour, p, c) {
+    var l = leconDe(sem, jour, p), ou = sem + "|" + jour + "|" + p, q = etiquette(c) + ", " + HJ[jour - 1].toLowerCase();
+    return l ? '<div class="gl"><a href="' + esc(MesCours.lienLecon(l.id, c.classe)) + '" aria-label="Ouvrir au tableau : ' + esc(l.titre) + '">' + "<span>" + esc(l.titre) + '</span></a><button data-pose="' + ou + '" aria-label="Changer la leçon de ' + q + '">Changer</button></div>'
+      : '<button class="gl-plus" data-pose="' + ou + '" aria-label="Poser une leçon sur ' + q + '">+ Leçon</button>';
+  }
+  var dlg = null, dlgOu = null;
+  function ouvrirPose(ou) {
+    dlgOu = ou; var k = ou.split("|").map(Number), d = new Date(WK[k[0]] + "T00:00:00"); d.setDate(d.getDate() + k[1] - 1);
+    var c = HORAIRE.filter(function (x) { return x.jour === k[1] && persDe(x.debut) === k[2]; })[0]; if (!c) return;
+    if (!dlg) {
+      dlg = document.createElement("dialog"); dlg.className = "dlg-pose"; document.body.appendChild(dlg);
+      dlg.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-pl]"); if (b) { poser(b.dataset.pl); dlg.close(); return; }
+        if (e.target === dlg || e.target.closest("[data-pferme]")) dlg.close();
+      });
+      dlg.addEventListener("change", function (e) { if (e.target.id === "pose-seq") poserSeq(e.target.value); });
+    }
+    var l = leconDe(k[0], k[1], k[2]), cre = CRE["S" + (k[0] + 1) + "_" + k[1] + "_" + k[2]] || {}, der = (DERNIERES[c.classe] || {}).id;
+    // d'abord la dernière leçon ouverte avec cette classe, puis dans l'ordre de « Leçons »
+    var L = LECONS.filter(function (x) { return x.pages; }).sort(function (a, b) { return ((b.id === der) - (a.id === der)) || ((a.type === "document") - (b.type === "document")) || ((a.ordre || 0) - (b.ordre || 0)); });
+    var S = SEQS.filter(function (q) { return q.classe === c.classe; }).concat(SEQS.filter(function (q) { return q.classe !== c.classe; }));
+    dlg.innerHTML = "<h2>" + etiquette(c) + '</h2><p class="note">' + esc(jourLong(d)) + ", " + esc(c.debut) + (c.local ? ", local " + esc(c.local) : "") + "</p>" +
+      "<h3>Leçon à projeter</h3>" + (L.length ? '<div class="pose-liste">' + L.map(function (x) { return '<button data-pl="' + esc(x.id) + '" aria-pressed="' + (!!l && l.id === x.id) + '"><b>' + esc(x.titre || "Sans titre") + "</b><span>" + esc([x.matiere, x.pages + " page" + (x.pages > 1 ? "s" : "")].filter(Boolean).join(", ")) + "</span></button>"; }).join("") + "</div>"
+        : '<p>Je n\'ai pas encore de leçon. <a href="/lecons/?classe=' + encodeURIComponent(c.classe) + '">J\'en ajoute une dans Leçons</a>, puis je la pose ici.</p>') +
+      (S.length ? '<label for="pose-seq"><h3>Séquence</h3></label><select id="pose-seq"><option value="">Aucune</option>' + S.map(function (q) { return '<option value="' + esc(q.id) + '"' + (cre.seqId === q.id ? " selected" : "") + ">" + esc(q.titre || "Sans titre") + (q.classe ? " (" + esc(q.classe) + ")" : "") + "</option>"; }).join("") + "</select>" : "") +
+      '<div class="boutons">' + (l ? '<button class="bouton alt" data-pl="">Retirer la leçon</button>' : "") + '<button class="bouton" data-pferme="1">Fermer</button></div>';
+    dlg.showModal();
+  }
+  function poser(id) {
+    noterCase(dlgOu, "l", id); ecrireVu();
+    // la séquence de la leçon (Suivi, « Mes leçons ») suit, si le créneau n'en a pas encore
+    var k = dlgOu.split("|"), cle = "S" + (+k[0] + 1) + "_" + k[1] + "_" + k[2], f = id && LECONS_SUIVI.filter(function (x) { return x.lecId === id && x.seqId; })[0];
+    if (f && !(CRE[cle] || {}).seqId) poserSeq(f.seqId);
+    grille(); coursDuJour();
+  }
+  function poserSeq(seq) {
+    var k = dlgOu.split("|"), cle = "S" + (+k[0] + 1) + "_" + k[1] + "_" + k[2];
+    CRE[cle] = Object.assign({}, CRE[cle], { seqId: seq });
+    MesDonnees.doc("carnet/creneaux").get().then(function (s) { // je relis avant d'écrire : je ne touche qu'à ce créneau
+      var C = s.exists ? JSON.parse(JSON.stringify((s.data() || {}).v || {})) : {}; C[cle] = Object.assign({}, C[cle], { seqId: seq });
+      return MesDonnees.doc("carnet/creneaux").set({ v: C });
+    }).catch(function () { $("#horaire-etat").textContent = "Échec de l'enregistrement."; });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-pose]"); if (b) ouvrirPose(b.dataset.pose); });
 
   function grille() {
     if (!$("#h-grille")) return;
@@ -383,7 +443,7 @@
         var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
         if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
         var col = couleurCours(c), now = a && hm >= q[0] && hm < q[1];
-        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + (theme(c, d) ? '<span class="gn">' + esc(theme(c, d)) + "</span>" : "") + champVu(semG, k + 1, p, etiquette(c) + " " + HJ[k].toLowerCase()) + "</div></td>";
+        h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + (theme(c, d) ? '<span class="gn">' + esc(theme(c, d)) + "</span>" : "") + champVu(semG, k + 1, p, etiquette(c) + " " + HJ[k].toLowerCase()) + poseLecon(semG, k + 1, p, c) + "</div></td>";
       });
       h += "</tr>";
     });
@@ -467,6 +527,9 @@
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !document.querySelector("#cours-jour input:focus, #cours-jour select:focus, input:focus, textarea:focus")) recharger(); });
   // Après un import (sauvegarde ou fichier d'horaire), j'affiche tout de suite les nouvelles données
   window.Aujourdhui = { recharger: recharger };
+  // Synchro : rien ne bouge sous mes doigts (note en attente, fenêtre ou plan ouvert)
+  MaSynchro.occupe = function () { var p = $("#plan"); return Object.keys(vuAttente).length > 0 || (dlg && dlg.open) || (p && !p.hidden); };
+  addEventListener("mesdonnees-synchro", function () { recharger(); if (window.MonAgenda) MonAgenda.recharger(); });
 
   document.addEventListener("DOMContentLoaded", async function () {
     await charger();

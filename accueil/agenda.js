@@ -34,7 +34,7 @@
   }
   function sauver() { clearTimeout(minuterie); minuterie = setTimeout(ecrire, 500); etat("…"); }
   async function ecrire() {
-    clearTimeout(minuterie);
+    clearTimeout(minuterie); minuterie = 0;
     try {
       if (estVide(page)) { await MesDonnees.doc("agenda/" + jour).delete(); delete pleins[jour]; }
       else { await MesDonnees.doc("agenda/" + jour).set(page); pleins[jour] = 1; }
@@ -206,6 +206,8 @@
     majOutils();
   }
 
+  // Synchro : je relis la page affichée quand l'autre appareil a envoyé du neuf
+  window.MonAgenda = { recharger: async function () { if (!jour) return; pleins = {}; await chargerHoraire(); aller(jour); } };
   document.addEventListener("DOMContentLoaded", async function () {
     if (!window.MesDonnees || !$("#cours-jour")) return;
     construire(); await chargerHoraire();

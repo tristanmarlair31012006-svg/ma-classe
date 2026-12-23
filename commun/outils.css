@@ -161,3 +161,10 @@ h1 { margin: 0; font-size: clamp(36px, 5vw, 54px); line-height: 1.02; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- Petit rappel en début de cours (commun/cours.js) ---------- */
+.rappel-cours { position: fixed; z-index: 45; right: 16px; bottom: calc(var(--barre-h, 72px) + env(safe-area-inset-bottom, 0px) + 16px); width: min(440px, calc(100vw - 32px)); padding: 16px 18px; border-radius: var(--r2); background: var(--rail); color: #fff; box-shadow: 0 8px 28px rgba(8, 26, 20, .35); }
+.rappel-cours b { display: block; font: 600 21px/1.2 var(--police-titre); } .rappel-cours span { display: block; margin-top: 6px; color: var(--craie); font-size: 15px; } .rappel-cours p { margin: 2px 0 0; font-size: 18px; line-height: 1.35; white-space: pre-line; max-height: 30vh; overflow: auto; }
+.rc-act { display: flex; gap: 8px; margin-top: 14px; } .rappel-cours .petit-bouton { background: transparent; color: #fff; border-color: #ffffff66; } .rappel-cours .petit-bouton.plein { background: var(--craie); border-color: var(--craie); color: #15312a; }
+@media (min-width: 1000px) { .rappel-cours { bottom: 20px; right: 20px; } }
+@media print { .rappel-cours { display: none; } }

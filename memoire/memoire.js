@@ -275,6 +275,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     charger().then(tout);
+    addEventListener("mesdonnees-synchro", function (e) { if (e.detail.cles.indexOf(CHEMIN) >= 0) charger().then(tout); });
     window.addEventListener("resize", function () { frise(); });
   });
 })();

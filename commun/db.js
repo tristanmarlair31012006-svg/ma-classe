@@ -1,6 +1,6 @@
 /* ==========================================================
    Mes données – gardées sur cet appareil (IndexedDB « mes-outils »)
-   Rien n'est envoyé en ligne.
+   Rien n'est envoyé en ligne, sauf si je relie mes appareils (synchro.js, tout est chiffré avant l'envoi).
 
    Deux tiroirs :
    - docs     : un document par chemin, ex. "lecons/l123", "meta/classes", "prog/c1".
@@ -44,6 +44,8 @@
     });
   }
 
+  // Après chaque écriture : la synchro (si je l'ai activée) sait qu'il y a du neuf
+  function neuf(r) { try { window.dispatchEvent(new Event("mesdonnees-ecrit")); } catch (e) {} return r; }
   // Copie modifiable (les données lues ne sont jamais partagées entre deux lectures)
   function copie(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function instantane(id, v) {
@@ -55,8 +57,8 @@
       return {
         get: function () { return op("docs", "readonly", function (s) { return s.get(chemin); }).then(function (v) { return instantane(chemin.split("/").pop(), v); }); },
         // maj = date de la dernière modification (servira pour fusionner à l'import)
-        set: function (data) { return op("docs", "readwrite", function (s) { return s.put({ d: copie(data), maj: Date.now() }, chemin); }); },
-        delete: function () { return op("docs", "readwrite", function (s) { return s.delete(chemin); }); }
+        set: function (data) { return op("docs", "readwrite", function (s) { return s.put({ d: copie(data), maj: Date.now() }, chemin); }).then(neuf); },
+        delete: function () { return op("docs", "readwrite", function (s) { return s.delete(chemin); }).then(neuf); }
       };
     },
     // Tous les documents d'un dossier, ex. collection("lecons") → "lecons/…"

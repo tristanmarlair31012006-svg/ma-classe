@@ -177,6 +177,19 @@
     });
     return n ? { f, n, pct: Math.round((f / n) * 100), crit, critOk } : null;
   }
+  const etatChap = ch => {
+    let f = 0, n = 0;
+    seqsDe(ch).forEach(s => { const a = avSeq(s); if (a) { f += a.f; n += a.n; } });
+    const b = ch.bilan && test(ch.bilan);
+    if (b) { n++; if (E().tests[ch.bilan]) f++; }
+    return { fait: b ? !!E().tests[ch.bilan] : (n > 0 && f === n), pct: n ? Math.round((f / n) * 100) : 0 };
+  };
+  /* Avancement montré à l'élève : modules finis sur la carte (toute la matière, pas seulement ce qui est ouvert). */
+  function avCarte(d) {
+    const l = tousChapitresDe(d).filter(c => window.CARTEJEU.surCarte(c));
+    return { f: l.filter(c => etatChap(c).fait).length, n: l.length || 1 };
+  }
+  const ligneAv = d => { const a = avCarte(d); return `<span class="ligne-av">${barre(Math.round(a.f / a.n * 100))}<b>${a.f} / ${a.n}</b></span>`; };
   /* Première étape pas encore faite d'une matière (dans l'ordre du parcours). */
   function prochaine(d) {
     for (const ch of chapitresDe(d)) {
@@ -196,6 +209,8 @@
     if (e.type === "minitest") return "test-" + e.test;
     return "res-" + s.id + "--" + i;
   }
+  /* Une case par étape : on voit combien il en reste. */
+  const cases = a => `<span class="cases" role="img" aria-label="${a.f} / ${a.n}">${Array.from({ length: a.n }, (_, i) => `<i class="${i < a.f ? "on" : ""}"></i>`).join("")}</span>`;
   const barre = pct => `<span class="barre" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></span>`;
   const T2 = (k, opts) => texte(T[k], opts);
   function lampe(niv, petit) {
@@ -220,24 +235,25 @@
     : o && o.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : "";
 
   /* ---------- Écran 1 : choisir sa matière ---------- */
+  /* Extrait de la carte de la matière */
+  const extrait = d => window.CARTEJEU ? `<span class="extrait" style="background-image:url(${window.CARTEJEU.fond(d)})"></span>` : "";
   function ecranChoix() {
     const tuiles = A.D.disciplines.map(d => {
       const av = avDisc(d.id);
       const pr = av ? prochaine(d.id) : null;
-      if (!av) return `<div class="tuile matiere vide" data-espace="${d.id}"><span class="bande"></span><span class="corps-tuile">
+      if (!av) return `<div class="tuile matiere vide" data-espace="${d.id}">${extrait(d.id)}<span class="corps-tuile">
           <h2>${esc(fr(d.t))}${ligneTrad(d.t)}</h2><p class="petit">${esc(fr(d.but))}</p>
           <span class="etiquette">${esc(fr(A.D.ui.bientot))}</span></span></div>`;
-      return `<a class="tuile matiere" href="#disc-${d.id}" data-espace="${d.id}"><span class="bande"></span><span class="corps-tuile">
+      return `<a class="tuile matiere" href="#disc-${d.id}" data-espace="${d.id}">${extrait(d.id)}<span class="corps-tuile">
           <h2>${esc(fr(d.t))}${ligneTrad(d.t)}</h2><p class="petit">${esc(fr(d.but))}</p>
-          <span class="ligne-av">${barre(av.pct)}<b>${av.pct} %</b></span>
-          <span class="petit">${pr ? `${ic("droite")} ${esc(pr.bilan ? fr(T.bilan) : titreEtape(pr.e))}` : esc(fr(T.termine))}</span>
-        </span>${ic("droite")}</a>`;
+          ${ligneAv(d.id)}
+        </span></a>`;
     }).join("");
     cadre(`
       <h1 style="margin-top:8px">${T2("choisis")}</h1>
       <p class="consigne-texte" style="margin-top:8px">${T2("choisisConsigne", { gras: true })}</p>
       <div class="tuiles matieres bloc">${tuiles}
-        <a class="tuile matiere tout" href="#tout"><span class="bande"></span><span class="corps-tuile">
+        <a class="tuile matiere tout" href="#tout"><span class="extraits">${A.D.disciplines.map(d => extrait(d.id)).join("")}</span><span class="corps-tuile">
           <h2>${esc(fr(T.tout))}${ligneTrad(T.tout)}</h2><p class="petit">${esc(fr(T.toutBut))}</p>
         </span>${ic("droite")}</a>
       </div>`, "", "lecons");
@@ -267,75 +283,93 @@
     ordre: { fr: "Réussis d'abord le test de fin du chapitre d'avant :", uk: "Спочатку склади підсумковий тест попереднього розділу:", pl: "Najpierw zalicz test końcowy poprzedniego rozdziału:", es: "Primero aprueba la prueba final del capítulo anterior:", rn: null },
     bonus: { fr: "Module bonus : réussis 2 tests de fin de module pour l'ouvrir.", uk: "Бонусний модуль: склади 2 тести в кінці модулів, щоб його відкрити.", pl: "Moduł bonusowy: zalicz 2 testy końcowe modułów, żeby go otworzyć.", es: "Módulo extra: aprueba 2 pruebas de fin de módulo para abrirlo.", rn: null }
   };
-  function chapitreFerme(ch, ci) {
-    const prec = precedent(ch);
-    const parOrdre = !ch.recompense && ch.verrou && (!ch.verrou.test || reussi(ch.verrou.test, ch.verrou.min)) && prec && /^pr-/.test(prec.id) === false;
-    const msg = ch.recompense ? T_FERME.bonus : parOrdre ? T_FERME.ordre : T_FERME.verrou;
-    return `<section class="bloc chapitre ferme" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
-      <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${ch.recompense ? `<span class="etiquette bonus">${ic("etoile")} Bonus</span>` : ""}</h2>${ligneTrad(ch.titre)}
-      <p class="msg-ferme">${ic("verrou")} ${parOrdre ? `<span>${esc(fr(msg))} <b>${esc(fr(prec.titre))}</b>${ligneTrad(msg)}</span>` : texte(msg)}</p>
-      <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>
+  /* Contenu d'un chapitre : ses séquences, puis son test de fin. */
+  function lignesChapitre(ch) {
+    const id = ch.discipline;
+    if (!ouvert(ch)) {
+      const prec = precedent(ch);
+      const parOrdre = !ch.recompense && ch.verrou && (!ch.verrou.test || reussi(ch.verrou.test, ch.verrou.min)) && prec && /^pr-/.test(prec.id) === false;
+      const msg = ch.recompense ? T_FERME.bonus : parOrdre ? T_FERME.ordre : T_FERME.verrou;
+      return `<p class="msg-ferme">${ic("verrou")} ${parOrdre ? `<span>${esc(fr(msg))} <b>${esc(fr(prec.titre))}</b>${ligneTrad(msg)}</span>` : `<span>${texte(msg)}</span>`}</p>
+        <ol class="parcours">${seqsDe(ch).map((s, si) => `<li class="ligne-seq verrou"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`).join("")}</ol>`;
+    }
+    const enCours = seqsDe(ch).find(s => seqOuverte(s) && !seqFinie(s));
+    const seqs = seqsDe(ch).map((s, si) => {
+      const a = avSeq(s);
+      if (!a) return `<li class="ligne-seq bientot"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span><span class="etiquette">${esc(fr(A.D.ui.bientot))}</span></li>`;
+      if (!seqOuverte(s)) return `<li class="ligne-seq verrou"><span class="num-seq">${ic("verrou")}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`;
+      const etat = a.f === a.n ? "fini" : s === enCours ? "en-cours" : "";
+      return `<li><a class="ligne-seq ${etat}" href="#seq-${s.id}">
+        <span class="num-seq">${a.f === a.n ? ic("ok") : si + 1}</span>
+        <span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span>
+        <span class="mesures">${cases(a)}<span class="lampes" aria-label="${esc(fr(T.guide))}">${s.criteres.map(c => lampe(niveauTest(c.id), true)).join("")}</span></span>
+        ${ic("droite")}</a></li>`;
+    }).join("");
+    const t = ch.bilan && test(ch.bilan);
+    let bilan = "";
+    if (t) {
+      const r = E().tests[ch.bilan];
+      bilan = bilanOuvert(ch)
+        ? `<li><a class="ligne-seq bilan ${r ? "fini" : "en-cours"}" href="#test-${ch.bilan}" data-retour="disc-${id}"><span class="num-seq">${ic("trophee")}</span>
+            <span class="txt"><b>${esc(fr(T.bilan))}</b>${ligneTrad(T.bilan)}</span>${r ? `<span class="mesures"><span class="note"><b>${r.meilleurNb}</b> / ${r.total}</span></span>` : ""}${ic("droite")}</a></li>`
+        : `<li class="ligne-seq bilan verrou"><span class="num-seq">${ic("verrou")}</span><span class="txt"><b>${esc(fr(T.bilan))}</b><span class="petit">${esc(fr(T.bilanVerrou))}</span>${ligneTrad(T.bilanVerrou)}</span></li>`;
+    }
+    return `<ol class="parcours">${seqs}${bilan}</ol>`;
+  }
+  const dejaVuDe = ch => (ch.dejaVu || []).length ? `<div class="deja-vu"><h3>${esc(fr(T.dejaVu))}</h3>${ligneTrad(T.dejaVu)}
+      <ul>${ch.dejaVu.map(x => `<li>${texte(x)}</li>`).join("")}</ul></div>` : "";
+
+  /* Fiche du module choisi sur la carte. Garde en mémoire le dernier module ouvert dans chaque matière. */
+  const choix = {};
+  function fiche(id) {
+    const ch = P.chapitres.find(c => c.id === id);
+    if (!ch) return "";
+    choix[ch.discipline] = id;
+    const im = window.CARTEJEU.image(id);
+    return `<section class="fiche ${ouvert(ch) ? "" : "ferme"} ${im ? "" : "sans-photo"}" id="fiche" data-chap="${rangChap(ch)}">
+      <div class="fiche-cote">
+        ${im ? `<figure class="fiche-image"><img src="${im.src}" alt="" style="object-position:${im.position}">${im.credit ? `<figcaption>${esc(im.credit)}</figcaption>` : ""}</figure>` : ""}
+        ${dejaVuDe(ch)}
+      </div>
+      <div class="fiche-corps">
+        <h2>${esc(fr(ch.titre))}${ch.recompense ? ` ${exemple(ch)}` : ""}</h2>${ligneTrad(ch.titre)}
+        ${lignesChapitre(ch)}
+      </div>
     </section>`;
   }
 
-  /* ---------- Écran 3 : une matière (chapitres et séquences) ---------- */
+  /* ---------- Écran 3 : une matière (la carte, puis la fiche du module choisi) ---------- */
   function ecranDisc(id) {
     const d = discipline(id);
     if (!d) return aller("lecons");
     noterJour(id);
     const av = avDisc(id);
-    const resume = av ? `<div class="resume-av">
-        <span>${esc(fr(T.avancement))} ${barre(av.pct)} <b>${av.pct} %</b></span>
-        <span>${esc(fr(T.maitrise))} <b>${av.critOk} / ${av.crit}</b></span></div>` : "";
-    const chapitres = tousChapitresDe(id).map((ch, ci) => {
-      if (!ouvert(ch)) return chapitreFerme(ch, ci);
-      const seqs = seqsDe(ch).map((s, si) => {
-        const a = avSeq(s);
-        if (!a) return `<li class="ligne-seq bientot"><span class="num-seq">${si + 1}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span><span class="etiquette">${esc(fr(A.D.ui.bientot))}</span></li>`;
-        if (!seqOuverte(s)) return `<li class="ligne-seq verrou"><span class="num-seq">${ic("verrou")}</span><span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}</span></li>`;
-        const etat = a.f === a.n ? "fini" : a.f ? "en-cours" : "";
-        return `<li><a class="ligne-seq ${etat}" href="#seq-${s.id}">
-          <span class="num-seq">${a.f === a.n ? ic("ok") : si + 1}</span>
-          <span class="txt"><b>${esc(fr(s.titre))}</b>${ligneTrad(s.titre)}
-            <span class="ligne-av">${barre(a.pct)}<span class="petit">${a.f}/${a.n}</span>
-            <span class="lampes" aria-label="${esc(fr(T.guide))}">${s.criteres.map(c => lampe(niveauTest(c.id), true)).join("")}</span></span></span>
-          ${ic("droite")}</a></li>`;
-      }).join("");
-      const t = ch.bilan && test(ch.bilan);
-      let bilan = "";
-      if (t) {
-        const r = E().tests[ch.bilan];
-        bilan = bilanOuvert(ch)
-          ? `<li><a class="ligne-seq bilan ${r ? "fini" : ""}" href="#test-${ch.bilan}" data-retour="disc-${id}"><span class="num-seq">${ic("trophee")}</span>
-              <span class="txt"><b>${esc(fr(T.bilan))}</b>${ligneTrad(T.bilan)}${r ? `<span class="petit">${esc(fr(T.meilleur))} : ${r.meilleurNb}/${r.total}</span>` : ""}</span>${ic("droite")}</a></li>`
-          : `<li class="ligne-seq bilan verrou"><span class="num-seq">${ic("verrou")}</span><span class="txt"><b>${esc(fr(T.bilan))}</b><span class="petit">${esc(fr(T.bilanVerrou))}</span>${ligneTrad(T.bilanVerrou)}</span></li>`;
-      }
-      const dejaVu = (ch.dejaVu || []).length ? `<div class="deja-vu"><h3>${ic("fini")} ${esc(fr(T.dejaVu))}</h3>${ligneTrad(T.dejaVu)}
-          <ul>${ch.dejaVu.map(x => `<li>${texte(x)}</li>`).join("")}</ul></div>` : "";
-      return `<section class="bloc chapitre" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
-        <h2><span class="petit">${esc(fr(T.chapitre))} ${ci + 1}</span> ${esc(fr(ch.titre))} ${exemple(ch)}</h2>${ligneTrad(ch.titre)}
-        ${dejaVu}
-        <ol class="parcours">${seqs}${bilan}</ol>
-      </section>`;
-    }).join("");
+    const tous = tousChapitresDe(id);
+    const J = window.CARTEJEU;
+    const places = J ? tous.filter(J.surCarte) : [];
+    const etat = etatChap;
+    if (places.length) {
+      const k = places.findIndex(c => !etat(c).fait), enCours = places[k < 0 ? places.length - 1 : k].id;
+      const vue = (A.S.parcours.carteVue || {})[id];
+      // Rien de choisi, ou un module vient d'être réussi : on montre le module en cours.
+      if (!places.some(c => c.id === choix[id]) || (vue != null && vue !== (k < 0 ? places.length : k))) choix[id] = enCours;
+    }
+    // « Continuer » suit la carte : la prochaine étape du premier module pas fini.
+    const pr = prochaine(id);
+    const suite = !pr ? null : pr.bilan ? { href: "test-" + pr.bilan, retour: "disc-" + id, titre: fr(T.bilan) } : { href: lienEtape(pr.s, pr.i), retour: "seq-" + pr.s.id, titre: titreEtape(pr.e) };
+    const carte = places.length ? J.html({ disc: id, titre: d.t, retour: "lecons", chapitres: tous, choisi: choix[id], ouvert, rang: rangChap, etat, av: avCarte(id), suite }) : "";
+    const autres = tous.filter(ch => !places.includes(ch)).map(ch => `<section class="bloc chapitre" id="chap-${ch.id}" data-chap="${rangChap(ch)}">
+        <h2>${esc(fr(ch.titre))} ${exemple(ch)}</h2>${ligneTrad(ch.titre)}${dejaVuDe(ch)}${lignesChapitre(ch)}</section>`).join("");
     const res = [];
     chapitresDe(id).forEach(ch => seqsDe(ch).forEach(s => s.etapes.forEach((e, i) => {
       if ((e.type === "ressource" || e.type === "synthese") && etapeOuverte(s, i)) res.push(`<a class="ressource-lien" href="#res-${s.id}--${i}" data-retour="disc-${id}">${ic(TYPE_ICONE[e.type])}<span><b>${esc(fr(e.titre))}</b><span class="petit">${esc(fr(s.titre))}</span></span></a>`);
     })));
-    const carte = window.CARTEJEU ? window.CARTEJEU.html({
-      disc: id, chapitres: tousChapitresDe(id), ouvert, rang: rangChap, resume: av ? resume.replace('class="resume-av"', 'class="resume-av sur-carte"') : "",
-      etat: ch => {
-        let f = 0, n = 0;
-        seqsDe(ch).forEach(s => { const a = avSeq(s); if (a) { f += a.f; n += a.n; } });
-        const b = ch.bilan && test(ch.bilan);
-        if (b) { n++; if (E().tests[ch.bilan]) f++; }
-        return { fait: b ? !!E().tests[ch.bilan] : (n > 0 && f === n), pct: n ? Math.round((f / n) * 100) : 0 };
-      }
-    }) : "";
-    cadre(entete(d.t, "lecons", carte ? "" : resume) + carte + (chapitres || `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`)
-      + (res.length ? `<section class="bloc"><h2>${ic("lire")} ${esc(fr(T.ressources))}${ligneTrad(T.ressources)}</h2><div class="ressources">${res.join("")}</div></section>` : ""),
+    const resume = av ? `<div class="resume-av"><span>${esc(fr(T.avancement))} ${barre(av.pct)} <b>${av.pct} %</b></span></div>` : "";
+    cadre((carte ? carte + fiche(choix[id]) : entete(d.t, "lecons", resume))
+      + (autres || (carte ? "" : `<p class="carte-plate bloc">${esc(fr(A.D.ui.bientot))}</p>`))
+      + (res.length ? `<details class="bloc toutes-ressources"><summary><h2>${esc(fr(T.ressources))}${ligneTrad(T.ressources)}</h2><b>${res.length}</b></summary><div class="ressources">${res.join("")}</div></details>` : ""),
       id, "lecons");
-    if (carte) window.CARTEJEU.animer(id);
+    if (carte) J.animer(id);
   }
 
   /* ---------- Écran 4 : une séquence ---------- */
@@ -356,7 +390,7 @@
       const libre = etapeOuverte(s, i);
       return `<li class="ligne-etape ${fait ? "fait" : ""} ${libre && i === prochain ? "actuelle" : ""} ${libre ? "" : "verrou"}">
         <span class="ico-etape">${fait ? ic("ok") : ic(libre ? TYPE_ICONE[e.type] : "verrou")}</span>
-        <span class="txt"><span class="petit">${esc(fr(T[e.type]))}${fait ? ` · ${esc(fr(T.fait))}` : ""}</span><b>${esc(titreEtape(e))}</b></span>
+        <span class="txt"><span class="petit">${esc(fr(T[e.type]))}${fait ? `, ${esc(fr(T.fait)).toLowerCase()}` : ""}</span><b>${esc(titreEtape(e))}</b></span>
         ${libre ? `<a class="btn ${i === prochain ? "btn-principal" : "btn-secondaire"} btn-etape" href="#${lien}" data-retour="seq-${id}">${esc(fr(lbl))}</a>` : ""}
       </li>`;
     }).join("");
@@ -610,12 +644,11 @@
       const titre = pr.bilan ? fr(T.bilan) : titreEtape(pr.e);
       const sous = pr.bilan ? fr(pr.ch.titre) : fr(pr.s.titre);
       const retour = pr.bilan ? "disc-" + d.id : "seq-" + pr.s.id;
-      const av = avDisc(d.id);
       return `<a class="tuile" href="#${href}" data-retour="${retour}" data-espace="${d.id}">
-        <span class="bande"></span>
-        <span style="flex:1;display:grid;gap:6px"><span class="etiquette" style="justify-self:start">${esc(fr(d.t))}</span>
+        ${extrait(d.id)}
+        <span class="corps-tuile"><span class="etiquette" style="justify-self:start">${esc(fr(d.t))}</span>
           <h2>${esc(titre)}</h2><span class="petit">${ic(pr.bilan ? "trophee" : TYPE_ICONE[pr.e.type])} ${esc(sous)}</span>
-          <span class="ligne-av">${barre(av.pct)}<b>${av.pct} %</b></span></span>${ic("droite")}</a>`;
+          ${ligneAv(d.id)}</span></a>`;
     }).join("");
     return `<section class="bloc">
       <h2>${esc(fr(T.prochaine))}${ligneTrad(T.prochaine)}</h2>
@@ -652,9 +685,10 @@
     else if (h.startsWith("res-")) ch = chapitreDeSeq(h.slice(4).split("--")[0]);
     else if (h.startsWith("test-")) { const id = h.slice(5); ch = chapitreDeBilan(id) || P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.test === id))); }
     else if (h.startsWith("act-")) { const id = h.slice(4); ch = P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.activite === id))); }
+    if (ch) choix[ch.discipline] = ch.id;
     return rangChap(ch);
   }
   const espaceSeq = id => { const ch = chapitreDeSeq(id); return ch ? ch.discipline : ""; };
 
-  window.LECONS = { activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
+  window.LECONS = { fiche, activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
 })();

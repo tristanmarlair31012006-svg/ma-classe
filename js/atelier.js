@@ -197,14 +197,14 @@
     const f = window.CARTES[c.data.fond];
     const d = c.data;
     const pays = f.pays.map(p => `<path d="${p.d}" data-pays="${esc(p.id)}" fill="${d.couleurs[p.id] || "#fbf7ef"}" stroke="#6b6b6b" stroke-width="${c.data.fond === "monde" ? 0.6 : 1}"/>`).join("");
-    const reperes = f.points.map(p => `<g class="repere"><circle cx="${p.x}" cy="${p.y}" r="4" fill="#2b2b2b"/><text x="${p.x + 7}" y="${p.y + 5}" font-size="${c.data.fond === "monde" ? 12 : 16}" font-family="Comic Neue, sans-serif" font-weight="700" fill="#2b2b2b">${esc(p.label)}</text></g>`).join("");
+    const reperes = f.points.map(p => `<g class="repere"><circle cx="${p.x}" cy="${p.y}" r="4" fill="#2b2b2b"/><text x="${p.x + 7}" y="${p.y + 5}" font-size="${c.data.fond === "monde" ? 12 : 16}" font-family="Fira Sans, sans-serif" font-weight="700" fill="#2b2b2b">${esc(p.label)}</text></g>`).join("");
     const fleches = d.fleches.map(a => `<line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="${a.c}" stroke-width="4" stroke-linecap="round" marker-end="url(#pointe-${a.c.slice(1)})"/>`).join("");
     const marqueurs = [...new Set(d.fleches.map(a => a.c).concat(COULEURS, ["#2b2b2b"]))].map(col => `<marker id="pointe-${col.slice(1)}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker>`).join("");
     const points = d.points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="8" fill="${p.c}" stroke="#2b2b2b" stroke-width="2"/>`).join("");
-    const etiq = d.etiquettes.map(e => `<text x="${e.x}" y="${e.y}" font-size="${c.data.fond === "monde" ? 16 : 20}" font-family="Comic Neue, sans-serif" font-weight="700" fill="#2b2b2b" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">${esc(e.t)}</text>`).join("");
+    const etiq = d.etiquettes.map(e => `<text x="${e.x}" y="${e.y}" font-size="${c.data.fond === "monde" ? 16 : 20}" font-family="Fira Sans, sans-serif" font-weight="700" fill="#2b2b2b" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">${esc(e.t)}</text>`).join("");
     const legende = Object.entries(d.legende).filter(([col]) => Object.values(d.couleurs).includes(col) || d.points.some(p => p.c === col) || d.fleches.some(a => a.c === col)).filter(([, t]) => t);
     const hL = legende.length ? 16 + legende.length * 26 : 0;
-    const leg = legende.length ? `<g transform="translate(12 ${f.h - hL - 8})"><rect width="${Math.max(...legende.map(([, t]) => t.length)) * 9 + 52}" height="${hL}" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.5"/>${legende.map(([col, t], i) => `<rect x="10" y="${10 + i * 26}" width="18" height="18" rx="3" fill="${col}" stroke="#2b2b2b"/><text x="36" y="${24 + i * 26}" font-size="15" font-family="Comic Neue, sans-serif" fill="#2b2b2b">${esc(t)}</text>`).join("")}</g>` : "";
+    const leg = legende.length ? `<g transform="translate(12 ${f.h - hL - 8})"><rect width="${Math.max(...legende.map(([, t]) => t.length)) * 9 + 52}" height="${hL}" rx="8" fill="#ffffff" stroke="#2b2b2b" stroke-width="1.5"/>${legende.map(([col, t], i) => `<rect x="10" y="${10 + i * 26}" width="18" height="18" rx="3" fill="${col}" stroke="#2b2b2b"/><text x="36" y="${24 + i * 26}" font-size="15" font-family="Fira Sans, sans-serif" fill="#2b2b2b">${esc(t)}</text>`).join("")}</g>` : "";
     return `<svg id="svg-carte" viewBox="0 0 ${f.l} ${f.h}" class="svg-carte ${interactif ? "outil-" + outilCarte : ""}" role="img" aria-label="${esc(f.nom)}"><defs>${marqueurs}</defs><rect width="${f.l}" height="${f.h}" fill="#dceaf7"/>${pays}${reperes}${fleches}${points}${etiq}<line id="fleche-temp" stroke="${couleurCarte}" stroke-width="4" stroke-dasharray="8 6" visibility="hidden"/>${leg}</svg>`;
   }
   function editeurCarte(c) {
@@ -293,11 +293,11 @@
     });
     const coul = { moi: "#a85d00", histoire: "#1d5f91" };
     return `<svg id="svg-frise" viewBox="0 0 ${L} ${H}" class="svg-frise">
-      <text x="${mx}" y="28" font-size="18" font-family="Comic Neue, sans-serif" font-weight="700" fill="${coul.moi}">${esc(fr(T.monHistoire))}</text>
-      <text x="${mx}" y="${H - 14}" font-size="18" font-family="Comic Neue, sans-serif" font-weight="700" fill="${coul.histoire}">${esc(fr(T.lHistoire))}</text>
+      <text x="${mx}" y="28" font-size="18" font-family="Fira Sans, sans-serif" font-weight="700" fill="${coul.moi}">${esc(fr(T.monHistoire))}</text>
+      <text x="${mx}" y="${H - 14}" font-size="18" font-family="Fira Sans, sans-serif" font-weight="700" fill="${coul.histoire}">${esc(fr(T.lHistoire))}</text>
       <line x1="${mx - 20}" y1="${axe}" x2="${L - mx + 20}" y2="${axe}" stroke="#2b2b2b" stroke-width="4"/>
       <path d="M${L - mx + 20} ${axe - 9} L${L - mx + 36} ${axe} L${L - mx + 20} ${axe + 9}z" fill="#2b2b2b"/>
-      ${graduations.map(a => `<line x1="${x(a)}" y1="${axe - 8}" x2="${x(a)}" y2="${axe + 8}" stroke="#2b2b2b" stroke-width="2"/><text x="${x(a)}" y="${axe + 26}" font-size="13" font-family="Comic Neue, sans-serif" fill="#62666b" text-anchor="middle">${a}</text>`).join("")}
+      ${graduations.map(a => `<line x1="${x(a)}" y1="${axe - 8}" x2="${x(a)}" y2="${axe + 8}" stroke="#2b2b2b" stroke-width="2"/><text x="${x(a)}" y="${axe + 26}" font-size="13" font-family="Fira Sans, sans-serif" fill="#62666b" text-anchor="middle">${a}</text>`).join("")}
       ${blocs.map(({ e, cx, y, cote }) => {
         const t = e.texte.length > 26 ? e.texte.slice(0, 25) + "…" : e.texte;
         const w = Math.max(90, t.length * 8.5 + 24);
@@ -305,8 +305,8 @@
         return `<line x1="${cx}" y1="${axe}" x2="${cx}" y2="${y}" stroke="${coul[e.ligne]}" stroke-width="2"/>
           <circle cx="${cx}" cy="${axe}" r="7" fill="${coul[e.ligne]}" stroke="#fff" stroke-width="2"/>
           <g transform="translate(${bx} ${cote < 0 ? y - 44 : y})"><rect width="${w}" height="44" rx="8" fill="#fff" stroke="${coul[e.ligne]}" stroke-width="2"/>
-          <text x="12" y="18" font-size="14" font-weight="700" font-family="Comic Neue, sans-serif" fill="${coul[e.ligne]}">${e.annee}</text>
-          <text x="12" y="36" font-size="15" font-family="Comic Neue, Andika, sans-serif" fill="#2b2b2b">${esc(t)}</text></g>`;
+          <text x="12" y="18" font-size="14" font-weight="700" font-family="Fira Sans, sans-serif" fill="${coul[e.ligne]}">${e.annee}</text>
+          <text x="12" y="36" font-size="15" font-family="Andika, sans-serif" fill="#2b2b2b">${esc(t)}</text></g>`;
       }).join("")}
     </svg>`;
   }
@@ -443,15 +443,15 @@
     const cv = document.createElement("canvas"); cv.width = col * (l + marge) + marge; cv.height = 60 + lignes * (h + marge) + marge;
     const x = cv.getContext("2d");
     x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
-    x.fillStyle = "#2b2b2b"; x.font = "700 28px 'Comic Neue', sans-serif"; x.fillText(c.titre, marge, 40);
+    x.fillStyle = "#2b2b2b"; x.font = "700 28px 'Fira Sans', sans-serif"; x.fillText(c.titre, marge, 40);
     for (let i = 0; i < cases.length; i++) {
       const cx = marge + (i % col) * (l + marge), cy = 60 + Math.floor(i / col) * (h + marge);
       x.strokeStyle = "#2b2b2b"; x.lineWidth = 3; x.strokeRect(cx, cy, l, h);
       const url = lireImage(`${c.id}-${i}`);
       if (url) await new Promise(r => { const im = new Image(); im.onload = () => { x.drawImage(im, cx + 2, cy + 2, l - 4, 240); r(); }; im.onerror = r; im.src = url; });
-      x.fillStyle = "#2b2b2b"; x.font = "700 20px 'Comic Neue', sans-serif";
+      x.fillStyle = "#2b2b2b"; x.font = "700 20px 'Fira Sans', sans-serif";
       if (cases[i].bulle) x.fillText("« " + cases[i].bulle.slice(0, 34) + " »", cx + 10, cy + 272);
-      x.font = "18px 'Comic Neue', sans-serif";
+      x.font = "18px 'Fira Sans', sans-serif";
       if (cases[i].recit) x.fillText(cases[i].recit.slice(0, 44), cx + 10, cy + 304);
     }
     return new Promise(r => cv.toBlob(r, "image/png"));
@@ -471,8 +471,8 @@
       if (url) await new Promise(r => { const im = new Image(); im.onload = () => { const k = Math.min(920 / im.width, 760 / im.height); x.drawImage(im, 40, 40, im.width * k, im.height * k); r(); }; im.src = url; });
       x.fillStyle = "#2b2b2b"; let y = 860;
       for (const [k, t] of [["quoi", T.quoi], ["dou", T.dou], ["pourquoi", T.pourquoi]]) {
-        x.font = "700 26px 'Comic Neue', sans-serif"; x.fillText(fr(t), 40, y); y += 36;
-        x.font = "24px 'Comic Neue', Andika, sans-serif"; x.fillText((c.data[k] || "").slice(0, 70), 40, y); y += 56;
+        x.font = "700 26px 'Fira Sans', sans-serif"; x.fillText(fr(t), 40, y); y += 36;
+        x.font = "24px Andika, sans-serif"; x.fillText((c.data[k] || "").slice(0, 70), 40, y); y += 56;
       }
       blob = await new Promise(r => cv.toBlob(r, "image/png"));
     }

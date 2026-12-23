@@ -1,6 +1,8 @@
 # DESIGN.md – App DASPA (iPad)
 
-Dérivé du système « FHGES – T. Marlair » (feuilles A4), adapté à l'écran d'iPad et à des élèves primo-arrivants de 13 à 18 ans.
+Même famille que Mes outils (`DESIGN-OUTILS.md`) : vert tableau, craie jaune, Fira Sans. Adapté à l'iPad et à des élèves primo-arrivants de 13 à 18 ans.
+
+**L'idée : chaque matière est une carte.** Histoire = carte ancienne au lavis, géographie = carte topographique, éco et social = plan de ville. L'élève avance sur la route, un module après l'autre.
 Règle d'or reprise : **une couleur = un repère, jamais une décoration.**
 
 ## 1. Principes
@@ -13,17 +15,19 @@ Règle d'or reprise : **une couleur = un repère, jamais une décoration.**
 
 ## 2. Couleur
 
-Fond clair et chaud, comme du papier, et pas de mode sombre (la classe est éclairée).
+Fond vert très pâle, encre vert foncé, pas de mode sombre (la classe est éclairée). La valeur exacte est dans `css/tokens.css`.
 
 | Token | Valeur | Rôle |
 |---|---|---|
-| `fond` | `#fbf7ef` | Fond de l'app |
+| `fond` | `#eef3ee` | Fond de l'app |
 | `papier` | `#ffffff` | Cartes, zone de travail |
-| `creme` | `#fff6e5` | Encadrés d'aide, consigne en cours |
-| `ink` | `#2b2b2b` | Texte (13,3:1 sur `fond`) |
-| `ink-muted` | `#62666b` | Traduction, aides grises (5,4:1) |
-| `bordure` | `#d9d4cc` | Contours 2 px |
-| `ombre` | `#2b2b2b` | Ombre décalée (voir § 5) |
+| `creme` | `#fcf3d6` | Consigne en cours |
+| `ink` | `#15312a` | Texte |
+| `ink-muted` | `#51635b` | Traduction, aides |
+| `bordure` | `#cfdad2` | Filets et panneaux, 1 px |
+| `bord-fort` | `#aebfb4` | Contour de ce qui se touche, 2 px |
+| `marque` | `#1c5141` | Vert tableau : navigation, repères neutres |
+| `craie` | `#f5c945` | « Tu es ici » : module et étape en cours. Rien d'autre |
 
 **Une couleur par espace de l'app.** Le texte blanc sur ces couleurs passe partout à 4,5:1 ou plus.
 
@@ -51,9 +55,9 @@ Fond clair et chaud, comme du papier, et pas de mode sombre (la classe est écla
 
 ## 3. Typographie
 
-- **Comic Neue** (400, 700) pour tout le français : c'est la police des leçons, les élèves la retrouvent sur papier et sur écran.
-- **Andika** (400, 700) pour **toutes les traductions**. Comic Neue ne contient ni le cyrillique (ukrainien) ni les lettres polonaises (ą, ł, ś…). Andika a été dessinée par SIL pour les lecteurs débutants et couvre le latin étendu et le cyrillique.
-- Repli : `"Comic Sans MS", "Chalkboard SE"` puis `system-ui`.
+- **Fira Sans Condensed 600** : titres et noms sur la carte. **Fira Sans** : boutons, étiquettes, repères. Mêmes fichiers que Mes outils (`commun/fonts/`).
+- **Andika** : consignes, textes à lire et toutes les traductions (faite pour les lecteurs débutants, avec le cyrillique et les lettres polonaises).
+- Comic Neue (police des feuilles A4) reste chargée dans `css/fonts.css` : pour y revenir, changer `--font-lire` dans `css/tokens.css`.
 
 | Style | Taille / interligne | Poids | Usage |
 |---|---|---|---|
@@ -77,17 +81,15 @@ Texte jamais sous 16 px. Lignes de 60 caractères maximum, alignées à gauche. 
 
 ## 5. Forme et profondeur
 
-La signature visuelle reprend celle des leçons : **une ombre décalée nette** (pas de flou), comme du papier découpé posé sur la table.
-
-- Rayons : `6` (étiquettes), `12` (cartes), `18` (bandeaux), `999` (pastilles, boutons ronds).
-- Contour : 2 px `bordure`, ou 2 px `ink` sur les éléments importants.
-- Ombre : `4px 4px 0 ink` sur les cartes et les boutons principaux. Quand on appuie, le bouton glisse de 4 px et l'ombre disparaît, ce qui donne un vrai retour tactile.
-- Pas de dégradé, pas de flou, pas de transparence en verre dépoli.
+- **Ce qui se touche a une tranche** : contour 2 px et bord bas plus foncé (`--ombre`) ; appuyé, l'élément descend de 2 px.
+- **Ce qui se lit est plat** : panneau blanc, filet 1 px, pas d'ombre.
+- Rayons : 5 (étiquettes), 8 (boutons, encadrés), 10 (panneaux), 999 (pastilles).
+- Pas de barre de couleur sur le côté des cartes, pas de cadre en pointillés, pas de dégradé ni de flou.
 
 ## 6. Composants
 
-- **Bouton principal** : fond couleur de l'espace, texte blanc 700, ombre décalée, 56 px de haut minimum. Désactivé : fond `bordure`, texte `ink-muted`, sans ombre.
-- **Bouton secondaire** : fond `papier`, contour 2 px `ink`, ombre décalée.
+- **Bouton principal** : fond couleur de l'espace, texte blanc 700, tranche foncée, 56 px de haut minimum. Désactivé : fond `bordure`, texte `ink-muted`, sans ombre.
+- **Bouton secondaire** : fond `papier`, contour 2 px, tranche.
 - **Bouton discret** : texte souligné, sans fond (« Passer », « Retour »).
 - **Focus** (clavier ou accessibilité) : anneau de 3 px `mots` décalé de 3 px.
 - **Consigne** : pastille numérotée (32 px, couleur de l'espace) + picto ARASAAC 48 px + texte FR + 🔊 + ligne traduite repliable.
@@ -104,7 +106,7 @@ La signature visuelle reprend celle des leçons : **une ombre décalée nette** 
 - **Pictos ARASAAC** (licence CC BY-NC-SA, crédit affiché dans « À propos ») pour tout le contenu : consignes, mots, humeurs.
 - **Icônes d'interface** : un seul jeu au trait (Lucide), 24 px, épaisseur 2, couleur `ink` ou couleur de l'espace.
 - **Pas d'emoji comme icône**, sauf 🔊 si aucune icône n'est disponible.
-- **Photos et traces du passé** : vraies photos, avec un cadre `papier`, une ombre décalée et une étiquette « Document N°X ».
+- **Photos et traces du passé** : vraies photos, avec un cadre `papier` et une étiquette « Document N°X ».
 
 ## 8. À éviter
 
@@ -132,3 +134,12 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - **Feedback** : 9 messages prêts et traduits (bravo · conseil · attention) ou texte libre en français. L'élève le voit en haut de son accueil et touche « J'ai lu » ; le prof voit « lu ».
 - **Cahier de cotes** : travail en classe (3 couleurs), proposition /20 (moitié avancement, moitié critères), cote, remarque. Reste sur la tablette du prof ; « Copier le tableau » pour Excel.
 - Envoyé au serveur par les tablettes élèves : prénom, n° de tablette, langue, avancement, tests. Rien d'autre.
+
+## 12. La carte et ses niveaux (`js/carte-jeu.js`, `css/carte-jeu.css`, `img/carte/`)
+
+- **Fonds** : `img/carte/<matière>-l.webp` (iPad à l'horizontale) et `-p.webp` (vertical). Dessins originaux produits par `outils-dessin/*.py`, paysages inventés (pas des documents d'époque). La route de `FORMES` dans `carte-jeu.js` et celle de `outils-dessin/base.py` doivent rester identiques.
+- **Un niveau = une image du module.** Histoire : un document du module (`PHOTOS`, crédit repris de sa légende et affiché sur la fiche). Géographie et éco : une vignette dessinée (`img/carte/<id>.svg`, liste `DESSINS`).
+- **États** : fini (couleurs + ✓), en cours (plus grand, anneau jaune = avancement), fermé (gris + cadenas).
+- **Fiche** : toucher un niveau affiche ses étapes sous la carte. Une seule fiche à la fois.
+- **Avancement montré à l'élève** : modules finis sur le total (4 / 13). Le suivi du prof garde son pourcentage.
+- **Ajouter un module** : son image dans `img/carte/`, son id dans `PHOTOS` ou `DESSINS`, le fichier dans `sw.js`. La route se répartit toute seule.

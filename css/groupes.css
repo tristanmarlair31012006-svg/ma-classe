@@ -1,12 +1,12 @@
 /* Tirage au sort des groupes */
 .tirage-colonnes { display: grid; grid-template-columns: minmax(320px, 1fr) 1.4fr; gap: var(--s-5); align-items: start; }
 .puces-eleves { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
-.puce-eleve { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border-radius: var(--r-pill); border: 2px solid var(--ink); background: var(--espace-clair, var(--creme)); font: 700 17px/1 var(--font-fr); }
+.puce-eleve { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border-radius: var(--r-pill); border: 2px solid var(--bord-fort); background: var(--espace-clair, var(--creme)); font: 700 17px/1 var(--font-fr); }
 .puce-eleve svg { width: 18px; height: 18px; color: var(--ok); }
 .puce-eleve[aria-pressed="false"] { background: var(--papier); border-style: dashed; color: var(--ink-muted); text-decoration: line-through; }
 .puce-eleve[aria-pressed="false"] svg { color: var(--erreur); }
 .segments { display: inline-flex; border: var(--trait-fort); border-radius: var(--r-md); overflow: hidden; margin-top: var(--s-2); }
-.segment { min-width: 72px; min-height: 56px; font: 700 24px/1 var(--font-fr); background: var(--papier); border-right: 2px solid var(--ink); }
+.segment { min-width: 72px; min-height: 56px; font: 700 24px/1 var(--font-fr); background: var(--papier); border-right: 2px solid var(--bord-fort); }
 .segment:last-child { border-right: 0; }
 .segment[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .btn-tirer { width: 100%; margin-top: var(--s-5); min-height: 64px; font-size: 22px; background: var(--ink); }

@@ -168,7 +168,7 @@
     app.innerHTML = `
       ${sig}
       <header class="haut">
-        <span class="qui">${p ? `<b>${esc(p.prenom)}</b> · tablette N°${esc(p.tablette)}` : "Mode découverte"}</span>
+        <span class="qui">${p ? `<b>${esc(p.prenom)}</b>, tablette n° ${esc(p.tablette)}` : "Mode découverte"}</span>
         ${l !== "fr" ? `<button class="langue" id="bascule-trad" aria-pressed="${S.trad}" aria-label="Afficher ou masquer la traduction">${ic("langues")}<span class="code">FR</span><span class="code trad-code">${D.langues[l].code}</span></button>` : ""}
       </header>
       <main data-espace="${espace || ""}"${(() => { const n = window.LECONS && LECONS.chapDeRoute ? LECONS.chapDeRoute(location.hash) : -1; return n >= 0 ? ` data-chap="${n}"` : ""; })()}>${contenu}</main>

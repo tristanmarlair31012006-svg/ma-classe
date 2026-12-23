@@ -159,7 +159,7 @@
   /* ---------- Affichage ---------- */
   function haut() {
     var n = ecart(DEPOT);
-    document.getElementById("m-sous").innerHTML = "Dépôt le <b>31 mai 2027</b> · " + (n > 0 ? "dans <b>" + n + " jours</b>" : reste(n)) + " · phase en cours <b>" + esc(phaseActuelle().id + ". " + phaseActuelle().nom) + "</b>";
+    document.getElementById("m-sous").innerHTML = "Dépôt le <b>31 mai 2027</b>, " + (n > 0 ? "dans <b>" + n + " jours</b>" : reste(n)) + ". Phase en cours : <b>" + esc(phaseActuelle().id + ". " + phaseActuelle().nom) + "</b>.";
     var proch = ECHEANCES.filter(function (e) { return ecart(e[0]) >= 0; })[0] || ECHEANCES[ECHEANCES.length - 1];
     document.getElementById("m-echeance").innerHTML = "<h2>Prochaine échéance</h2><div class=\"m-grand\">" + esc(reste(ecart(proch[0]))) + "</div><p style=\"margin:8px 0 0\"><b>" + esc(proch[1]) + "</b><br><span class=\"note\">" + esc(long(proch[0])) + "</span></p><p class=\"m-question\">" + esc(QUESTION) + "</p>";
     var l = toutes(), f = l.filter(function (t) { return E.fait[t.id]; }).length, pc = l.length ? Math.round(f / l.length * 100) : 0;

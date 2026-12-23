@@ -9,7 +9,7 @@
 (function () {
   var $ = function (s) { return root.querySelector(s); };
   var W = 1000, H = 640, G = 10, root = null;
-  var CL = [], PLANS = [], PROFILS = {}, classe = null, cur = null, sel = null, main = null, hist = [], ABS = {}, vue = "plan", confirmer = null, tms = {}, renommer = false, APPEL = null, appel = false;
+  var CL = [], PLANS = [], PROFILS = {}, classe = null, cur = null, sel = null, main = null, hist = [], ABS = {}, vue = "plan", confirmer = null, tms = {}, renommer = false, APPEL = null, appel = false, POS = {};
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
@@ -121,22 +121,50 @@
   function ajusterEchelle() { var sc = $("#pl-scene"); if (sc) sc.style.setProperty("--u", sc.clientWidth / W + "px"); }
   function itemHtml(i) {
     var st = "left:" + (i.x / W * 100) + "%;top:" + (i.y / H * 100) + "%;width:" + (i.w / W * 100) + "%;height:" + (i.h / H * 100) + "%";
-    var cls = "pl-it k-" + i.k + (sel === i.id ? " sel" : "") + (i.k === "s" && !i.nom ? " vide" : "") + (i.nom && ABS[i.nom] === "a" ? " abs" : "") + (i.nom && ABS[i.nom] === "r" ? " ret" : "") + (main && i.k === "s" ? " cible" : "") + (appel && i.k === "s" && i.nom ? " appel" : "") + (i.nom && prof(i.nom).p ? " surv" : "");
+    var cls = "pl-it k-" + i.k + (sel === i.id ? " sel" : "") + (i.k === "s" && !i.nom ? " vide" : "") + (i.nom && ABS[i.nom] === "a" ? " abs" : "") + (i.nom && ABS[i.nom] === "r" ? " ret" : "") + (main && i.k === "s" ? " cible" : "") + (appel && i.k === "s" && i.nom ? " appel" : "") + (!appel && i.nom && prof(i.nom).p ? " surv" : "");
     var txt = i.k === "s" ? (i.nom ? esc(i.nom) + (ABS[i.nom] === "a" ? " ✗" : ABS[i.nom] === "r" ? " ◷" : "") : "") : esc(i.t || (i.k === "porte" ? "Porte" : i.k === "fen" ? "Fenêtre" : i.k === "appui" ? "Table d'appui" : ""));
     return '<div class="' + cls + '" data-id="' + i.id + '" style="' + st + '"><span>' + txt + "</span></div>";
   }
+  /* Quand le plan change (mélange, disposition, élève déplacé, annuler), chacun glisse de son ancienne place à la nouvelle :
+     je vois qui a bougé. Un élève est suivi par son nom, un meuble par son id. */
+  function cleIt(el) { var i = cur && cur.items.filter(function (x) { return x.id === el.dataset.id; })[0]; return i && i.k === "s" ? (i.nom ? "n:" + i.nom : null) : "d:" + el.dataset.id; }
   function rendre() {
     if (!root) return;
+    var sc0 = $("#pl-scene"), meme = sc0 && cur && sc0.dataset.plan === cur.id, avant = meme && sc0 ? POS : null, l0 = meme ? sc0.clientWidth : 0;
+    dessiner();
+    var sc = $("#pl-scene"); POS = {};
+    if (!sc || !cur) return;
+    sc.dataset.plan = cur.id;
+    var k = sc.clientWidth / W, bouge = avant && l0 === sc.clientWidth && window.MesOutils && MesOutils.bouge();
+    sc.querySelectorAll(".pl-it").forEach(function (el) {
+      var c = cleIt(el), i = cur.items.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!c) return;
+      POS[c] = [i.x, i.y];
+      if (!bouge) return;
+      var a = avant[c];
+      if (!a) { el.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" }); return; }
+      var dx = (a[0] - i.x) * k, dy = (a[1] - i.y) * k;
+      if (Math.abs(dx) + Math.abs(dy) > 2) el.animate([{ transform: "translate(" + dx + "px," + dy + "px)", zIndex: 3 }, { transform: "none", zIndex: 3 }], { duration: 480, easing: "cubic-bezier(.3,.75,.2,1)" });
+    });
+  }
+  function dessiner() {
     var P = plansDe(), I = cur && cur.items.filter(function (i) { return i.id === sel; })[0], pl = places(), libres = eleves().filter(function (n) { return !pl[n]; });
-    var h = '<div class="pl-bar"><button class="petit-bouton" data-pl="fermer">✕ Fermer</button><b>Plan de classe</b><span class="pl-chips">' +
+    var h = '<div class="pl-bar"><button class="petit-bouton" data-pl="fermer">Fermer</button><b>Plan de classe</b>' + (APPEL && !appel && cur && vue === "plan" ? '<button class="petit-bouton on" data-pl="appel">Faire l\'appel</button>' : "") + '<span class="pl-chips">' +
       CL.map(function (c) { return '<button class="petit-bouton' + (c.nom === classe ? " on" : "") + '" data-plclasse="' + esc(c.nom) + '">' + esc(c.nom) + "</button>"; }).join("") + "</span></div>";
     if (!classe) { root.innerHTML = h + '<p class="note" style="padding:16px">Je choisis une classe.</p>'; return; }
     if (vue === "profils") { root.innerHTML = h + profilsHtml(); return; }
+    if (APPEL && appel && cur) { // pendant l'appel : le plan en grand et rien d'autre
+      var nb = function (k) { return Object.keys(ABS).filter(function (n) { return ABS[n] === k; }).length; }, na = nb("a"), nr = nb("r");
+      h += '<div class="pl-bar pl-bar2 pl-appel"><p><b>' + na + "</b> absent" + (na > 1 ? "s" : "") + ", <b>" + nr + "</b> retard" + (nr > 1 ? "s" : "") + '. <span class="note">Je touche un élève : absent, puis en retard, puis présent à nouveau.</span></p>' +
+        (P.length > 1 ? '<select data-plchoix aria-label="Plan">' + P.map(function (p) { return '<option value="' + p.id + '"' + (p.id === cur.id ? " selected" : "") + ">" + esc(p.nom) + "</option>"; }).join("") + "</select>" : "") +
+        '<button class="petit-bouton" data-pl="appel">Modifier le plan</button></div>' +
+        '<div class="pl-corps"><div class="pl-scene-wrap pl-seul"><div id="pl-scene">' + cur.items.map(itemHtml).join("") + "</div>" +
+        (libres.length ? '<p class="note" style="margin-top:12px">Sans place sur ce plan : ' + libres.map(esc).join(", ") + ". Je les pointe dans Présences ou je leur donne une place avec « Modifier le plan ».</p>" : "") + "</div></div>";
+      root.innerHTML = h; ajusterEchelle(); return;
+    }
     h += '<div class="pl-bar pl-bar2">' + (P.length ? '<select data-plchoix aria-label="Plan">' + P.map(function (p) { return '<option value="' + p.id + '"' + (cur && p.id === cur.id ? " selected" : "") + ">" + esc(p.nom) + "</option>"; }).join("") + "</select>" : "") +
       (renommer && cur ? '<input id="pl-nom" value="' + esc(cur.nom) + '" aria-label="Nom du plan"><button class="petit-bouton plein" data-pl="nomok">OK</button>' : '<button class="petit-bouton" data-pl="nouveau">+ Nouveau plan</button>' +
         (cur ? '<button class="petit-bouton" data-pl="renommer">Renommer</button><button class="petit-bouton" data-pl="dupliquer">Dupliquer</button><button class="petit-bouton' + (confirmer === "sup" ? " danger" : "") + '" data-pl="supprimer">' + (confirmer === "sup" ? "Confirmer la suppression ?" : "Supprimer") + "</button>" : "")) + "</div>";
     if (!cur) { root.innerHTML = h + '<div class="pl-vide"><p class="note">Aucun plan pour ' + esc(classe) + ' pour l\'instant' + (eleves().length ? "" : " (et pas encore de liste d'élèves : elle se colle dans Présences)") + '.</p><div class="pl-actions"><button class="petit-bouton plein" data-pl="nouveau-ilots">Îlots</button><button class="petit-bouton plein" data-pl="nouveau-u">Fer à cheval</button><button class="petit-bouton plein" data-pl="nouveau-rangees">Rangées</button></div></div>'; return; }
-    if (APPEL) h += '<div class="pl-bar pl-bar2 pl-appel"><button class="petit-bouton' + (appel ? " plein" : "") + '" data-pl="appel">' + (appel ? "✓ Appel : je touche un élève (absent → retard → présent)" : "Faire l'appel sur le plan") + "</button>" + (appel ? '<span class="note">' + Object.keys(ABS).filter(function (n) { return ABS[n] === "a"; }).length + " absent(s), " + Object.keys(ABS).filter(function (n) { return ABS[n] === "r"; }).length + " retard(s)</span>" : "") + "</div>";
     h += '<div class="pl-bar pl-bar2"><span class="note">Disposer :</span><button class="petit-bouton" data-pl="d-ilots">Îlots</button><button class="petit-bouton" data-pl="d-u">Fer à cheval</button><button class="petit-bouton" data-pl="d-rangees">Rangées</button>' +
       '<button class="petit-bouton plein" data-pl="melanger">Mélanger</button><button class="petit-bouton" data-pl="profils">Profils</button><button class="petit-bouton" data-pl="annuler"' + (hist.length ? "" : " disabled") + '>↶ Annuler</button><button class="petit-bouton" data-pl="png">Image</button></div>' +
       '<div class="pl-bar pl-bar2"><span class="note">Ajouter :</span><button class="petit-bouton" data-add="s">+ Place</button><button class="petit-bouton" data-add="ilot4">+ Îlot de 4</button><button class="petit-bouton" data-add="ilot6">+ Îlot de 6</button><button class="petit-bouton" data-add="rang">+ Rangée de 5</button><button class="petit-bouton" data-add="tbi">TBI</button><button class="petit-bouton" data-add="prof">Bureau</button><button class="petit-bouton" data-add="appui">Table d\'appui</button><button class="petit-bouton" data-add="porte">Porte</button><button class="petit-bouton" data-add="fen">Fenêtre</button><button class="petit-bouton" data-add="txt">Texte</button></div>';
@@ -150,7 +178,7 @@
   }
   function profilsHtml() {
     var E = eleves();
-    return '<div class="pl-profils"><div class="pl-bar pl-bar2"><button class="petit-bouton plein" data-pl="retour">← Retour au plan</button><span class="note">Ces repères servent au bouton « Mélanger ». Niveau 1 = plus fragile, 3 = plus à l\'aise.</span></div>' +
+    return '<div class="pl-profils"><div class="pl-bar pl-bar2"><button class="petit-bouton plein" data-pl="retour">Retour au plan</button><span class="note">Ces repères servent au bouton « Mélanger ». Niveau 1 = plus fragile, 3 = plus à l\'aise.</span></div>' +
       (E.length ? E.map(function (n) {
         var p = prof(n);
         return '<div class="pl-ligne"><b>' + esc(n) + '</b><span class="seg">' + [1, 2, 3].map(function (k) { return '<button class="petit-bouton' + (p.n === k ? " on" : "") + '" data-pn="' + esc(n) + '|' + k + '">' + k + "</button>"; }).join("") + "</span>" +
@@ -182,6 +210,7 @@
       var it = e.target.closest(".pl-it"); if (!it || !cur) return;
       var i = cur.items.filter(function (x) { return x.id === it.dataset.id; })[0]; if (!i) return;
       if (main && i.k === "s") { poser(i); e.preventDefault(); return; }
+      if (appel && i.k !== "s") return; // pendant l'appel, rien ne se déplace par erreur
       if (appel && i.k === "s") { if (i.nom) { var ea = ABS[i.nom]; ABS[i.nom] = !ea ? "a" : ea === "a" ? "r" : null; if (!ABS[i.nom]) delete ABS[i.nom]; APPEL.maj(i.nom, ABS[i.nom] || "p"); rendre(); } e.preventDefault(); return; }
       sel = i.id; pushH();
       drag = { i: i, el: it, sx: e.clientX, sy: e.clientY, x0: i.x, y0: i.y, bouge: false, sc: $("#pl-scene").clientWidth / W };
@@ -194,7 +223,7 @@
       drag.i.x = Math.max(0, Math.min(W - drag.i.w, snap(drag.x0 + dx))); drag.i.y = Math.max(0, Math.min(H - drag.i.h, snap(drag.y0 + dy)));
       drag.el.style.left = drag.i.x / W * 100 + "%"; drag.el.style.top = drag.i.y / H * 100 + "%";
     });
-    function fin() { if (!drag) return; var b = drag.bouge; if (!b) hist.pop(); drag = null; if (b) sauver(); rendre(); }
+    function fin() { if (!drag) return; var b = drag.bouge; if (!b) hist.pop(); var di = drag && drag.i; drag = null; if (b) { sauver(); POS[di.k === "s" ? "n:" + di.nom : "d:" + di.id] = [di.x, di.y]; } rendre(); }
     root.addEventListener("pointerup", fin); root.addEventListener("pointercancel", fin);
     root.addEventListener("input", function (e) {
       if (e.target.id === "pl-txt") { var I = cur.items.filter(function (i) { return i.id === sel; })[0]; if (I) { I.t = e.target.value; var el = root.querySelector('.pl-it[data-id="' + I.id + '"] span'); if (el) el.textContent = I.t; sauver(); } }
@@ -249,7 +278,7 @@
     var s = 2, c = document.createElement("canvas"); c.width = W * s; c.height = H * s; var g = c.getContext("2d");
     g.scale(s, s); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textAlign = "center"; g.textBaseline = "middle";
     cur.items.forEach(function (i) {
-      g.fillStyle = i.k === "s" ? (i.nom ? "#eef3ff" : "#f6f6f6") : i.k === "tbi" ? "#2a1f35" : i.k === "prof" ? "#fdf1dc" : i.k === "appui" ? "#e6f3ea" : i.k === "txt" ? "#fff" : "#e8e3f1";
+      g.fillStyle = i.k === "s" ? (i.nom ? "#eef4f0" : "#f6f6f6") : i.k === "tbi" ? "#173a2f" : i.k === "prof" ? "#fdf1dc" : i.k === "appui" ? "#e6f3ea" : i.k === "txt" ? "#fff" : "#dfe7e2";
       g.strokeStyle = "#7a7388"; g.lineWidth = 1.5; g.fillRect(i.x, i.y, i.w, i.h); g.strokeRect(i.x, i.y, i.w, i.h);
       g.fillStyle = i.k === "tbi" ? "#fff" : "#222"; g.font = "600 " + (i.k === "s" ? 15 : 16) + "px sans-serif";
       var t = i.k === "s" ? i.nom || "" : i.t || ""; var m = t.split(" "), L = m.length > 1 && i.k === "s" ? [m[0], m.slice(1).join(" ")] : [t];
@@ -264,15 +293,15 @@
   function fermer() { root.hidden = true; document.body.style.overflow = ""; }
   function style() {
     var s = document.createElement("style");
-    s.textContent = "#plan{position:fixed;inset:0;z-index:50;background:var(--fond,#f3f0f8);overflow:auto;padding:0 0 40px}#plan[hidden]{display:none}" +
-      ".pl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--panneau,#fff);border-bottom:1px solid var(--trait,#ddd)}.pl-bar2{background:transparent;border:0;padding:6px 16px}.pl-bar select,.pl-bar input,#pl-txt{min-height:44px;border-radius:10px;border:1px solid var(--trait,#ccc);padding:0 10px;font:600 15px 'Lexend',system-ui,sans-serif}.pl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}" +
-      "#plan .petit-bouton.on{background:var(--encre,#2a1f35);color:var(--panneau,#fff);border-color:var(--encre,#2a1f35)}#plan .petit-bouton.danger{background:#b42323;border-color:#b42323;color:#fff}#plan .petit-bouton[disabled]{opacity:.4}" +
-      ".pl-corps{display:flex;flex-wrap:wrap;gap:14px;padding:6px 16px}.pl-scene-wrap{flex:1 1 560px;min-width:0}.pl-cote{flex:0 1 270px;min-width:220px}.pl-cote h3{margin:12px 0 6px;font-size:15px}.pl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pl-pool{display:flex;flex-wrap:wrap;gap:6px}" +
-      "#pl-scene{position:relative;width:100%;aspect-ratio:1000/640;background:#fff;border:1px solid var(--trait,#ccc);border-radius:12px;overflow:hidden;touch-action:none;background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px);background-size:5% 7.8125%}" +
-      ".pl-it{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px solid #8b84a0;border-radius:calc(var(--u,.7px)*8);background:#eef3ff;color:#1c2a55;font:600 calc(var(--u,.7px)*14)/1.15 'Lexend',system-ui,sans-serif;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}.pl-it span{padding:0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
-      ".pl-it.vide{background:#f7f7f7;border-style:dashed;color:#999}.pl-it.k-tbi{background:#2a1f35;color:#fff;border-color:#2a1f35}.pl-it.k-prof{background:#fdf1dc;border-color:#d9a84a;color:#6b4608}.pl-it.k-appui{background:#e6f3ea;border-color:#6aa57e;color:#1f4a30}.pl-it.surv{box-shadow:inset 0 0 0 2px #e0b36a}.pl-it.appel{cursor:pointer}.pl-appel{background:#f4eefa}.pl-it.k-porte,.pl-it.k-fen{background:#e8e3f1;color:#4b4560}.pl-it.k-txt{background:transparent;border:1px dashed #bbb;color:#444}" +
-      ".pl-it.sel{outline:3px solid #7b4fa0;outline-offset:1px;z-index:2}.pl-it.abs{background:#fbe9e9;border-color:#d98a8a;color:#7a2323;text-decoration:line-through}.pl-it.ret{background:#fdf1dc;border-color:#e0b36a}.pl-it.cible{cursor:pointer;box-shadow:0 0 0 2px #7b4fa066}" +
-      ".pl-chip{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--trait,#ccc);background:var(--panneau,#fff);font:600 14px 'Lexend',system-ui,sans-serif;cursor:pointer}.pl-chip.on{background:#7b4fa0;color:#fff;border-color:#7b4fa0}" +
+    s.textContent = "#plan{position:fixed;inset:0;z-index:50;background:var(--fond);overflow:auto;padding:0 0 40px}#plan[hidden]{display:none}" +
+      ".pl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--rail);color:#fff}.pl-bar>b{font:600 24px/1.1 var(--police-titre);margin:0 6px}.pl-bar2{background:transparent;color:var(--encre);border:0;padding:6px 16px}.pl-bar select,.pl-bar input,#pl-txt{min-height:44px;border-radius:var(--r);border:1px solid var(--trait,#ccc);padding:0 10px;font:500 16px var(--police);background:var(--panneau);color:var(--encre)}.pl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}" +
+      ".pl-bar:not(.pl-bar2) .petit-bouton{background:transparent;color:#fff;border-color:#ffffff55}.pl-bar:not(.pl-bar2) .petit-bouton.on{background:var(--craie);border-color:var(--craie);color:#15312a}#plan .petit-bouton.danger{background:#b42323;border-color:#b42323;color:#fff}#plan .petit-bouton[disabled]{opacity:.4}" +
+      ".pl-corps{display:flex;flex-wrap:wrap;gap:14px;padding:6px 16px}.pl-scene-wrap{flex:1 1 560px;min-width:0}.pl-cote{flex:0 1 270px;min-width:220px}.pl-cote h3{margin:14px 0 6px;font-size:21px}.pl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pl-pool{display:flex;flex-wrap:wrap;gap:6px}" +
+      "#pl-scene{position:relative;width:100%;aspect-ratio:1000/640;background-color:var(--panneau);border:1px solid var(--trait);border-radius:var(--r);overflow:hidden;touch-action:none;background-image:linear-gradient(color-mix(in srgb,var(--trait) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--trait) 45%,transparent) 1px,transparent 1px);background-size:5% 7.8125%}" +
+      ".pl-it{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;border:1.5px solid color-mix(in srgb,var(--marque) 55%,var(--panneau));border-radius:calc(var(--u,.7px)*8);background:var(--teinte);color:var(--encre);font:600 calc(var(--u,.7px)*17)/1.08 var(--police-titre);cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}.pl-it span{padding:0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
+      ".pl-it.vide{background:transparent;border-style:dashed}.pl-it.k-tbi{background:var(--rail);color:#fff;border-color:var(--rail)}.pl-it.k-prof,.pl-it.k-appui{background:var(--panneau);border:2px solid var(--encre);color:var(--encre)}.pl-it.surv{box-shadow:inset 0 -5px 0 var(--craie)}.pl-it.appel{cursor:pointer}.pl-it.k-porte,.pl-it.k-fen{background:var(--fond);color:var(--gris)}.pl-it.k-txt{background:transparent;border:1px dashed var(--trait);color:var(--encre)}" +
+      ".pl-it.sel{outline:3px solid var(--marque);outline-offset:1px;z-index:2}.pl-it.abs{background:var(--absent-clair);border-color:var(--absent);color:var(--absent);text-decoration:line-through}.pl-it.ret{background:var(--retard-clair);border-color:var(--retard);color:var(--retard)}.pl-it.cible{cursor:pointer;box-shadow:0 0 0 3px #f5c945}" +
+      ".pl-chip{min-height:40px;padding:0 10px;border-radius:var(--r);border:1px solid var(--trait,#ccc);background:var(--panneau,#fff);font:600 14px var(--police);cursor:pointer}.pl-seul #pl-scene{touch-action:auto;max-width:calc((100dvh - 158px)*1.5625);margin:0 auto}@media(max-width:600px){.pl-seul{overflow-x:auto}.pl-seul #pl-scene{width:680px;max-width:none}}.pl-appel{justify-content:space-between;padding:12px 16px}.pl-appel p{margin:0;flex:1 1 320px;font-size:18px}.pl-chip.on{background:var(--marque);color:var(--sur-marque);border-color:var(--marque)}" +
       ".pl-vide{padding:20px 16px}.pl-profils{padding-bottom:20px}.pl-ligne{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;border-top:1px solid var(--trait,#ddd)}.pl-ligne b{min-width:150px}.pl-ligne .seg{display:inline-flex;gap:4px}.pl-ligne details{flex-basis:100%}";
     document.head.appendChild(s);
   }

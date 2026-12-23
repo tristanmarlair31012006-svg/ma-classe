@@ -7,7 +7,7 @@
   var st = document.createElement("style");
   st.textContent =
     ".retour-outils{position:fixed;z-index:50;top:max(12px,env(safe-area-inset-top));left:12px;display:inline-flex;align-items:center;gap:6px;" +
-    "min-height:48px;padding:0 16px;border-radius:999px;background:#7b4fa0;color:#fff;font:600 16px/1 Lexend,system-ui,sans-serif;text-decoration:none;" +
+    "min-height:48px;padding:0 16px;border-radius:6px;background:#1c5141;color:#fff;font:600 16px/1 system-ui,sans-serif;text-decoration:none;" +
     "box-shadow:0 2px 10px rgba(40,20,60,.25)}" +
     "html.dans-mes-outils .haut{padding-left:170px}";
   document.head.appendChild(st);

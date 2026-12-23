@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes outils">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f4f1f8">
+<meta name="theme-color" content="#f1f5f1">
 <title>Mémoire – Mes outils</title>
 <link rel="manifest" href="/accueil/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/commun/apple-touch-icon.png">
 <link rel="icon" href="/commun/icone-192.png">
-<link rel="stylesheet" href="/commun/lexend.css">
+<link rel="stylesheet" href="/commun/polices.css">
 <link rel="stylesheet" href="/commun/outils.css">
 <script src="/commun/outils.js"></script>
 <script src="/commun/db.js"></script>
@@ -51,22 +51,18 @@
 </main>
 
 <style>
-  .etiquette { margin: 36px 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
-  .sous b { color: var(--encre); font-weight: 600; }
   .m-haut { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-  .m-grand { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--accent); }
-  :root[data-mode="dark"] .m-grand { color: color-mix(in srgb, var(--accent) 45%, #fff); }
-  @media (prefers-color-scheme: dark) { :root:not([data-mode="light"]) .m-grand { color: color-mix(in srgb, var(--accent) 45%, #fff); } }
+  .m-grand { font: 600 46px/1.02 var(--police-titre); }
   .m-jauge { height: 12px; border-radius: 99px; background: var(--mauve-clair); overflow: hidden; margin: 12px 0 8px; }
   .m-jauge i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 
   /* Cette semaine */
   .m-sem { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
-  .m-case { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--trait); border-radius: 12px; min-height: 64px; }
+  .m-case { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--trait); border-radius: var(--r); min-height: 64px; }
   .m-case b { display: block; font-size: 15px; }
   .m-case span.n { color: var(--gris); font-size: 13px; }
   .m-compteur { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .m-compteur button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); font-size: 20px; line-height: 1; }
+  .m-compteur button { width: 40px; height: 40px; border-radius: var(--r); border: 1px solid var(--trait); background: var(--panneau); font-size: 20px; line-height: 1; }
   .m-compteur output { min-width: 24px; text-align: center; font-weight: 700; font-size: 18px; }
 
   /* Cases à cocher */
@@ -84,18 +80,18 @@
   .m-ligne { display: grid; grid-template-columns: 130px 1fr; align-items: center; min-height: 32px; }
   .m-ligne .nom { font-size: 14px; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m-ligne .piste { position: relative; height: 32px; }
-  .m-barre { position: absolute; top: 9px; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 22%, var(--panneau)); border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--trait)); }
+  .m-barre { position: absolute; top: 7px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, var(--panneau)); border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--trait)); }
   .m-barre.calme { background: var(--mauve-clair); border-color: var(--trait); }
   .m-barre.actuelle { background: var(--accent); border-color: var(--accent); }
-  .m-auj { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+  .m-auj { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--craie); box-shadow: 0 0 0 1px var(--encre); }
   @media (max-width: 560px) { .m-mois { margin-left: 92px; font-size: 11px; } .m-ligne { grid-template-columns: 92px 1fr; } .m-ligne .nom { font-size: 12px; } }
 
   /* Phases */
   details.m-phase { margin-top: 12px; padding: 0; overflow: hidden; }
   details.m-phase > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 18px 20px; cursor: pointer; }
   details.m-phase > summary::-webkit-details-marker { display: none; }
-  .m-lettre { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panneau)); }
-  .m-phase.actuelle .m-lettre { background: var(--accent); color: #fff; }
+  .m-lettre { flex: none; width: 40px; height: 40px; border-radius: var(--r); display: grid; place-items: center; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panneau)); }
+  .m-phase.actuelle .m-lettre { background: var(--accent); color: var(--sur-marque); }
   .m-titre { display: flex; flex-direction: column; gap: 2px; }
   .m-titre b { font-size: 17px; }
   .m-titre span { font-size: 13px; color: var(--gris); }
@@ -103,14 +99,13 @@
   .m-corps { padding: 0 20px 18px; }
   .m-objectif { margin: 0 0 6px; color: var(--gris); font-size: 15px; }
   .m-ajout { display: flex; gap: 8px; margin-top: 10px; }
-  .m-ajout input { flex: 1; min-height: 44px; border: 1px solid var(--trait); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 15px; background: var(--panneau); color: var(--encre); }
-  .petit-bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 600 15px/1.2 "Lexend", system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .m-ajout input { flex: 1; min-height: 44px; border: 1px solid var(--trait); border-radius: var(--r); padding: 0 12px; font: inherit; font-size: 15px; background: var(--panneau); color: var(--encre); }
 
   /* Parties */
   .m-partie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--trait); }
   .m-partie:first-of-type { border-top: 0; }
   .m-partie .note { grid-column: 1 / -1; margin-top: -6px; }
-  .m-statut { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--panneau); font: 600 14px/1 "Lexend", system-ui, sans-serif; white-space: nowrap; }
+  .m-statut { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--panneau); font: 600 14px/1 var(--police); white-space: nowrap; }
   .m-statut[data-n="1"] { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
   .m-statut[data-n="2"] { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
   .m-statut[data-n="3"] { background: #ede9fe; border-color: #7c3aed; color: #3b0764; }
@@ -128,7 +123,7 @@
 
   /* Ressources */
   .m-liens { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .m-lien { display: block; padding: 14px 16px; border: 1px solid var(--trait); border-radius: 12px; text-decoration: none; color: var(--encre); }
+  .m-lien { display: block; padding: 14px 16px; border: 1px solid var(--trait); border-radius: var(--r); text-decoration: none; color: var(--encre); }
   .m-lien b { display: block; font-size: 15px; }
   .m-lien span { font-size: 13px; color: var(--gris); }
   .m-cmd { margin-top: 18px; }

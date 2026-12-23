@@ -16,6 +16,7 @@
   var MATIERES = ["FHGS", "FES", "DASPA"];
   var HORAIRE = [], CLASSES = [], DERNIERES = {}, LECONS_SUIVI = [], LECONS = [];
   var CL_FULL = [], PRES = {}, prOuvert = {}, prChoix = null, prTimer = null, prLien = null, prConfig = null, prRecap = null, prInfo = null;
+  var prCle = null; // cours choisi sur la ligne du temps
   var CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -34,6 +35,12 @@
     var k = iso(d), x = (CAL.sansCours || []).filter(function (s) { return s.du && k >= s.du && k <= (s.au || s.du); })[0];
     return x ? (x.motif || "pas de cours") : null;
   }
+  function jourLong(d) { return JOURS[d.getDay()] + " " + (d.getDate() === 1 ? "1er" : d.getDate()) + " " + d.toLocaleDateString("fr-BE", { month: "long" }); }
+  // Couleur d'un cours : [fond, texte]. La même partout (ligne du temps, horaire).
+  function couleurCours(c) { return MATC[c.matiere] || MATC[c.classe] || ["#6b7f76", "#fff"]; }
+  // Mes cours d'un jour : rien avant le début ni après la fin du stage, rien les jours sans cours
+  function coursLe(d) { return !enStage(d) || sansCours(d) ? [] : HORAIRE.filter(function (c) { return c.jour === d.getDay(); }).sort(tri); }
+  function cleDe(c) { return c.id || (c.classe + "-" + c.debut); }
   function etiquette(c) { return esc(c.classe) + (c.matiere && c.matiere !== c.classe ? " " + esc(c.matiere) : ""); }
 
   async function charger() {
@@ -69,24 +76,56 @@
     return "/suivi/?" + q;
   }
 
-  function coursDuJour() {
-    var d = aujourdhui(), j = d.getDay(), box = $("#cours-jour");
-    var titre = JOURS[j].charAt(0).toUpperCase() + JOURS[j].slice(1) + " " + jjmm(d);
-    if (!HORAIRE.length) { box.innerHTML = '<h2>Mes cours du jour</h2><p class="note">J\'encode mon horaire une fois (plus bas, « Mon horaire ») et mes cours apparaîtront ici chaque jour.</p>'; return; }
-    var L = HORAIRE.filter(function (c) { return c.jour === j; }).sort(tri);
-    var html = "<h2>Mes cours · <span style=\"font-weight:400;color:var(--gris)\">" + esc(titre) + "</span></h2>";
-    var motif = sansCours(d);
-    if (motif) { html += '<p class="note">Pas de cours : <b>' + esc(motif) + "</b>.</p>"; L = []; }
-    else if (!L.length) html += '<p class="note">Pas de cours aujourd\'hui.</p>';
-    var maintenant = new Date(), minNow = maintenant.getHours() * 60 + maintenant.getMinutes(), estAujourdhui = d.toDateString() === new Date(new Date().setHours(0, 0, 0, 0)).toDateString();
+  /* La ligne du temps va de 8 h à 16 h : chaque cours est à sa vraie place, avec sa vraie durée */
+  var J0 = 480, J1 = 960;
+  function pc(m) { return Math.max(0, Math.min(100, (m - J0) / (J1 - J0) * 100)); }
+  function ligne(L, choix, o) {
+    var h = '<div class="jl' + (choix ? " choix" : "") + '"><div class="jl-piste">';
+    if (o.motif) h += '<div class="jl-motif" style="--c:' + o.motif[1] + ";--t:" + o.motif[2] + '">' + esc(o.motif[0]) + "</div>";
     L.forEach(function (c) {
-      var fini = estAujourdhui && minutes(c.fin) && minNow > minutes(c.fin), enCours = estAujourdhui && minNow >= minutes(c.debut) && minNow <= minutes(c.fin);
-      html += '<div class="cours' + (enCours ? " en-cours" : "") + (fini ? " fini" : "") + '">' +
-        '<div class="heure">' + esc(c.debut) + "<span>" + esc(c.fin) + "</span></div>" +
-        '<div class="quoi"><b>' + esc(c.classe) + "</b>" + (c.matiere ? " " + esc(c.matiere) : "") + (c.local ? ' <span class="note">· local ' + esc(c.local) + "</span>" : "") + (enCours ? ' <span class="badge">· en cours</span>' : "") + "</div>" +
-        '<div class="actions">' + lienProjeter(c.classe) +
-        (dejaNote(c.classe, d) ? '<span class="note">✓ noté</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter</a>') + "</div></div>";
+      var k = cleDe(c), col = couleurCours(c), st = "left:" + pc(minutes(c.debut)) + "%;width:" + Math.max(5, pc(minutes(c.fin) || minutes(c.debut) + 50) - pc(minutes(c.debut))) + "%;--c:" + col[0] + ";--t:" + col[1];
+      var dedans = "<b" + (c.classe.length > 3 ? ' class="long"' : "") + ">" + esc(c.classe) + "</b>" + (c.matiere && c.matiere !== c.classe ? "<span>" + esc(c.matiere) + "</span>" : "") + '<span class="jl-etat"></span>';
+      h += o.apercu ? '<div class="jl-bloc" data-h="' + esc(c.debut) + '" style="' + st + '">' + dedans + "</div>"
+        : '<button class="jl-bloc" data-h="' + esc(c.debut) + '" data-jl="' + esc(k) + '" aria-pressed="' + (k === choix) + '" aria-label="' + etiquette(c) + ", de " + esc(c.debut) + " à " + esc(c.fin) + '" style="' + st + '">' + dedans + "</button>";
     });
+    if (o.now >= J0 && o.now <= J1) h += '<i class="jl-now" style="left:' + pc(o.now) + '%"></i>';
+    h += '</div><div class="jl-heures" aria-hidden="true">';
+    for (var m = J0; m <= J1; m += 60) h += '<span style="left:' + pc(m) + '%">' + m / 60 + " h</span>";
+    return h + "</div></div>";
+  }
+  // Ce que les présences disent déjà, écrit sur chaque cours de la ligne
+  function etatsLigne() {
+    document.querySelectorAll("#cours-jour [data-jl]").forEach(function (b) {
+      var P = PRES[b.dataset.jl], a = P && P.a ? P.a.length : 0;
+      b.querySelector(".jl-etat").textContent = P && P.fait ? (a ? a + " absent" + (a > 1 ? "s" : "") : "✓ complet") : "";
+    });
+  }
+  function minNow() { var n = new Date(); return aujourdhui().toDateString() === n.toDateString() ? n.getHours() * 60 + n.getMinutes() : -1; }
+  // Le cours choisi, sinon celui qui est en cours ou qui vient, sinon le dernier de la journée
+  function coursChoisi(L) {
+    var c = L.filter(function (x) { return cleDe(x) === prCle; })[0], n = minNow();
+    return c || L.filter(function (x) { return (minutes(x.fin) || 1440) > n; })[0] || L[L.length - 1] || null;
+  }
+
+  function coursDuJour() {
+    var d = aujourdhui(), box = $("#cours-jour"), html = "";
+    if (!HORAIRE.length) { box.innerHTML = '<p>J\'encode mon horaire une fois (plus bas, « Mon horaire ») et ma journée apparaîtra ici.</p>'; return; }
+    var L = coursLe(d), motif = enStage(d) && sansCours(d), now = minNow();
+    if (L.length) {
+      var c = coursChoisi(L), a = minutes(c.debut), z = minutes(c.fin);
+      var quand = now >= a && now <= z ? "En cours, encore " + (z - now) + " min." : now >= 0 && now < a && a - now <= 90 ? "Dans " + (a - now) + " min." : "";
+      html = ligne(L, cleDe(c), { now: now }) +
+        '<div class="jc"><p><b>' + etiquette(c) + "</b>, de " + esc(c.debut) + " à " + esc(c.fin) + (c.local ? ", local " + esc(c.local) : "") + "." + (quand ? " " + quand : "") + '</p><div class="jc-act">' + lienProjeter(c.classe) +
+        (dejaNote(c.classe, d) ? '<span class="note">✓ noté dans mon Suivi</span>' : '<a class="petit-bouton" href="' + lienNoter(c.classe, d) + '">Noter ce cours</a>') + "</div></div>";
+    } else {
+      if (motif) { var mc = MesOutils.couleurMotif(motif); html = ligne([], null, { motif: [motif.charAt(0).toUpperCase() + motif.slice(1), mc[0], mc[1]], now: now }); }
+      // prochain jour de cours : je vois déjà ce qui m'attend
+      for (var n = 1; n <= 150; n++) {
+        var p = new Date(d); p.setDate(p.getDate() + n); var Lp = coursLe(p);
+        if (Lp.length) { html += '<p class="apercu"' + (motif ? ' style="margin-top:18px"' : "") + ">" + (motif ? "" : "Pas de cours aujourd'hui. ") + "Prochain jour de cours, <b>" + jourLong(p) + "</b>.</p>" + (motif ? "" : ligne(Lp, null, { apercu: true, now: -1 })); break; }
+      }
+      if (!html) html = "<p>Pas de cours aujourd'hui.</p>";
+    }
     // Cours des 7 derniers jours de stage pas encore notés dans mon Suivi
     var manque = [];
     for (var k = 1; k <= 7; k++) {
@@ -96,8 +135,8 @@
         if (!dejaNote(c.classe, dd) && !manque.some(function (m) { return m.classe === c.classe && m.d.getTime() === dd.getTime(); })) manque.push({ classe: c.classe, lib: etiquette(c), d: dd });
       });
     }
-    if (manque.length) html += '<h3 class="a-noter">À noter dans mon Suivi</h3><p class="note">' + manque.map(function (m) { return m.lib + " (" + JOURS[m.d.getDay()] + " " + jjmm(m.d) + ")"; }).join(" · ") + ' · <a href="/suivi/#les">Ouvrir Mes leçons</a></p>';
-    box.innerHTML = html;
+    if (manque.length) html += '<h3 class="a-noter">À noter dans mon Suivi</h3><div class="an-liste">' + manque.map(function (m) { return '<a class="petit-bouton" href="' + lienNoter(m.classe, m.d) + '"><b>' + m.lib + "</b><span>" + JOURS[m.d.getDay()] + " " + m.d.getDate() + "</span></a>"; }).join("") + "</div>";
+    box.innerHTML = html; etatsLigne();
   }
 
   /* ---------- Présences du jour (sous l'horaire) ----------
@@ -105,8 +144,7 @@
      Présences : "presences/AAAA-MM-JJ" = { <cours>: { c: classe, fait: true, a: [absents], r: [en retard] } } ; tout élève non listé est présent. */
   function elevesDe(classe) { var c = CL_FULL.filter(function (x) { return x.nom === classe; })[0]; return c && Array.isArray(c.eleves) ? c.eleves : []; }
   function coursPres() {
-    var d = aujourdhui(); if (sansCours(d)) return [];
-    return HORAIRE.filter(function (c) { return c.jour === d.getDay(); }).sort(tri).map(function (c) { return { cle: c.id || (c.classe + "-" + c.debut), classe: c.classe, lib: etiquette(c), heure: c.debut + "–" + c.fin }; });
+    return coursLe(aujourdhui()).map(function (c) { return { cle: cleDe(c), classe: c.classe, lib: etiquette(c), heure: c.debut + " à " + c.fin, c: c }; });
   }
   function ecrirePres() { clearTimeout(prTimer); prTimer = setTimeout(function () { MesDonnees.doc("presences/" + iso(aujourdhui())).set(PRES).catch(function () {}); }, 250); }
   function ecrireEleves(classe, noms) {
@@ -117,39 +155,40 @@
       return MesDonnees.doc("meta/classes").set({ list: L });
     });
   }
+  function compte(n, mot, k) { return '<b data-n="' + k + '">' + n + "</b> " + mot + (n > 1 ? "s" : ""); }
   function presences() {
     var box = $("#presences"); if (!box) return;
-    var d = aujourdhui(), L = coursPres(), hm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0"), enCours = L.filter(function (c) { return (c.heure.split("–")[1] || "99") > hm; })[0] || L[L.length - 1];
-    var html = '<div class="pr-tete"><h2 style="margin:0">Présences · ' + JOURS[d.getDay()] + " " + jjmm(d) + '</h2><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="petit-bouton" data-prrecap="1">Récap</button><button class="petit-bouton" data-plan="' + esc(enCours ? enCours.classe : prChoix || "") + '"' + (enCours ? ' data-plancle="' + esc(enCours.cle) + '"' : "") + '>Plan de classe' + (enCours ? " " + esc(enCours.classe) : "") + "</button></span></div>";
-    if (prConfig) html += '<div class="pr-cours"><p><b>Configuration prête :</b> ' + esc(prConfig.resume) + '.</p><p class="note">Ce qui existe déjà est gardé : les listes sont remplacées seulement pour les classes du lien, les plans créés seulement là où il n\'y en a pas.</p><div class="pr-actions"><button class="petit-bouton plein" data-prconfig="1">Tout charger</button><button class="petit-bouton" data-prconfigno="1">Ignorer</button></div></div>';
+    var tousL = coursPres(), choisi = tousL.length ? coursChoisi(tousL.map(function (x) { return x.c; })) : null, L = choisi ? tousL.filter(function (x) { return x.cle === cleDe(choisi); }) : [];
+    var html = '<div class="s-titre"><h2>Présences</h2><div class="pr-chips" style="margin:0"><button class="petit-bouton" data-plan="' + esc(choisi ? choisi.classe : prChoix || "") + '"' + (choisi ? ' data-plancle="' + esc(cleDe(choisi)) + '"' : "") + '>Plan de classe</button><button class="petit-bouton" data-prrecap="1">Récap</button></div></div><div>';
+    if (prConfig) html += '<div class="pr-bloc"><p><b>Configuration prête :</b> ' + esc(prConfig.resume) + '.</p><p class="note">Ce qui existe déjà est gardé : les listes sont remplacées seulement pour les classes du lien, les plans créés seulement là où il n\'y en a pas.</p><div class="pr-actions"><button class="petit-bouton plein" data-prconfig="1">Tout charger</button><button class="petit-bouton" data-prconfigno="1">Ignorer</button></div></div>';
     if (prInfo) html += prInfo;
     if (prRecap) html += prRecap;
-    if (prLien) html += '<div class="pr-cours"><p><b>Listes d\'élèves prêtes :</b> ' + Object.keys(prLien).map(function (k) { return esc(k) + " (" + prLien[k].length + ")"; }).join(", ") + '.</p><div class="pr-actions"><button class="petit-bouton plein" data-prlien="1">Charger les listes</button><button class="petit-bouton" data-prlienno="1">Ignorer</button></div></div>';
+    if (prLien) html += '<div class="pr-bloc"><p><b>Listes d\'élèves prêtes :</b> ' + Object.keys(prLien).map(function (k) { return esc(k) + " (" + prLien[k].length + ")"; }).join(", ") + '.</p><div class="pr-actions"><button class="petit-bouton plein" data-prlien="1">Charger les listes</button><button class="petit-bouton" data-prlienno="1">Ignorer</button></div></div>';
     if (!L.length) {
       var tous = CLASSES.length ? CLASSES : [];
-      html += '<p class="note">Pas de cours dans mon horaire aujourd\'hui. Je peux quand même prendre les présences d\'une classe :</p><div class="pr-chips">' +
+      html += '<p class="note">Je peux prendre les présences d\'une classe même sans cours dans mon horaire.</p><div class="pr-chips">' +
         tous.map(function (n) { return '<button class="petit-bouton' + (prChoix === n ? " on" : "") + '" data-prclasse="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") + "</div>";
       if (prChoix) L = [{ cle: "libre-" + prChoix, classe: prChoix, lib: esc(prChoix), heure: "" }];
     }
     L.forEach(function (c) {
       var noms = elevesDe(c.classe), P = PRES[c.cle] || { c: c.classe, a: [], r: [] }, a = P.a || [], r = P.r || [];
-      html += '<div class="pr-cours" data-cle="' + esc(c.cle) + '" data-classe="' + esc(c.classe) + '"><div class="pr-tete"><b>' + (c.heure ? esc(c.heure) + " · " : "") + c.lib + "</b>" +
+      html += '<div class="pr-cours" data-cle="' + esc(c.cle) + '" data-classe="' + esc(c.classe) + '"><div class="pr-tete"><b>' + c.lib + "</b>" + (c.heure ? '<span class="note">' + esc(c.heure) + "</span>" : "") +
         (P.fait ? '<span class="note">✓ faite</span>' : "") +
-        (noms.length ? '<span class="pr-compte">' + (noms.length - a.length - r.length) + " présent" + (noms.length - a.length - r.length > 1 ? "s" : "") + " · " + a.length + " absent" + (a.length > 1 ? "s" : "") + " · " + r.length + " retard" + (r.length > 1 ? "s" : "") + "</span>" : "") + "</div>";
+        (noms.length ? '<span class="pr-compte">' + compte(noms.length - a.length - r.length, "présent", "p") + ", " + compte(a.length, "absent", "a") + ", " + compte(r.length, "retard", "r") + "</span>" : "") + "</div>";
       if (!noms.length || prOuvert[c.classe]) {
         html += '<div class="pr-coller"><p class="note">' + (noms.length ? "Je modifie la liste de " : "Je colle la liste des élèves de ") + "<b>" + esc(c.classe) + "</b> (un nom par ligne). Elle sert aussi au tirage au sort de Leçons.</p>" +
           '<textarea rows="8" spellcheck="false" aria-label="Élèves de ' + esc(c.classe) + '">' + esc(noms.join("\n")) + '</textarea><div class="pr-actions"><button class="petit-bouton plein" data-prenreg="' + esc(c.classe) + '">Enregistrer la liste</button>' + (noms.length ? '<button class="petit-bouton" data-prferme="' + esc(c.classe) + '">Annuler</button>' : "") + "</div></div>";
       } else {
         html += '<ul class="pr-liste">' + noms.map(function (n) {
           var e = a.indexOf(n) >= 0 ? "a" : r.indexOf(n) >= 0 ? "r" : "p";
-          return '<li><button class="pr-el" data-e="' + e + '" data-nom="' + esc(n) + '" aria-label="' + esc(n) + " : " + (e === "a" ? "absent" : e === "r" ? "en retard" : "présent") + '"><span>' + esc(n) + '</span><span class="pr-m">' + (e === "a" ? "✗ absent" : e === "r" ? "◷ retard" : "✓") + "</span></button></li>";
+          return '<li><button class="pr-el" data-e="' + e + '" data-nom="' + esc(n) + '" aria-label="' + esc(n) + " : " + (e === "a" ? "absent" : e === "r" ? "en retard" : "présent") + '"><span>' + esc(n) + '</span><span class="pr-m">' + (e === "a" ? "absent" : e === "r" ? "retard" : "✓") + "</span></button></li>";
         }).join("") + '</ul><div class="pr-actions"><button class="petit-bouton plein" data-prtous="1">Tout le monde est présent</button><button class="petit-bouton" data-prraz="1">Remettre à zéro</button><button class="petit-bouton" data-prliste="' + esc(c.classe) + '">Modifier la liste</button></div>' +
-          '<div class="pr-actions"><button class="petit-bouton" data-plan="' + esc(c.classe) + '" data-plancle="' + esc(c.cle) + '">Plan de classe ' + esc(c.classe) + '</button></div><p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
+          '<p class="note">Je touche un nom : absent, puis en retard, puis présent à nouveau.</p>';
       }
       html += "</div>";
     });
     if (L.length && L.some(function (c) { return !elevesDe(c.classe).length; })) html += '<details class="pr-coller"' + (L.every(function (c) { return !elevesDe(c.classe).length; }) ? " open" : "") + '><summary class="note">Coller les listes de plusieurs classes d\'un coup</summary><p class="note">Une ligne « 1D : » (ou juste le nom de la classe) avant chaque liste de noms.</p><textarea id="pr-multi" rows="8" spellcheck="false"></textarea><div class="pr-actions"><button class="petit-bouton plein" data-prmulti="1">Enregistrer les listes</button></div></details>';
-    box.innerHTML = html;
+    box.innerHTML = html + "</div>"; etatsLigne();
   }
   function lireMulti(txt) {
     var res = {}, cur = null, connues = CLASSES.map(function (n) { return n.toLowerCase(); });
@@ -174,11 +213,11 @@
   }
   async function recap() {
     RECAP = await lireRecap(); var cls = Object.keys(RECAP).sort();
-    prRecap = '<div class="pr-cours"><div class="pr-tete"><b>Récap des présences</b><span style="margin-left:auto;display:flex;gap:8px"><button class="petit-bouton" data-prcsv="1"' + (cls.length ? "" : " disabled") + '>Exporter (CSV)</button><button class="petit-bouton" data-prrecap="1">Fermer</button></span></div>' +
+    prRecap = '<div class="pr-bloc"><div class="pr-tete"><b>Récap des présences</b><span style="margin-left:auto;display:flex;gap:8px"><button class="petit-bouton" data-prcsv="1"' + (cls.length ? "" : " disabled") + '>Exporter (CSV)</button><button class="petit-bouton" data-prrecap="1">Fermer</button></span></div>' +
       (cls.length ? cls.map(function (c) {
         var C = RECAP[c], tous = elevesDe(c).slice(); Object.keys(C.el).forEach(function (n) { if (tous.indexOf(n) < 0) tous.push(n); });
         tous.sort(function (x, y) { var a = C.el[x] || { a: 0, r: 0 }, b = C.el[y] || { a: 0, r: 0 }; return (b.a - a.a) || (b.r - a.r) || x.localeCompare(y); });
-        return '<details><summary><b>' + esc(c) + "</b> · " + C.cours + " cours pointés</summary><table class=\"pr-tab\"><tr><th>Élève</th><th>Absences</th><th>Retards</th></tr>" + tous.map(function (n) { var x = C.el[n] || { a: 0, r: 0 }; return "<tr" + (x.a >= 3 ? ' class="pr-alerte"' : "") + "><td>" + esc(n) + "</td><td>" + x.a + "</td><td>" + x.r + "</td></tr>"; }).join("") + "</table></details>";
+        return '<details><summary><b>' + esc(c) + "</b>, " + C.cours + " cours pointé" + (C.cours > 1 ? "s" : "") + "</summary><table class=\"pr-tab\"><tr><th>Élève</th><th>Absences</th><th>Retards</th></tr>" + tous.map(function (n) { var x = C.el[n] || { a: 0, r: 0 }; return "<tr" + (x.a >= 3 ? ' class="pr-alerte"' : "") + "><td>" + esc(n) + "</td><td>" + x.a + "</td><td>" + x.r + "</td></tr>"; }).join("") + "</table></details>";
       }).join("") : '<p class="note">Aucune présence prise pour l\'instant.</p>') + '<p class="note">En rouge : 3 absences ou plus.</p></div>';
     presences();
   }
@@ -204,7 +243,7 @@
     }
     var faits = window.PlanClasse && j.plans !== false ? await PlanClasse.plansParDefaut() : [];
     await charger(); coursDuJour(); grille(); editeur(); editeurSans();
-    prInfo = '<div class="pr-cours"><p><b>C\'est chargé.</b> ' + esc(cf.resume) + (faits.length ? ". Plans créés : " + esc(faits.join(", ")) : "") + '.</p><div class="pr-actions"><button class="petit-bouton" data-prinfo="1">OK</button></div></div>';
+    prInfo = '<div class="pr-bloc"><p><b>C\'est chargé.</b> ' + esc(cf.resume) + (faits.length ? ". Plans créés : " + esc(faits.join(", ")) : "") + '.</p><div class="pr-actions"><button class="petit-bouton" data-prinfo="1">OK</button></div></div>';
     presences();
   }
   function brancherPres() {
@@ -251,8 +290,26 @@
       if ((t = e.target.closest(".pr-el"))) {
         var n = t.dataset.nom, ia = P.a.indexOf(n), ir = P.r.indexOf(n);
         if (ia < 0 && ir < 0) P.a.push(n); else if (ia >= 0) { P.a.splice(ia, 1); P.r.push(n); } else P.r.splice(ir, 1);
-        P.fait = true; ecrirePres(); presences();
+        P.fait = true;
+        var avant = {}; box.querySelectorAll(".pr-compte [data-n]").forEach(function (b) { avant[b.dataset.n] = b.textContent; });
+        ecrirePres(); presences(); rebond(n, avant);
       }
+    });
+    // Ligne du temps : je touche un cours, la fiche et les présences suivent
+    $("#cours-jour").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-jl]"); if (!b || b.dataset.jl === prCle) return;
+      prCle = b.dataset.jl;
+      $("#cours-jour").querySelectorAll("[data-jl]").forEach(function (q) { q.setAttribute("aria-pressed", q === b); }); // les blocs glissent, puis la fiche change
+      setTimeout(function () { coursDuJour(); presences(); var nb = $('#cours-jour [data-jl="' + prCle + '"]'); if (nb) nb.focus({ preventScroll: true }); }, MesOutils.bouge() ? 200 : 0);
+    });
+  }
+  /* Petit retour quand je touche un nom : sa case répond, et seul le chiffre qui a changé bouge */
+  function rebond(nom, avant) {
+    if (!MesOutils.bouge()) return;
+    var el = Array.from(document.querySelectorAll("#presences .pr-el")).filter(function (x) { return x.dataset.nom === nom; })[0];
+    if (el) el.querySelector(".pr-m").animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.12)", opacity: 1, offset: .6 }, { transform: "none" }], { duration: 240, easing: "ease-out" });
+    document.querySelectorAll("#presences .pr-compte [data-n]").forEach(function (b) {
+      if (avant[b.dataset.n] !== b.textContent) b.animate([{ transform: "translateY(-.5em)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "ease-out" });
     });
   }
 
@@ -260,7 +317,7 @@
   /* ---------- Mon horaire en grille, comme dans mon Suivi (semaines S1 → S14, périodes P1 → P9) ---------- */
   var PERS = [["08:15", "09:05"], ["09:05", "09:55"], ["10:10", "11:00"], ["11:00", "11:50"], ["11:50", "12:40"], ["12:40", "13:30"], ["13:30", "14:20"], ["14:20", "15:10"], ["15:10", "15:55"]];
   var WK = ["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29", "2027-04-05", "2027-04-12", "2027-04-19"];
-  var MATC = { FHGS: ["#c95b7a", "#fff"], FES: ["#5b7bc4", "#fff"], DASPA: ["#e3a05a", "#2a1f35"] };
+  var MATC = { FHGS: ["var(--fhgs)", "#fff"], FES: ["var(--fes)", "#fff"], DASPA: ["var(--daspa)", "#2b1c06"] };
   var HJ = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], semG = null;
   function persDe(debut) { return PERS.findIndex(function (q) { return q[0] <= debut && debut < q[1]; }); }
   function semaineDuJour() { var k = iso(aujourdhui()), r = 0; WK.forEach(function (w, i) { if (k >= w) r = i; }); return r; }
@@ -270,11 +327,11 @@
     var lundi = new Date(WK[semG] + "T00:00:00"), jours = [1, 2, 3, 4, 5].map(function (j) { var d = new Date(lundi); d.setDate(d.getDate() + j - 1); return d; });
     $("#h-sem").innerHTML = WK.map(function (w, i) { return '<button role="tab" data-sem="' + i + '" class="' + (i === semG ? "on" : "") + (i === sNow && auj >= WK[0] && auj <= CAL.fin ? " auj" : "") + '" aria-selected="' + (i === semG) + '">S' + (i + 1) + "</button>"; }).join("");
     var ven = jours[4];
-    $("#h-titre").textContent = "Semaine " + (semG + 1) + " · du " + jjmm(jours[0]) + " au " + jjmm(ven);
+    $("#h-titre").textContent = "Semaine " + (semG + 1) + ", du " + jours[0].getDate() + (jours[0].getMonth() !== ven.getMonth() ? " " + jours[0].toLocaleDateString("fr-BE", { month: "long" }) : "") + " au " + ven.getDate() + " " + ven.toLocaleDateString("fr-BE", { month: "long" });
     var maintenant = new Date(), hm = String(maintenant.getHours()).padStart(2, "0") + ":" + String(maintenant.getMinutes()).padStart(2, "0");
     var h = '<tr><th class="ph"></th>' + jours.map(function (d, k) {
       var m = sansCours(d), a = iso(d) === auj;
-      return '<th class="' + (a ? "auj" : "") + '">' + HJ[k] + "<small>" + jjmm(d) + (a ? " · aujourd'hui" : "") + (m ? " · " + esc(m) : "") + "</small></th>";
+      return '<th class="' + (a ? "auj" : "") + '">' + HJ[k] + "<small>" + jjmm(d) + (a ? ", aujourd'hui" : "") + "</small></th>";
     }).join("") + "</tr>";
     PERS.forEach(function (q, p) {
       h += '<tr><td class="ph"><b>P' + (p + 1) + "</b>" + q[0] + "–" + q[1] + "</td>";
@@ -286,7 +343,7 @@
         }
         var c = HORAIRE.filter(function (x) { return x.jour === k + 1 && persDe(x.debut) === p; })[0];
         if (!c) { h += '<td><div class="gc' + cl + '"></div></td>'; return; }
-        var col = MATC[c.matiere] || MATC[c.classe] || ["#8b87a6", "#fff"], now = a && hm >= q[0] && hm < q[1];
+        var col = couleurCours(c), now = a && hm >= q[0] && hm < q[1];
         h += '<td><div class="gc full' + cl + (now ? " maintenant" : "") + '" style="--gcol:' + col[0] + ";--gtx:" + col[1] + '"><b>' + etiquette(c) + "</b>" + (c.local ? '<span class="gn">local ' + esc(c.local) + "</span>" : "") + "</div></td>";
       });
       h += "</tr>";
@@ -414,7 +471,7 @@
         if (jc.listes) parts.push(Object.keys(jc.listes).map(function (k) { return k + " (" + jc.listes[k].length + ")"; }).join(", "));
         if (jc.profils) parts.push("repères pour " + Object.keys(jc.profils).join(", "));
         if (jc.plans !== false) parts.push("un plan de classe par classe");
-        prConfig = { data: jc, resume: parts.join(" · ") }; presences(); $("#presences").scrollIntoView({ block: "start" });
+        prConfig = { data: jc, resume: parts.join(", ") }; presences(); $("#presences").scrollIntoView({ block: "start" });
       } catch (e) {}
       history.replaceState(null, "", location.pathname + location.search);
     }

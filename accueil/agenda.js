@@ -14,7 +14,7 @@
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   var COUL = { noir: null, rouge: "#dc2626", bleu: "#2563eb", vert: "#16a34a" }; // noir = couleur de l'encre du thème (lisible la nuit)
-  var LIGNE = 36, MIN_LIGNES = 14;
+  var LIGNE = 36, MIN_LIGNES = 9;
   var jour, page = vide(), pleins = {}, HORAIRE = [], CAL = { debut: "2027-01-04", fin: "2027-04-23", sansCours: [] };
   var mode = "clavier", couleur = "noir", epais = 0, gomme = false, stylo = false, minuterie = 0;
 
@@ -72,14 +72,14 @@
   }
   function cours() {
     var r = coursDe(jour), box = $("#ag-cours");
-    if (r.motif) { var mc = MesOutils.couleurMotif(r.motif); box.innerHTML = '<span class="ag-c" style="background:' + mc[0] + ";color:" + mc[1] + '"><b>' + esc(r.motif) + "</b> · pas de cours</span>"; return; }
+    if (r.motif) { var mc = MesOutils.couleurMotif(r.motif); box.innerHTML = '<span class="ag-c motif" style="background:' + mc[0] + ";color:" + mc[1] + '"><b>' + esc(r.motif) + "</b>, pas de cours</span>"; return; }
     box.innerHTML = r.L.map(function (c) { return '<span class="ag-c"><b>' + esc(c.debut) + "</b> " + esc(c.classe) + (c.matiere ? " " + esc(c.matiere) : "") + (c.local ? ' <span class="loc">' + esc(c.local) + "</span>" : "") + "</span>"; }).join("");
   }
   function taches() {
     var box = $("#ag-taches");
     box.innerHTML = page.taches.map(function (t, i) {
       return '<li class="' + (t.fait ? "fait" : "") + '"><label><input type="checkbox" data-i="' + i + '"' + (t.fait ? " checked" : "") + "><span>" + esc(t.t) + "</span></label>" +
-        (t.fait ? "" : '<button class="ag-mini" data-dem="' + i + '" title="Reporter à demain">→ demain</button>') +
+        (t.fait ? "" : '<button class="ag-mini" data-dem="' + i + '" title="Reporter à demain">Reporter à demain</button>') +
         '<button class="ag-mini" data-suppr="' + i + '" title="Supprimer" aria-label="Supprimer">✕</button></li>';
     }).join("");
   }
@@ -149,9 +149,9 @@
 
   /* ---------- construction ---------- */
   function construire() {
-    var box = document.createElement("section"); box.className = "carte"; box.id = "agenda";
+    var box = document.createElement("section"); box.className = "section"; box.id = "agenda";
     box.innerHTML =
-      '<div class="ag-tete"><h2>Mon agenda</h2><span class="ag-etat" id="ag-etat" aria-live="polite"></span></div>' +
+      '<div class="s-titre"><h2>Mon agenda</h2><span class="ag-etat" id="ag-etat" aria-live="polite"></span></div><div>' +
       '<div class="ag-nav">' +
       '<button class="ag-fl" id="ag-prec" title="Jour précédent" aria-label="Jour précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg></button>' +
       '<label class="ag-quand"><span id="ag-date"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="ag-choix" aria-label="Choisir un jour"></label>' +
@@ -165,8 +165,8 @@
       '<div class="ag-seg"><button data-mode="clavier">Clavier</button><button data-mode="stylo">À la main</button></div>' +
       '<span class="ag-main">' + Object.keys(COUL).map(function (c) { return '<button class="ag-coul" data-coul="' + c + '" title="' + c + '" aria-label="Encre ' + c + '" style="--k:' + (COUL[c] || "var(--encre)") + '"></button>'; }).join("") +
       '<button class="ag-mini" id="ag-epais">Fin</button><button class="ag-mini" id="ag-gomme">Gomme</button><button class="ag-mini" id="ag-annul" title="Annuler le dernier trait">↶</button><button class="ag-mini" id="ag-vider">Effacer l\'écriture</button></span></div>' +
-      '<div class="ag-page" id="ag-page"><textarea id="ag-texte" spellcheck="true" aria-label="Mes notes du jour" placeholder="Mes notes du jour…"></textarea><canvas id="ag-dessin"></canvas></div>';
-    var ref = $(".tuiles") || $("#cours-jour"); ref.parentNode.insertBefore(box, ref.nextSibling); // sous « Mes outils »
+      '<div class="ag-page" id="ag-page"><textarea id="ag-texte" spellcheck="true" aria-label="Mes notes du jour" placeholder="Mes notes du jour…"></textarea><canvas id="ag-dessin"></canvas></div></div>';
+    var ref = $("#presences"); ref.parentNode.insertBefore(box, ref.nextSibling); // sous les présences
     cv = $("#ag-dessin"); cx = cv.getContext("2d"); brancherDessin();
 
     $("#ag-prec").onclick = function () { aller(plus(jour, -1)); };

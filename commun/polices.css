@@ -1,0 +1,5 @@
+/* Polices de Mes outils : Fira Sans (texte) et Fira Sans Condensed (titres, codes de classe). Licence OFL, fichiers sur le site : marche sans wifi. */
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url("/commun/fonts/fira-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url("/commun/fonts/fira-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-weight: 600 700; font-display: swap; src: url("/commun/fonts/fira-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 600 700; font-display: swap; src: url("/commun/fonts/fira-sans-condensed-latin-600-normal.woff2") format("woff2"); }

@@ -1,7 +1,7 @@
 /* ==========================================================
    Mes outils – script commun
-   1. mode jour / nuit (même réglage que mes autres outils : « stageM1-mode »)
-   2. barre du bas (Aujourd'hui · DASPA · Suivi · Leçons · Mémoire)
+   1. mode jour / nuit (même réglage que mes autres outils : « stageM1-mode ») et teinte (vert tableau ou prune)
+   2. barre de mes outils (en bas, ou à gauche sur écran large)
    3. hors ligne (service worker du site)
    Chaque page met <html data-outil="…"> pour dire où je suis.
    ========================================================== */
@@ -14,6 +14,12 @@
 
   /* ---------- 1. Jour / nuit ---------- */
   try { var m = localStorage.getItem("stageM1-mode"); if (m === "light" || m === "dark") R.dataset.mode = m; } catch (e) {}
+  try { if (localStorage.getItem("mesoutils-teinte") === "prune") R.dataset.teinte = "prune"; } catch (e) {}
+  // Le bandeau de l'iPad (heure, batterie) prend la couleur du fond
+  function majBandeau() {
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = getComputedStyle(R).getPropertyValue("--fond").trim() || "#f1f5f1";
+  }
   function estSombre() { return R.dataset.mode ? R.dataset.mode === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
   function majInterrupteur(sw) {
     var d = estSombre();
@@ -21,6 +27,14 @@
     sw.setAttribute("aria-label", d ? "Passer en mode jour" : "Passer en mode nuit");
   }
   window.MesOutils = window.MesOutils || {};
+  MesOutils.teinte = function (t) {
+    if (t === undefined) return R.dataset.teinte || "tableau";
+    if (t === "prune") R.dataset.teinte = "prune"; else delete R.dataset.teinte;
+    try { localStorage.setItem("mesoutils-teinte", t); } catch (e) {}
+    majBandeau();
+  };
+  /* Mouvement : false si l'iPad est réglé sur « Réduire les animations » */
+  MesOutils.bouge = function () { return !matchMedia("(prefers-reduced-motion: reduce)").matches && !!Element.prototype.animate; };
   // Remplace <button class="sw" data-interrupteur></button> par l'interrupteur
   MesOutils.interrupteur = function (sw) {
     sw.setAttribute("role", "switch");
@@ -32,7 +46,7 @@
       var m = estSombre() ? "light" : "dark";
       R.dataset.mode = m;
       try { localStorage.setItem("stageM1-mode", m); } catch (e) {}
-      majInterrupteur(sw);
+      majInterrupteur(sw); majBandeau();
     });
   };
 
@@ -67,11 +81,11 @@
     return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONES[nom] || "") + "</svg>";
   };
   var OUTILS = [
-    { id: "aujourdhui", nom: "Aujourd'hui", lien: "/accueil/", c: "var(--c-aujourdhui)" },
-    { id: "daspa", nom: "DASPA", lien: "/daspa/", c: "var(--c-daspa)" },
-    { id: "suivi", nom: "Suivi", lien: "/suivi/", c: "var(--c-suivi)" },
-    { id: "lecons", nom: "Leçons", lien: "/lecons/", c: "var(--c-lecons)" },
-    { id: "memoire", nom: "Mémoire", lien: "/memoire/", c: "var(--c-memoire)" }
+    { id: "aujourdhui", nom: "Aujourd'hui", lien: "/accueil/" },
+    { id: "lecons", nom: "Leçons", lien: "/lecons/" },
+    { id: "suivi", nom: "Suivi", lien: "/suivi/" },
+    { id: "memoire", nom: "Mémoire", lien: "/memoire/" },
+    { id: "daspa", nom: "DASPA", lien: "/daspa/" }
   ];
   MesOutils.OUTILS = OUTILS;
   function barre() {
@@ -81,7 +95,6 @@
     OUTILS.forEach(function (o) {
       var a = document.createElement("a");
       a.href = o.lien;
-      a.style.setProperty("--a", o.c);
       if (R.dataset.outil === o.id) a.setAttribute("aria-current", "page");
       a.innerHTML = MesOutils.icone(o.id) + "<span>" + o.nom + "</span>";
       nav.appendChild(a);
@@ -90,7 +103,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    barre();
+    barre(); majBandeau();
     document.querySelectorAll("[data-icone]").forEach(function (el) { el.innerHTML = MesOutils.icone(el.dataset.icone); });
     document.querySelectorAll("[data-interrupteur]").forEach(MesOutils.interrupteur);
   });

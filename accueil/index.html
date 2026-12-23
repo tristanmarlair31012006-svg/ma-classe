@@ -7,13 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes outils">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f4f1f8">
+<meta name="theme-color" content="#f1f5f1">
 <title>Aujourd'hui – Mes outils</title>
 <!-- Même manifest partout : si j'ajoute n'importe quelle page à l'écran d'accueil, j'obtiens l'icône « Mes outils » -->
 <link rel="manifest" href="/accueil/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/commun/apple-touch-icon.png">
 <link rel="icon" href="/commun/icone-192.png">
-<link rel="stylesheet" href="/commun/lexend.css">
+<link rel="stylesheet" href="/commun/polices.css">
 <link rel="stylesheet" href="/commun/outils.css">
 <script src="/commun/outils.js"></script>
 <script src="/commun/sauvegarde.js"></script>
@@ -25,37 +25,35 @@
 <body>
 <main class="page">
   <div class="entete">
-    <h1>Aujourd'hui</h1>
+    <h1 id="titre-jour">Aujourd'hui</h1>
     <button class="sw" data-interrupteur></button>
   </div>
   <p class="sous" id="date"></p>
 
-  <!-- Mes trois outils -->
-  <div class="carte" id="cours-jour">
-    <h2>Mes cours du jour</h2>
-    <p class="note">Je lis mon horaire…</p>
-  </div>
+  <!-- Ma journée en ligne du temps : je touche un cours, tout ce qui suit parle de ce cours -->
+  <section class="section" id="s-cours">
+    <div class="s-titre"><h2>Mes cours</h2></div>
+    <div id="cours-jour"><p class="note">Je lis mon horaire…</p></div>
+  </section>
 
-  <h2 class="etiquette">Mes outils</h2>
-  <div class="tuiles">
-    <a class="tuile" href="/daspa/" style="--c: var(--c-daspa)"><span class="pic" data-icone="daspa"></span><span><b>Ma classe DASPA</b><p>L'appli de la classe, en mode prof</p></span></a>
-    <a class="tuile" href="/suivi/" style="--c: var(--c-suivi)"><span class="pic" data-icone="suivi"></span><span><b>Suivi de stage</b><p>Compétences, bilans, traces</p></span></a>
-    <a class="tuile" href="/lecons/" style="--c: var(--c-lecons)"><span class="pic" data-icone="lecons"></span><span><b>Leçons au tableau</b><p>Projeter et révéler les réponses</p></span></a>
-    <a class="tuile" href="/memoire/" style="--c: var(--c-memoire)"><span class="pic" data-icone="memoire"></span><span><b>Mémoire</b><p>Planning, tâches, échéances</p></span></a>
-  </div>
+  <!-- Présences : le cours choisi sur la ligne du temps -->
+  <section class="section" id="presences"></section>
 
-  <!-- Mon horaire : encodé une fois, il sert à « Mes cours du jour » -->
-  <div class="carte" id="h-carte" style="margin-top:36px">
-    <div class="h-tete"><h2>Mon horaire</h2><a class="petit-bouton" href="/suivi/#hrs">Ouvrir dans mon Suivi</a></div>
+  <!-- Mon agenda est ajouté ici par agenda.js -->
+
+  <!-- Mon horaire : encodé une fois, il sert à « Mes cours » -->
+  <section class="section" id="h-carte">
+    <div class="s-titre"><h2>Mon horaire</h2><a class="petit-bouton" href="/suivi/#hrs">Ouvrir le Suivi</a></div>
+    <div>
     <div class="wkseg" id="h-sem" role="tablist" aria-label="Semaines de stage"></div>
     <h3 class="h-titre" id="h-titre"></h3>
     <div class="h-scroll"><table class="hg" id="h-grille"></table></div>
-    <div class="gleg"><span><i style="background:#c95b7a"></i>FHGS</span><span><i style="background:#5b7bc4"></i>FES</span><span><i style="background:#e3a05a"></i>DASPA</span><span><i class="g-auj"></i>Aujourd'hui</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
+    <div class="gleg"><span><i style="background:var(--fhgs)"></i>FHGS</span><span><i style="background:var(--fes)"></i>FES</span><span><i style="background:var(--daspa)"></i>DASPA</span><span id="h-leg-motifs" class="h-leg-motifs"></span></div>
   <details id="horaire">
     <summary><h3>Modifier mon horaire</h3></summary>
     <p class="note">Une ligne par cours de la semaine. Les classes viennent de Leçons au tableau.</p>
     <div id="horaire-liste"></div>
-    <div class="boutons"><button class="bouton alt" id="h-ajouter">+ Ajouter un cours</button><button class="bouton alt" id="h-coller">Coller mon horaire</button></div>
+    <div class="boutons"><button class="bouton alt" id="h-ajouter">Ajouter un cours</button><button class="bouton alt" id="h-coller">Coller mon horaire</button></div>
     <div id="coller" hidden>
       <p class="note">Je colle ici le texte de mon horaire (celui que Claude m'a donné), puis je touche Charger.</p>
       <textarea id="coller-texte" rows="5" spellcheck="false" aria-label="Texte de mon horaire"></textarea>
@@ -64,190 +62,221 @@
     <h3 class="sous-titre">Jours sans cours</h3>
     <p class="note">Formations, voyage, conseils de classe : ces jours-là, mon horaire ne s'affiche pas.</p>
     <div id="sans-liste"></div>
-    <div class="boutons"><button class="bouton alt" id="s-ajouter">+ Ajouter un jour sans cours</button></div>
+    <div class="boutons"><button class="bouton alt" id="s-ajouter">Ajouter un jour sans cours</button></div>
     <p class="note" id="horaire-etat" aria-live="polite"></p>
   </details>
-  </div>
-
-  <!-- Présences du jour : sous l'horaire -->
-  <div class="carte" id="presences" style="margin-top:16px"></div>
+    </div>
+  </section>
 
   <!-- Sauvegarde et synchro iPad ↔ Mac -->
-  <div class="carte" style="margin-top:16px">
-    <h2>Sauvegarde et synchro</h2>
-    <p class="note" id="sauv-info">Mes données restent sur cet appareil. Pour les passer sur l'autre, j'exporte ici et j'importe là-bas.</p>
+  <section class="section" id="sauvegarde">
+    <div class="s-titre"><h2>Sauvegarde</h2></div>
+    <div class="s-texte">
+    <p id="sauv-info">Mes données restent sur cet appareil.</p>
     <div class="boutons">
       <button class="bouton" id="b-export">Exporter tout</button>
       <label class="bouton alt">Importer une sauvegarde<input type="file" id="f-import" accept=".json,application/json" hidden></label>
     </div>
     <p class="note" id="sauv-etat" aria-live="polite"></p>
-    <p class="note">Le fichier contient les prénoms et les notes de mes élèves : je le garde dans un endroit privé (iCloud Drive, mon OneDrive), jamais dans un dossier partagé.</p>
-    <p class="note">Mac → iPad : « Exporter tout » sur le Mac, puis « Importer une sauvegarde » sur l'iPad, <b>depuis l'icône Mes outils</b> (Safari et l'icône n'ont pas les mêmes données). Les classes, élèves, présences et profils des deux appareils sont réunis.</p>
+    <p class="note">Pour passer du Mac à l'iPad, je touche « Exporter tout » sur le Mac, puis « Importer une sauvegarde » sur l'iPad, <b>depuis l'icône Mes outils</b> (Safari et l'icône n'ont pas les mêmes données). Les classes, élèves, présences et profils des deux appareils sont réunis.</p>
+    <p class="note">Le fichier contient les prénoms et les notes de mes élèves. Je le garde dans un endroit privé (iCloud Drive, mon OneDrive), jamais dans un dossier partagé.</p>
     <details class="note"><summary>J'ai reçu un lien de configuration (horaire, listes, plans)</summary>
       <p>Sur l'iPad, un lien ouvert depuis Messages ou Mail part dans Safari, pas dans l'icône Mes outils. Je copie le lien, puis je le colle ici.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lien-config" type="url" placeholder="Coller le lien ici" style="flex:1;min-width:200px;min-height:44px;border-radius:10px;border:1px solid var(--trait);padding:0 10px;font:15px 'Lexend',system-ui,sans-serif"><button class="bouton" id="b-lien-config">Ouvrir</button></div>
+      <div class="lien-config"><input id="lien-config" type="url" placeholder="Coller le lien ici" aria-label="Lien de configuration"><button class="bouton" id="b-lien-config">Ouvrir</button></div>
     </details>
-    <p class="note" id="version-app"></p>
-  </div>
+    </div>
+  </section>
+
+  <section class="section" id="apparence">
+    <div class="s-titre"><h2>Apparence</h2></div>
+    <div>
+      <div class="teintes" role="group" aria-label="Couleur de mes outils">
+        <button class="teinte" data-teinte-choix="tableau"><i style="background:#173a2f"></i>Vert tableau</button>
+        <button class="teinte" data-teinte-choix="prune"><i style="background:#35204a"></i>Prune</button>
+      </div>
+      <p class="note" id="version-app"></p>
+    </div>
+  </section>
 </main>
+<script>
+  /* Couleur de mes outils : vert tableau ou prune */
+  (function () {
+    var B = document.querySelectorAll("[data-teinte-choix]");
+    function maj() { B.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.teinteChoix === MesOutils.teinte()); }); }
+    B.forEach(function (b) { b.addEventListener("click", function () { MesOutils.teinte(b.dataset.teinteChoix); maj(); }); }); maj();
+  })();
+</script>
 <script>document.getElementById("b-lien-config").addEventListener("click",function(){var v=document.getElementById("lien-config").value.trim(),i=v.indexOf("#");if(i<0)return;location.hash=v.slice(i);location.reload();});</script>
-<script>fetch("/sw.js",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/VERSION = "([^"]+)"/.exec(t);if(m)document.getElementById("version-app").textContent="Version de l'appli : "+m[1]}).catch(function(){});</script>
+<script>fetch("/sw.js",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/VERSION = "([^"]+)"/.exec(t);if(m)document.getElementById("version-app").textContent="Version de l'appli\u00a0: "+m[1]}).catch(function(){});</script>
 
 <style>
-  .etiquette { margin: 36px 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
-  .sous b { color: var(--encre); font-weight: 600; }
-  .boutons { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 8px; }
-  .bouton { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: var(--mauve); color: #fff; font: 600 16px/1.2 "Lexend", system-ui, sans-serif; cursor: pointer; }
-  .bouton.alt { background: var(--panneau); color: var(--encre); border: 1px solid var(--trait); }
-  .rappel { color: #b45309; font-weight: 600; }
-  :root[data-mode="dark"] .rappel { color: #f6b26b; }
-  @media (prefers-color-scheme: dark) { :root:not([data-mode="light"]) .rappel { color: #f6b26b; } }
-  /* Mes cours du jour */
-  .cours { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--trait); }
-  .cours .heure { font-weight: 700; font-size: 17px; line-height: 1.1; }
-  .cours .heure span { display: block; font-weight: 400; font-size: 13px; color: var(--gris); }
-  .cours .quoi b { font-size: 18px; }
-  .cours .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
-  .cours.fini { opacity: .6; }
-  .cours:first-of-type { border-top: 0; }
-  .cours.en-cours { box-shadow: inset 3px 0 0 var(--c-aujourdhui); padding-left: 12px; }
-  .badge { font-size: 13px; font-weight: 600; color: var(--c-aujourdhui); margin-left: 4px; }
-  :root[data-mode="dark"] .badge { color: #7cc4ef; }
-  .petit-bouton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 600 15px/1.2 "Lexend", system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-  .pr-cours { border-top: 1px solid var(--trait); padding: 14px 0 6px; }
-  .pr-cours:first-of-type { border-top: 0; }
-  .pr-tab { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 15px; }
-  .pr-tab th, .pr-tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--trait); }
-  .pr-tab td + td, .pr-tab th + th { text-align: center; width: 90px; }
-  .pr-tab .pr-alerte td { color: #b42323; font-weight: 600; }
-  #presences details > summary { cursor: pointer; padding: 8px 0; min-height: 32px; }
-  .pr-tete { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
-  .pr-tete b { font-size: 16px; }
-  .pr-compte { margin-left: auto; font-size: 14px; color: var(--gris); }
-  .pr-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-  .pr-el { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #86b99a; background: #e8f4ec; color: #1f4a30; font: 600 15px/1.2 "Lexend", system-ui, sans-serif; text-align: left; cursor: pointer; }
-  .pr-el[data-e="a"] { border-color: #d98a8a; background: #fbe9e9; color: #7a2323; }
-  .pr-el[data-e="r"] { border-color: #e0b36a; background: #fdf1dc; color: #6b4608; }
-  .pr-el .pr-m { font-size: 13px; font-weight: 700; white-space: nowrap; }
-  .pr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .pr-coller textarea { width: 100%; box-sizing: border-box; margin: 8px 0; font: 15px/1.4 "Lexend", system-ui, sans-serif; }
-  .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-  .pr-chips .petit-bouton.on { background: var(--encre); color: var(--panneau); border-color: var(--encre); }
-  .petit-bouton.plein { background: var(--encre); border-color: var(--encre); color: var(--panneau); }
-  .petit-bouton svg { width: 18px; height: 18px; margin-right: 6px; }
-  .a-noter { margin: 16px 0 4px; font-size: 16px; }
-  @media (max-width: 560px) { .cours { grid-template-columns: 56px minmax(0, 1fr); } .cours .actions { grid-column: 1 / -1; justify-content: flex-start; } }
-  /* Mon agenda */
-  #agenda { margin-top: 36px; }
-  .ag-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .ag-tete h2 { margin: 0; }
-  .ag-etat { color: var(--gris); font-size: 13px; }
-  .ag-nav { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; flex-wrap: wrap; }
-  .ag-fl { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); display: grid; place-items: center; cursor: pointer; flex: none; }
+  /* ---------- Ma journée en ligne du temps ---------- */
+  .jl { position: relative; }
+  .jl-piste { position: relative; height: 104px; border-bottom: 3px solid var(--encre); }
+  .jl-bloc {
+    position: absolute; top: 0; bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px;
+    padding: 9px 10px 8px; border: 0; border-radius: var(--r); background: var(--c); color: var(--t); text-align: left; overflow: hidden;
+    transition: top .22s cubic-bezier(.3, .7, .2, 1);
+  }
+  .jl-bloc b { font: 600 27px/1 var(--police-titre); white-space: nowrap; }
+  .jl-bloc b.long { font-size: 21px; line-height: 1.25; }
+  .jl-bloc span { font-size: 15px; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+  .jl-bloc .jl-etat { margin-top: auto; font-size: 14px; }
+  .jl.choix .jl-bloc:not([aria-pressed="true"]) { top: 20px; }
+  .jl-bloc[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--craie); }
+  .jl-heures { position: relative; height: 30px; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .jl-heures span { position: absolute; top: 8px; transform: translateX(-50%); white-space: nowrap; }
+  .jl-heures span::before { content: ""; position: absolute; left: 50%; top: -11px; width: 2px; height: 8px; background: var(--encre); }
+  .jl-heures span:first-child { transform: none; } .jl-heures span:first-child::before { left: 0; }
+  .jl-heures span:last-child { transform: translateX(-100%); } .jl-heures span:last-child::before { left: auto; right: 0; }
+  .jl-now { position: absolute; top: -8px; bottom: -3px; width: 4px; margin-left: -2px; background: var(--craie); box-shadow: 0 0 0 1px var(--encre); z-index: 2; pointer-events: none; }
+  .jl-motif { position: absolute; inset: 0 0 10px; display: grid; place-items: center; border-radius: var(--r); background: var(--c); color: var(--t); font: 600 27px/1 var(--police-titre); }
+
+  .jc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
+  .jc p { margin: 0; font-size: 18px; flex: 1 1 280px; }
+  .jc p b { font-weight: 600; }
+  .jc-act { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jc-act .note { align-self: center; }
+  .a-noter { margin: 28px 0 10px; font-size: 21px; line-height: 1.2; }
+  .an-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+  .an-liste .petit-bouton b { font-weight: 600; } .an-liste .petit-bouton span { color: var(--gris); font-weight: 400; }
+  .apercu { margin: 0 0 16px; font-size: 18px; }
+
+  @media (max-width: 699px) { /* téléphone : la ligne du temps devient verticale */
+    .jl-piste { height: auto; border: 0; border-left: 3px solid var(--encre); padding-left: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .jl-bloc { position: relative; left: auto !important; width: auto !important; bottom: auto; flex-direction: row; align-items: baseline; gap: 10px; min-height: 52px; padding: 12px 14px; }
+    .jl-bloc::before { content: attr(data-h); order: 3; margin-left: auto; font-variant-numeric: tabular-nums; }
+    .jl-bloc .jl-etat { margin: 0; }
+    .jl.choix .jl-bloc:not([aria-pressed="true"]) { top: 0; }
+    .jl-bloc[aria-pressed="true"]::after { right: auto; top: 0; width: 6px; height: auto; }
+    .jl-heures, .jl-now { display: none; }
+    .jl-motif { position: static; min-height: 64px; }
+  }
+
+  /* ---------- Présences : un registre, seules les exceptions prennent de la couleur ---------- */
+  .pr-tete { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 12px; }
+  .pr-tete > b { font: 600 24px/1.1 var(--police-titre); }
+  .pr-compte { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .pr-compte b { display: inline-block; font-weight: 600; }
+  .pr-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); margin: 0 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--trait); border-left: 1px solid var(--trait); }
+  .pr-liste li { border-right: 1px solid var(--trait); border-bottom: 1px solid var(--trait); background: var(--panneau); }
+  .pr-el { position: relative; width: 100%; height: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border: 0; background: transparent; color: var(--encre); font: 500 16px/1.2 var(--police); text-align: left; transition: background-color .15s; }
+  .pr-el .pr-m { font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--gris); }
+  .pr-el[data-e="a"] { background: var(--absent-clair); color: var(--absent); } .pr-el[data-e="a"] .pr-m { color: var(--absent); }
+  .pr-el[data-e="r"] { background: var(--retard-clair); color: var(--retard); } .pr-el[data-e="r"] .pr-m { color: var(--retard); }
+  .pr-el:hover { background: var(--teinte); } .pr-el[data-e="a"]:hover { background: var(--absent-clair); } .pr-el[data-e="r"]:hover { background: var(--retard-clair); }
+  .pr-actions, .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .pr-chips { margin-top: 12px; }
+  .pr-bloc { border: 1px solid var(--trait); border-radius: var(--r2); background: var(--panneau); padding: 16px 18px 6px; margin-bottom: 18px; }
+  .pr-bloc p { margin: 0 0 12px; }
+  .pr-coller textarea { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--trait); border-radius: var(--r); background: var(--panneau); color: var(--encre); font: 16px/1.45 var(--police); }
+  .pr-tab { width: 100%; border-collapse: collapse; margin: 4px 0 14px; font-size: 16px; }
+  .pr-tab th, .pr-tab td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--trait); }
+  .pr-tab th { color: var(--gris); font-weight: 500; }
+  .pr-tab td + td, .pr-tab th + th { text-align: right; width: 96px; font-variant-numeric: tabular-nums; }
+  .pr-tab .pr-alerte td { color: var(--absent); font-weight: 600; }
+  #presences summary { cursor: pointer; padding: 10px 0; min-height: 44px; }
+
+  /* ---------- Mon agenda ---------- */
+  .ag-etat { color: var(--gris); font-size: 15px; }
+  .ag-nav { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+  .ag-fl { width: 48px; height: 48px; border-radius: var(--r); border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); display: grid; place-items: center; flex: none; }
   .ag-fl svg, .ag-quand svg { width: 20px; height: 20px; }
-  .ag-quand { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--trait); font-weight: 700; font-size: 18px; cursor: pointer; flex: 1 1 auto; justify-content: center; min-width: 0; }
+  .ag-quand { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px; font: 600 24px/1.1 var(--police-titre); cursor: pointer; flex: 1 1 auto; min-width: 0; }
   .ag-quand svg { color: var(--gris); flex: none; }
   .ag-quand input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; }
-  .ag-semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  .ag-j { min-height: 58px; border-radius: 12px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font: 400 12px "Lexend", system-ui, sans-serif; padding: 4px 0; }
-  .ag-j span { color: var(--gris); text-transform: capitalize; }
-  .ag-j b { font-size: 18px; font-weight: 700; }
-  .ag-j i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
-  .ag-j i.on { background: var(--accent); }
+  .ag-semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--trait); border-radius: var(--r); overflow: hidden; background: var(--panneau); }
+  .ag-j { position: relative; min-height: 62px; border: 0; border-left: 1px solid var(--trait); background: transparent; color: var(--encre); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font: 400 14px/1.25 var(--police); padding: 4px 0; }
+  .ag-j:first-child { border-left: 0; }
+  .ag-j span { color: var(--gris); } .ag-j b { font: 600 22px/1.1 var(--police-titre); }
+  .ag-j i { position: absolute; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; } .ag-j i.on { background: var(--marque); }
   .ag-j.we { background: var(--fond); }
-  .ag-j.auj { border: 2px solid var(--accent); }
-  .ag-j.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .ag-j.sel span { color: #fff; }
-  .ag-j.sel i.on { background: #fff; }
-  .ag-cours { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .ag-j.auj b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-color: var(--craie); }
+  .ag-j.sel { background: var(--marque); color: var(--sur-marque); } .ag-j.sel span { color: inherit; } .ag-j.sel i.on { background: var(--craie); }
+  .ag-cours { display: flex; gap: 6px 20px; flex-wrap: wrap; margin: 14px 0 0; }
   .ag-cours:empty { display: none; }
-  .ag-c { padding: 6px 10px; border-radius: 10px; background: var(--mauve-clair); font-size: 14px; }
-  .ag-c .loc { color: var(--gris); }
-  .ag-c.sans { background: transparent; border: 1px dashed var(--trait); color: var(--gris); }
-  .ag-st { margin: 16px 0 6px; font-size: 16px; }
+  .ag-c { font-size: 16px; } .ag-c b { font-weight: 600; font-variant-numeric: tabular-nums; } .ag-c .loc { color: var(--gris); }
+  .ag-c.motif { padding: 6px 12px; border-radius: var(--r); }
+  .ag-st { margin: 24px 0 6px; font-size: 21px; }
   .ag-taches { list-style: none; margin: 0; padding: 0; }
-  .ag-taches li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--trait); }
-  .ag-taches li:first-child { border-top: 0; }
-  .ag-taches label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; min-width: 0; font-size: 16px; }
+  .ag-taches li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--trait); } .ag-taches li:first-child { border-top: 0; }
+  .ag-taches label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 50px; cursor: pointer; min-width: 0; }
   .ag-taches label span { overflow-wrap: anywhere; }
-  .ag-taches input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+  .ag-taches input { width: 24px; height: 24px; accent-color: var(--marque); flex: none; }
   .ag-taches li.fait label span { text-decoration: line-through; color: var(--gris); }
-  .ag-ajout { display: flex; gap: 8px; margin: 8px 0 4px; }
-  .ag-ajout input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--trait); border-radius: 12px; padding: 0 12px; background: var(--panneau); color: var(--encre); font: 16px "Lexend", system-ui, sans-serif; }
-  .ag-mini { min-height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 600 14px "Lexend", system-ui, sans-serif; cursor: pointer; flex: none; }
-  .ag-mini.on { background: var(--encre); color: var(--panneau); border-color: var(--encre); }
-  .ag-mini.rouge { background: #dc2626; color: #fff; border-color: #dc2626; }
-  .ag-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 8px; }
-  .ag-seg { display: inline-flex; border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; }
-  .ag-seg button { min-height: 48px; padding: 0 16px; border: 0; background: var(--panneau); color: var(--encre); font: 600 15px "Lexend", system-ui, sans-serif; cursor: pointer; }
-  .ag-seg button.on { background: var(--accent); color: #fff; }
-  .ag-main { display: none; align-items: center; gap: 6px; flex-wrap: wrap; }
-  #agenda.stylo .ag-main { display: inline-flex; }
-  .ag-coul { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--panneau); box-shadow: 0 0 0 1px var(--trait); background: var(--k); cursor: pointer; flex: none; }
-  .ag-coul.on { box-shadow: 0 0 0 3px var(--accent); }
-  .ag-page { position: relative; border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; background-color: var(--panneau);
-    background-image: linear-gradient(to right, transparent 46px, color-mix(in srgb, #dc2626 35%, transparent) 46px 48px, transparent 48px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); }
-  .ag-page textarea { display: block; width: 100%; box-sizing: border-box; border: 0; resize: none; overflow: hidden; background: transparent; color: var(--encre); padding: 0 14px 0 60px; font: 18px/36px "Lexend", system-ui, sans-serif; outline: none; }
+  .ag-ajout { display: flex; gap: 8px; margin: 8px 0 4px; } .ag-ajout .petit-bouton { min-height: 48px; }
+  .ag-ajout input, .lien-config input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--trait); border-radius: var(--r); padding: 0 12px; background: var(--panneau); color: var(--encre); font: 17px var(--police); }
+  .ag-mini { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--trait); background: var(--panneau); color: var(--encre); font: 500 15px var(--police); flex: none; }
+  .ag-mini.on { background: var(--marque); color: var(--sur-marque); border-color: var(--marque); } .ag-mini.rouge { background: #b3372f; color: #fff; border-color: #b3372f; }
+  .ag-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 24px 0 10px; }
+  .ag-seg { display: inline-flex; border: 1px solid var(--trait); border-radius: var(--r); overflow: hidden; }
+  .ag-seg button { min-height: 46px; padding: 0 16px; border: 0; background: var(--panneau); color: var(--encre); font: 500 16px var(--police); }
+  .ag-seg button.on { background: var(--marque); color: var(--sur-marque); }
+  .ag-main { display: none; align-items: center; gap: 6px; flex-wrap: wrap; } #agenda.stylo .ag-main { display: inline-flex; }
+  .ag-coul { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--fond); box-shadow: 0 0 0 1px var(--trait); background: var(--k); flex: none; } .ag-coul.on { box-shadow: 0 0 0 3px var(--marque); }
+  .ag-page { position: relative; border: 1px solid var(--trait); border-radius: var(--r); overflow: hidden; background-color: var(--panneau);
+    background-image: linear-gradient(to right, transparent 46px, color-mix(in srgb, var(--fhgs) 45%, transparent) 46px 47px, transparent 47px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); }
+  .ag-page textarea { display: block; width: 100%; border: 0; resize: none; overflow: hidden; background: transparent; color: var(--encre); padding: 0 14px 0 60px; font: 18px/36px var(--police); outline: none; }
   .ag-page canvas { position: absolute; left: 0; top: 0; pointer-events: none; touch-action: auto; }
-  #agenda.stylo .ag-page canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
-  #agenda.stylo .ag-page textarea { pointer-events: none; }
-  @media (max-width: 560px) { .ag-j b { font-size: 16px; } .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, #dc2626 35%, transparent) 30px 32px, transparent 32px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
-  /* Mon horaire */
-  .h-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .h-tete h2 { margin: 0; }
-  .wkseg { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
-  .wkseg button { flex: none; border: 2px solid var(--trait); background: none; color: var(--encre); border-radius: 10px; padding: 0 12px; font: 600 14px "Lexend", system-ui, sans-serif; cursor: pointer; min-height: 44px; }
-  .wkseg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .wkseg button.auj:not(.on) { border-color: var(--accent); }
-  .h-titre { margin: 14px 0 4px; font-size: 16px; }
-  .h-scroll { overflow-x: auto; margin: 0 -6px; }
-  .hg { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; min-width: 640px; }
-  .hg th { font-weight: 600; font-size: 14px; text-align: center; padding: 4px 0; }
-  .hg th small { display: block; font-weight: 400; color: var(--gris); font-size: 12px; }
-  .hg th.auj { color: var(--accent); }
-  .hg th.auj small { color: var(--accent); font-weight: 600; }
-  .hg .ph { width: 84px; font-size: 12px; color: var(--gris); text-align: left; vertical-align: middle; padding: 0; }
-  .hg .ph b { display: block; color: var(--encre); font-size: 13px; }
-  .gc { min-height: 54px; height: 100%; box-sizing: border-box; border-radius: 10px; border: 1.5px dashed var(--trait); padding: 5px 8px; font: 500 12.5px/1.25 "Lexend", system-ui, sans-serif; display: flex; flex-direction: column; gap: 2px; }
-  .gc.full { border: 0; background: var(--gcol); color: var(--gtx); }
-  .gc.full b { font-size: 13.5px; }
-  .gc .gn { font-size: 11.5px; opacity: .9; overflow-wrap: anywhere; }
-  .gc.off { background: var(--fond); border-style: solid; color: var(--gris); }
-  .gc.jour-off { border: 0; background: var(--gcol); color: var(--gtx); align-items: center; justify-content: center; text-align: center; min-height: 100%; }
-  .gc.jour-off b { font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .22); }
+  #agenda.stylo .ag-page canvas { pointer-events: auto; touch-action: none; cursor: crosshair; } #agenda.stylo .ag-page textarea { pointer-events: none; }
+  .ag-page:focus-within { border-color: var(--marque); }
+
+  /* ---------- Mon horaire ---------- */
+  .wkseg { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--trait); }
+  .wkseg button { flex: 1 0 auto; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--gris); padding: 0 10px; font: 600 17px var(--police-titre); min-height: 46px; }
+  .wkseg button.on { color: var(--encre); border-bottom-color: var(--marque); } .wkseg button.auj { color: var(--encre); } .wkseg button.auj.on { border-bottom-color: var(--craie); }
+  .h-titre { margin: 18px 0 6px; font-size: 21px; }
+  .h-scroll { overflow-x: auto; margin: 0 -3px; }
+  .hg { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; min-width: 600px; }
+  .hg th { font: 600 17px/1.2 var(--police-titre); text-align: left; padding: 6px 2px 8px; vertical-align: top; }
+  .hg th small { display: block; font: 400 14px/1.3 var(--police); color: var(--gris); }
+  .hg th.auj { box-shadow: inset 0 -4px 0 var(--craie); }
+  .hg .ph { width: 92px; font-size: 14px; line-height: 1.25; color: var(--gris); text-align: left; vertical-align: middle; padding: 0; font-variant-numeric: tabular-nums; }
+  .hg .ph b { display: block; color: var(--encre); font-weight: 600; }
+  .gc { min-height: 50px; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--trait) 38%, transparent); padding: 6px 8px; font: 500 14px/1.25 var(--police); display: flex; flex-direction: column; gap: 1px; }
+  .gc.full { background: var(--gcol); color: var(--gtx); } .gc.full b { font: 600 17px/1.15 var(--police-titre); }
+  .gc .gn { overflow-wrap: anywhere; }
+  .gc.jour-off { background: var(--gcol); color: var(--gtx); align-items: center; justify-content: center; text-align: center; min-height: 100%; } .gc.jour-off b { font: 600 19px/1.15 var(--police-titre); }
   .hg td[rowspan] { height: 1px; } .hg td[rowspan] .gc { height: 100%; }
   .h-leg-motifs { display: contents; }
-  .gc.dans-auj { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-  .gc.maintenant { outline: 3px solid var(--accent); outline-offset: 1px; }
-  .gleg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--gris); margin: 8px 0 4px; }
-  .gleg i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 5px; }
-  .gleg i.g-auj { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
-  #horaire { margin-top: 14px; border-top: 1px solid var(--trait); padding-top: 12px; }
-  #horaire summary h3 { margin: 0; font-size: 16px; display: inline; }
-  #horaire summary { cursor: pointer; list-style: none; }
-  #horaire summary::-webkit-details-marker { display: none; }
-  #horaire summary { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
-  #horaire summary::after { content: "Ouvrir"; color: var(--gris); font-size: 14px; }
-  #horaire[open] summary::after { content: "Fermer"; }
+  .gc.maintenant { outline: 4px solid var(--craie); outline-offset: 0; }
+  .gleg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; color: var(--gris); margin: 12px 0 4px; }
+  .gleg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  #horaire { margin-top: 18px; border-top: 1px solid var(--trait); padding-top: 6px; }
+  #horaire summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  #horaire summary h3 { margin: 0; font-size: 21px; } #horaire summary::-webkit-details-marker { display: none; }
+  #horaire summary::after { content: "Ouvrir"; color: var(--marque); font-weight: 500; } #horaire[open] summary::after { content: "Fermer"; }
   .ligne-horaire { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr 1fr 44px; gap: 8px; margin: 8px 0; }
   .ligne-sans { display: grid; grid-template-columns: 1fr 1fr 2fr 44px; gap: 8px; margin: 8px 0; }
-  #coller-texte { width: 100%; box-sizing: border-box; border: 1px solid var(--trait); border-radius: 10px; padding: 10px; background: var(--panneau); color: var(--encre); font: 13px/1.4 ui-monospace, Menlo, monospace; }
-  .sous-titre { margin: 22px 0 4px; font-size: 16px; }
-  .ligne-horaire select, .ligne-horaire input, .ligne-sans input { min-height: 44px; min-width: 0; border: 1px solid var(--trait); border-radius: 10px; padding: 0 8px; background: var(--panneau); color: var(--encre); font: 15px "Lexend", system-ui, sans-serif; }
-  @media (max-width: 560px) { .ligne-horaire { grid-template-columns: 1fr 1fr 1fr; } .ligne-horaire [data-suppr] { grid-column: 3; } .ligne-sans { grid-template-columns: 1fr 1fr; } .ligne-sans [data-h], .ligne-sans [data-s="motif"] { grid-column: 1 / -1; } }
+  .ligne-horaire .petit-bouton, .ligne-sans .petit-bouton { padding: 0; }
+  #coller-texte { width: 100%; margin-top: 8px; border: 1px solid var(--trait); border-radius: var(--r); padding: 10px; background: var(--panneau); color: var(--encre); font: 14px/1.4 ui-monospace, Menlo, monospace; }
+  .sous-titre { margin: 26px 0 4px; font-size: 21px; }
+  .ligne-horaire select, .ligne-horaire input, .ligne-sans input { min-height: 44px; min-width: 0; border: 1px solid var(--trait); border-radius: var(--r); padding: 0 8px; background: var(--panneau); color: var(--encre); font: 16px var(--police); }
+  @media (max-width: 560px) { .ligne-horaire { grid-template-columns: 1fr 1fr 1fr; } .ligne-horaire [data-suppr] { grid-column: 3; } .ligne-sans { grid-template-columns: 1fr 1fr; } .ligne-sans [data-h], .ligne-sans [data-s="motif"] { grid-column: 1 / -1; }
+    .ag-page textarea { padding-left: 40px; } .ag-page { background-image: linear-gradient(to right, transparent 30px, color-mix(in srgb, var(--fhgs) 45%, transparent) 30px 31px, transparent 31px), repeating-linear-gradient(to bottom, transparent 0 35px, var(--trait) 35px 36px); } }
+
+  /* ---------- Sauvegarde, apparence ---------- */
+  .boutons { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .s-texte { max-width: 72ch; } .s-texte > p { margin: 0 0 10px; } .s-texte summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--marque); font-weight: 500; }
+  .lien-config { display: flex; gap: 8px; flex-wrap: wrap; } .lien-config input { min-width: 200px; }
+  .rappel { color: var(--absent); font-weight: 600; }
+  .teintes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .teinte { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 16px 0 10px; border: 1px solid var(--trait); border-radius: var(--r); background: var(--panneau); font-weight: 500; }
+  .teinte i { width: 30px; height: 30px; border-radius: 4px; } .teinte[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--marque); border-color: var(--marque); }
 </style>
 <script>
-  /* Date du jour + compte à rebours avant le stage (4 janvier → 23 avril 2027) */
+  /* Date du jour (ou ?jour=2027-01-05 pour regarder un autre jour) + compte à rebours avant le stage (4 janvier → 23 avril 2027) */
   (function () {
-    var auj = new Date(); auj.setHours(0, 0, 0, 0);
-    var d = auj.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var q = new URLSearchParams(location.search).get("jour"), auj = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? new Date(q + "T00:00:00") : new Date(); auj.setHours(0, 0, 0, 0);
+    var d = auj.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long" }).replace(" 1 ", " 1er ");
     var debut = new Date(2027, 0, 4), fin = new Date(2027, 3, 23);
     var j = Math.round((debut - auj) / 864e5), html;
-    if (j > 1) html = "Stage long dans <b>" + j + " jours</b>";
-    else if (j === 1) html = "Stage long <b>demain</b>";
-    else if (auj <= fin) html = "Stage long, <b>semaine " + Math.min(16, Math.floor((auj - debut) / 6048e5) + 1) + "</b> sur 16";
-    else html = "Stage long terminé";
-    document.getElementById("date").innerHTML = d.charAt(0).toUpperCase() + d.slice(1) + " · " + html;
+    if (j > 1) html = "Mon stage long commence dans <b>" + j + " jours</b>.";
+    else if (j === 1) html = "Mon stage long commence <b>demain</b>.";
+    else if (auj <= fin) html = "Stage long, <b>semaine " + Math.min(16, Math.floor((auj - debut) / 6048e5) + 1) + "</b> sur 16.";
+    else html = "Stage long terminé.";
+    document.getElementById("titre-jour").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+    document.getElementById("date").innerHTML = html;
   })();
 
   /* Sauvegarde : boutons + rappel si ma dernière sauvegarde date de plus d'une semaine */

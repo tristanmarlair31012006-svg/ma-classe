@@ -1,7 +1,7 @@
 /* ==========================================================
    Dans l'appli DASPA (suivi des élèves, mode prof) :
    un bouton « Mémoire » à côté de chaque remarque.
-   Il envoie l'observation dans mon Suivi (onglet « Mémoire DASPA »).
+   Il envoie l'observation dans Mémoire › Journal de terrain › Par élève.
    Seulement sur MA tablette (celle où j'ai ouvert « Mes outils »), jamais chez les élèves.
    Rien n'est envoyé en ligne : tout reste sur l'appareil.
    ========================================================== */
@@ -31,7 +31,7 @@
     var prenom = prenomDe(input.closest("tr"));
     var p = document.createElement("div");
     p.className = "panneau-memoire";
-    p.innerHTML = '<div><b>Utile pour le mémoire</b><p style="margin:6px 0 0;color:#6f6280"></p><textarea></textarea><div class="lig"><button data-x="non">Annuler</button><button class="pri" data-x="oui">Envoyer dans mon Suivi</button></div></div>';
+    p.innerHTML = '<div><b>Utile pour le mémoire</b><p style="margin:6px 0 0;color:#6f6280"></p><textarea></textarea><div class="lig"><button data-x="non">Annuler</button><button class="pri" data-x="oui">Envoyer dans mon journal</button></div></div>';
     p.querySelector("p").textContent = "Observation sur " + (prenom || "cet élève") + ". Elle reste sur cet appareil.";
     var ta = p.querySelector("textarea");
     ta.value = input.value || "";
@@ -58,7 +58,7 @@
       b.type = "button";
       b.className = "btn-memoire";
       b.textContent = "Mémoire";
-      b.title = "Utile pour le mémoire : envoyer dans mon Suivi";
+      b.title = "Utile pour le mémoire : envoyer dans mon journal de terrain";
       b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); ouvrirPanneau(input, b); });
       input.insertAdjacentElement("afterend", b);
     });

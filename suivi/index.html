@@ -895,34 +895,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-goles]');i
 // Onglet « Mémoire DASPA » : les observations envoyées depuis l'appli DASPA (« utile pour le mémoire »)
 let MEM=[];
 async function chargerMem(){try{MEM=(await MesDonnees.collection('memoire').get()).map(d=>({...(d.data()||{}),id:d.id})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){MEM=[]}}
-const memSauver=(m)=>{const o={...m};delete o.id;MesDonnees.doc('memoire/'+m.id).set(o).catch(()=>{})};
 V.mem=function(){
-  return `<h2>Mémoire DASPA</h2><p class="lead">Les observations d'élèves DASPA que j'ai marquées « utile pour le mémoire ». Elles restent sur cet appareil. L'export remplace les prénoms par É1, É2…</p>
-  <div class="row" style="margin-bottom:12px"><button class="btn" id="addmem">Ajouter une observation</button><button class="btn alt" id="exp-mem">Exporter pour le mémoire (anonyme)</button></div>
-  ${MEM.length?MEM.map(m=>`<div class="card"><div class="two"><div><label class="f">Élève (prénom)</label><input data-mem="${esc(m.id)}|prenom" value="${esc(m.prenom)}"></div><div><label class="f">Date</label><input type="date" data-mem="${esc(m.id)}|date" value="${esc(m.date)}"></div></div>
-   <label class="f">Ce que j'ai observé</label><textarea data-mem="${esc(m.id)}|texte">${esc(m.texte)}</textarea>
-   <label class="f">Ce que j'en tire pour le mémoire</label><textarea data-mem="${esc(m.id)}|analyse" placeholder="Lien avec ma question de recherche, piste, hypothèse…">${esc(m.analyse)}</textarea>
-   <div class="row" style="margin-top:10px;justify-content:space-between"><span class="note">${esc(m.source||'')}</span><button class="btn alt sm" data-delmem="${esc(m.id)}">Supprimer</button></div></div>`).join(''):'<div class="empty">Rien pour l\'instant. Dans l\'appli DASPA (suivi des élèves, mode prof), le bouton « Mémoire » à côté d\'une remarque l\'envoie ici.</div>'}`;
+  return `<h2>Mémoire DASPA</h2><p class="lead">Tout ce qui sert à mon mémoire est maintenant au même endroit, dans l'outil Mémoire.</p>
+  <div class="card"><p style="margin:0 0 14px">${MEM.length?`<b>${MEM.length}</b> observation${MEM.length>1?'s':''} d'élèves ${MEM.length>1?"m'attendent":"m'attend"} dans mon journal de terrain, sous « Par élève ».`:"Mes observations d'élèves arrivent dans mon journal de terrain, sous « Par élève »."}</p><div class="row"><a class="btn" href="/memoire/#terrain">Ouvrir mon journal de terrain</a></div></div>`;
 };
-let memT={};
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mem;if(!k)return;const[id,ch]=k.split('|');const m=MEM.find(x=>x.id===id);if(!m)return;m[ch]=e.target.value;clearTimeout(memT[id]);memT[id]=setTimeout(()=>memSauver(m),600)});
-document.addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;
-  if(t.id==='addmem'){const d=new Date();const m={id:'m'+Date.now(),t:Date.now(),date:d.toISOString().slice(0,10),prenom:'',texte:'',analyse:'',source:'Ajoutée dans le Suivi'};MEM.unshift(m);memSauver(m);rr();return}
-  if(t.dataset.delmem){const id=t.dataset.delmem;const m=MEM.find(x=>x.id===id);MEM=MEM.filter(x=>x.id!==id);MesDonnees.doc('memoire/'+id).delete().catch(()=>{});rr();
-    toast('Observation supprimée');undo={arr:{splice:(i,n,it)=>{MEM.push(it);memSauver(it);MEM.sort((a,b)=>(b.t||0)-(a.t||0))}},i:0,item:m};return}
-  if(t.id==='exp-mem'){dl('memoire-daspa-anonyme.html',memoireDoc(),t);return}
-});
-function memoireDoc(){
-  // Pseudonymes stables : É1, É2… dans l'ordre d'apparition ; les prénoms sont aussi remplacés dans les textes
-  const ps={};let n=0;[...MEM].reverse().forEach(m=>{const p=(m.prenom||'').trim();if(p&&!ps[p.toLowerCase()])ps[p.toLowerCase()]='É'+(++n)});
-  const noms=Object.keys(ps).sort((a,b)=>b.length-a.length);
-  const anon=t=>{let x=String(t||'');noms.forEach(p=>{x=x.replace(new RegExp('(^|[^\\p{L}])'+p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','giu'),(m0,a)=>a+ps[p])});return x};
-  const rows=[...MEM].sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(ps[(m.prenom||'').trim().toLowerCase()]||'–')}</td><td>${esc(anon(m.texte))}</td><td>${esc(anon(m.analyse))}</td></tr>`).join('');
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Observations DASPA – mémoire</title><style>body{font:14px/1.5 Arial,sans-serif;max-width:900px;margin:30px auto;padding:0 20px;color:#222}h1{color:#1c5141}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;vertical-align:top}th{background:#e6efe9;text-align:left}</style></head><body>
-  <h1>Observations DASPA (anonymisées)</h1><p>${MEM.length} observation(s). Les prénoms sont remplacés par des codes (É1, É2…).</p>
-  <table><tr><th>Date</th><th>Élève</th><th>Observation</th><th>Pour le mémoire</th></tr>${rows||'<tr><td colspan="4">Aucune observation.</td></tr>'}</table></body></html>`;
-}
 function render(){
   document.getElementById('nav').innerHTML=TABS.filter(t=>t[2]!=='h').map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   document.getElementById('main').innerHTML=(V[tab]||V.dash)();

@@ -115,7 +115,7 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 ## 9. Leçons (séquences)
 
 - **Choix libre** : l'onglet Leçons s'ouvre sur « Aujourd'hui, je travaille… » avec les 4 matières et « Un peu de tout » (une prochaine étape par matière).
-- **Matière** : chapitres → séquences, avec l'encadré « Déjà vu en classe » (prérequis), puis le test de fin de chapitre (verrouillé tant que les séquences ne sont pas finies).
+- **Matière** : chapitres → séquences, avec l'encadré « Dans ce module », puis le test de fin de module (verrouillé tant que les séquences ne sont pas finies).
 - **Séquence** : objectif, étapes (ressource · activité · mini-test · synthèse) à gauche, guide de maîtrise à droite (« Moi » = autoévaluation, « Test » = résultat du mini-test).
 - **Niveaux** : vert « Je maîtrise » (≥ 80 %), orange « Presque » (≥ 50 %), rouge « Pas encore ». Toujours icône + mot.
 - **Évaluation** : avancement (étapes faites) + critères maîtrisés, visibles dans le mode prof.
@@ -133,7 +133,8 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - **Progression** : une carte par élève (n° de tablette, prénom, vu il y a…, avancement global, barres par matière, séquence en cours, tests). Carte en pointillés + alerte si aucune activité depuis plus de 2 jours. Tri : avancement, activité, prénom, n° de tablette.
 - **Feedback** : 9 messages prêts et traduits (bravo · conseil · attention) ou texte libre en français. L'élève le voit en haut de son accueil et touche « J'ai lu » ; le prof voit « lu ».
 - **Cahier de cotes** : travail en classe (3 couleurs), proposition /20 (moitié avancement, moitié critères), cote, remarque. Reste sur la tablette du prof ; « Copier le tableau » pour Excel.
-- Envoyé au serveur par les tablettes élèves : prénom, n° de tablette, langue, avancement, tests. Rien d'autre.
+- **À retravailler** : critères que la classe ne maîtrise pas encore (au moins un élève testé sur trois), avec les prénoms et les questions les plus ratées.
+- Envoyé au serveur par les tablettes élèves : prénom, n° de tablette, langue, avancement, tests, critères testés, questions ratées, aides utilisées. Rien d'autre (les phrases du musée et du guide de Huy restent sur l'iPad).
 
 ## 12. La carte et ses niveaux (`js/carte-jeu.js`, `css/carte-jeu.css`, `img/carte/`)
 
@@ -143,3 +144,27 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - **Fiche** : toucher un niveau affiche ses étapes sous la carte. Une seule fiche à la fois.
 - **Avancement montré à l'élève** : modules finis sur le total (4 / 13). Le suivi du prof garde son pourcentage.
 - **Ajouter un module** : son image dans `img/carte/`, son id dans `PHOTOS` ou `DESSINS`, le fichier dans `sw.js`. La route se répartit toute seule.
+
+## 13. Accueil
+
+- En haut : **un seul bouton « Continuer »** (matière travaillée en dernier), puis deux portes : Échauffement et Mon musée.
+- **Message du jour** (`jour.json`) : message, programme et objectif ne s'affichent que si `"date"` est aujourd'hui (ou entre `"du"` et `"au"`). Sans date valable, rien : un vieux message ne reste jamais à l'écran.
+
+## 14. Réviser (`js/lecons.js`)
+
+- **Échauffement** (`#echauffement`) : 3 questions d'anciens tests, une fois par jour. Bonne réponse : la question revient après 1, 2, 5, 10, 21 puis 45 jours. Mauvaise : le lendemain. Pas proposé s'il n'y a rien à revoir.
+- **Revoir mes erreurs** : après un test, seulement les questions ratées. Le résultat du test ne change pas ; pour l'améliorer, l'élève refait le test entier.
+- On dit « module » partout, jamais « chapitre » (à l'écran).
+
+## 15. Mon musée (`js/musee.js`, route `#musee`)
+
+- Un module d'histoire ou de géographie réussi (test de fin à 50 % ou plus) apporte son document, « à classer ».
+- L'élève lit la légende et complète le cartel : nature, date, lieu. Les pièges sont souvent d'autres dates ou lieux de la légende (date de la photo, événement représenté). Puis il expose le document et peut écrire ce qu'il lui apprend.
+- Salle d'histoire : tri par module ou par date.
+- Ajouter une pièce : une ligne dans `PIECES`, avec une image déjà utilisée dans le module.
+
+## 16. Bonus : la carte de Huy (`js/huy.js`, route `#huy`)
+
+- Au bout de la route d'histoire et de géographie. S'ouvre quand tous les modules d'une des deux cartes sont réussis.
+- Sept lieux réels : un fait, une question, une phrase à raconter. « Mon guide de Huy » rassemble les phrases.
+- Fond `img/carte/huy.webp`, fait par `outils-dessin/huy.py` à partir de `img/geo/carte-huy-plan.svg` (OpenStreetMap, ODbL : garder le crédit).

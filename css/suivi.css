@@ -72,3 +72,18 @@
   .mini-disc { grid-template-columns: 120px 1fr 44px; }
 }
 .global .barre i { background: var(--ink); }
+
+/* À retravailler */
+.fragiles ol { list-style: none; display: grid; gap: var(--s-3); margin-top: var(--s-3); }
+.fragile { display: grid; grid-template-columns: 84px 1fr; gap: var(--s-4); background: var(--papier); border: 1px solid var(--bordure); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); }
+.frag-chiffre { display: grid; align-content: start; justify-items: center; font: 400 16px/20px var(--font-fr); color: var(--ink-muted); }
+.frag-chiffre b { font: 600 44px/48px var(--font-titre); color: var(--erreur); }
+.frag-corps { display: grid; gap: 8px; }
+.frag-corps h3 { font: 600 20px/27px var(--font-fr); }
+.frag-barre { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
+.frag-barre .rouge { background: var(--erreur); } .frag-barre .orange { background: #e0a100; } .frag-barre .vert { background: var(--ok); }
+.noms-frag { display: flex; gap: 8px; align-items: center; font: 400 17px/24px var(--font-fr); }
+.frag-corps summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 16px/20px var(--font-fr); color: var(--marque); text-decoration: underline; text-underline-offset: 3px; }
+.frag-corps ul { display: grid; gap: 10px; margin: 0 0 6px 20px; font: 400 17px/25px var(--font-lire); }
+.form-prof label { font: 600 17px/22px var(--font-fr); display: grid; gap: 6px; }
+.form-prof input { min-height: var(--cible); border: var(--trait-fort); border-radius: var(--r-md); padding: 0 var(--s-3); font: var(--t-texte); }

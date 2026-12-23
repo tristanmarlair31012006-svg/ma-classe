@@ -137,7 +137,7 @@ window.PARCOURS = {
     },
     {
       id: "bilan-eco-1",
-      titre: { fr: "Test de fin de chapitre : l'argent au quotidien", uk: "Тест у кінці розділу: гроші щодня", pl: "Test na koniec rozdziału: pieniądze na co dzień", es: "Prueba de fin de capítulo: el dinero en el día a día", rn: null },
+      titre: { fr: "Test de fin de module : l'argent au quotidien", uk: "Тест у кінці модуля: гроші щодня", pl: "Test na koniec modułu: pieniądze na co dzień", es: "Prueba de fin de módulo: el dinero en el día a día", rn: null },
       questions: [
         { critere: "euro-forme",
           consigne: { fr: "CHOISIS : quelle monnaie utilise-t-on en Belgique ?", uk: "ВИБЕРИ: яку валюту використовують у Бельгії?", pl: "WYBIERZ: jakiej waluty używa się w Belgii?", es: "ELIGE: ¿qué moneda se usa en Bélgica?", rn: null },
@@ -187,7 +187,7 @@ window.PARCOURS = {
     },
     {
       id: "bilan-hist-1",
-      titre: { fr: "Test de fin de chapitre : se repérer dans le temps", uk: "Тест у кінці розділу: орієнтуватися в часі", pl: "Test na koniec rozdziału: orientować się w czasie", es: "Prueba de fin de capítulo: situarse en el tiempo", rn: null },
+      titre: { fr: "Test de fin de module : se repérer dans le temps", uk: "Тест у кінці модуля: орієнтуватися в часі", pl: "Test na koniec modułu: orientować się w czasie", es: "Prueba de fin de módulo: situarse en el tiempo", rn: null },
       questions: [
         { critere: "temps-siecle",
           consigne: { fr: "CHOISIS : en quel siècle est l'année 1914 ?", uk: "ВИБЕРИ: у якому столітті 1914 рік?", pl: "WYBIERZ: w którym wieku jest rok 1914?", es: "ELIGE: ¿en qué siglo está el año 1914?", rn: null },

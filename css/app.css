@@ -166,7 +166,7 @@ a.tuile:active { transform: translateY(2px); }
 .consigne .facultatif { margin-top: var(--s-2); }
 
 .zone { margin-top: var(--s-4); }
-.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-3); }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--s-3); }
 .option {
   display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); min-height: 80px;
   border-radius: var(--r-md); border: var(--trait-fort); background: var(--papier); box-shadow: var(--ombre); text-align: left; font: 700 20px/26px var(--font-fr);
@@ -518,3 +518,4 @@ a.rond { color: var(--ink); }
 /* Suivi : petit graphique des 7 derniers jours */
 .graph-jours { margin: 8px 0 0; color: var(--ink, #222); }
 .graph-jours svg { width: 100%; max-width: 220px; height: auto; display: block; }
+[hidden] { display: none !important; }

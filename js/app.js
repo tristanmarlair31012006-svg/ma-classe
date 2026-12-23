@@ -156,7 +156,7 @@
   const app = $("#app");
   function route() { return (location.hash || "#accueil").slice(1); }
   function aller(h) { if (location.hash === "#" + h) rendre(); else location.hash = h; }
-  window.addEventListener("hashchange", rendre);
+  window.addEventListener("hashchange", () => { rendre(); window.scrollTo(0, 0); }); // chaque écran commence en haut
   window.addEventListener("hashchange", () => { if (route() === "mots") compterAide("mots"); });
 
   function cadre(contenu, espace, actif) {
@@ -189,6 +189,8 @@
     if (r === "prof") return ecranProf(); // le prof peut toujours entrer (élève qui a oublié son code…)
     if (!S.profil) return ecranSansProfil();
     if (!deverrouille) return ecranCode();
+    if (window.MUSEE && window.MUSEE.gere(r)) return window.MUSEE.ecran(r);
+    if (window.HUY && window.HUY.gere(r)) return window.HUY.ecran(r);
     if (window.LECONS && window.LECONS.gere(r)) return window.LECONS.ecran(r);
     if (r === "lecons") return ecranLecons();
     const ferme = r.startsWith("act-") && window.LECONS && window.LECONS.activiteBloquee(r.slice(4));
@@ -260,12 +262,9 @@
 
       ${window.SUIVI ? window.SUIVI.blocAccueil() : ""}
 
-      ${window.ACCUEIL ? window.ACCUEIL.page() : ""}
+      ${window.LECONS ? window.LECONS.blocAccueil() : ""}
 
-      ${window.LECONS ? window.LECONS.blocAccueil() : `<section class="bloc" data-espace="eco">
-        <h2>${esc(fr(D.ui.continuer))}${ligneTrad(D.ui.continuer)}</h2>
-        <div class="tuiles">${D.activites.map(a => tuileActivite(a)).join("")}</div>
-      </section>`}
+      ${window.ACCUEIL ? window.ACCUEIL.page() : ""}
 
 `, "", "accueil");
     if (window.ACCUEIL) window.ACCUEIL.brancher();

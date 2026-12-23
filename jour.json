@@ -1,5 +1,7 @@
 {
-  "_aide": "Fichier du jour. Modifie-le sur GitHub (crayon ✏️), puis « Commit changes ». Les iPad le récupèrent dès qu'ils ont du wifi. Laisse une traduction vide (\"\") si tu ne l'as pas.",
+  "_aide": "Fichier du jour. Modifie-le sur GitHub (crayon ✏️), puis « Commit changes ». Les iPad le récupèrent dès qu'ils ont du wifi. Laisse une traduction vide (\"\") si tu ne l'as pas. DATE : le message, le programme et l'objectif ne s'affichent que ce jour-là (année-mois-jour). Pour plusieurs jours, remplace \"date\" par \"du\" et \"au\".",
+
+  "date": "2026-11-21",
 
   "message": {
     "fr": "Bienvenue ! Aujourd'hui, on découvre l'argent en Belgique.",

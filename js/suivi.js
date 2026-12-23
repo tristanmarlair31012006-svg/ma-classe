@@ -147,18 +147,18 @@
         <div class="ligne-boutons"><button class="btn btn-principal" style="--espace:var(--ink)" data-sv-demo>Voir avec des élèves fictifs</button></div>
       </div>`, "", "");
     const onglets = `<div class="onglets-suivi" role="tablist">
-        ${[["progression", "Progression"], ["cahier", "Cahier de cotes"]].map(([k, n]) => `<button role="tab" class="onglet-suivi" data-sv-onglet="${k}" aria-selected="${onglet === k}">${n}</button>`).join("")}
-        <label class="tri">Trier par <select data-sv-tri>${[["avancement", "avancement (le plus bas d'abord)"], ["activite", "activité (le plus ancien d'abord)"], ["prenom", "prénom"], ["tablette", "n° de tablette"]].map(([k, n]) => `<option value="${k}" ${tri === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        ${[["progression", "Progression"], ["fragiles", "À retravailler"], ["cahier", "Cahier de cotes"]].map(([k, n]) => `<button role="tab" class="onglet-suivi" data-sv-onglet="${k}" aria-selected="${onglet === k}">${n}</button>`).join("")}
+        <label class="tri" ${onglet === "fragiles" ? "hidden" : ""}>Trier par <select data-sv-tri>${[["avancement", "avancement (le plus bas d'abord)"], ["activite", "activité (le plus ancien d'abord)"], ["prenom", "prénom"], ["tablette", "n° de tablette"]].map(([k, n]) => `<option value="${k}" ${tri === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       </div>`;
     const l = eleves();
     const vide = `<p class="carte-plate bloc">Aucune tablette n'a encore envoyé de bilan. Les bilans arrivent dès qu'un élève ouvre l'app avec le serveur branché.</p>`;
     cadre(tete + (demo ? `<p class="bandeau-demo bloc">${ic("ampoule")} Élèves fictifs, pour voir l'écran. <button class="btn-discret" data-sv-demo-fin>Quitter la démo</button></p>` : "") + onglets +
-      (!l.length ? vide : onglet === "cahier" ? cahier(l) : progression(l)), "", "");
+      (!l.length ? vide : onglet === "cahier" ? cahier(l) : onglet === "fragiles" ? fragiles(l) : progression(l)), "", "");
   }
 
   function messageEtat() {
     if (demo) return "Démonstration";
-    return { chargement: "Chargement…", ok: `À jour ${depuis(charge)} · ${((donnees && donnees.eleves) || []).length} tablettes`, refuse: "Clé prof ou code de la classe refusé : vérifie le mode prof.", erreur: "Le serveur a répondu par une erreur.", "hors-ligne": "Pas de connexion au serveur.", "non-configure": "Serveur pas branché" }[etat] || "";
+    return { chargement: "Chargement…", ok: `À jour ${depuis(charge)} (${((donnees && donnees.eleves) || []).length} tablettes)`, refuse: "Clé prof ou code de la classe refusé : vérifie le mode prof.", erreur: "Le serveur a répondu par une erreur.", "hors-ligne": "Pas de connexion au serveur.", "non-configure": "Serveur pas branché" }[etat] || "";
   }
 
   function ecranCode() {
@@ -208,7 +208,7 @@
         const x = (b.disciplines || {})[d.id];
         return x ? `<span class="mini-disc" data-espace="${d.id}"><span class="nom-disc">${esc(fr(d.t))}</span>${barre(x.pct)}<b>${x.pct} %</b></span>` : "";
       }).join("");
-      const tests = Object.values(b.tests || {});
+      const tests = Object.entries(b.tests || {});
       return `<article class="carte-eleve ${inactif ? "inactif" : ""}">
         <header>
           <span class="pastille-tab">${esc(e.tablette)}</span>
@@ -218,7 +218,7 @@
         <div class="global"><span class="pct">${g.pct} %</span>${barre(g.pct)}<span class="petit">${g.f}/${g.n} étapes · ${g.critOk}/${g.crit} critères</span></div>
         <div class="discs">${disc || `<span class="petit">Pas encore commencé.</span>`}</div>
         ${b.enCours ? `<p class="petit">${ic("book")}<span>En cours : <b>${esc(b.enCours.titre)}</b></span></p>` : ""}
-        ${tests.length ? `<p class="petit">${ic("cible")}<span>${tests.map(t => `${esc(t.titre.replace(/^Mini-test : |^Test de fin de chapitre : /, ""))} ${t.meilleurNb}/${t.total}`).join(" · ")}</span></p>` : ""}
+        ${tests.length ? `<p class="petit">${ic("cible")}<span>${tests.map(([id, t]) => `${esc((t.titre || titreTest(id)).replace(/^Mini-test : |^Test de fin de (?:chapitre|module) : /, ""))} ${t.meilleurNb}/${t.total}`).join(" · ")}</span></p>` : ""}
         ${aidesHTML(b)}
         ${graphiqueJours(b)}
         ${inactif ? `<p class="alerte-inactif">${ic("ampoule")} Pas d'activité depuis plus de 2 jours</p>` : ""}
@@ -228,6 +228,57 @@
         ${panneau === e.tablette ? panneauFeedback(e) : ""}
       </article>`;
     }).join("")}</div>`;
+  }
+
+  const titreTest = id => window.LECONS ? window.LECONS.titreTest(id) : id;
+
+  /* ---------- Onglet À retravailler : les critères que la classe ne maîtrise pas encore ----------
+     Un critère est fragile quand au moins un élève sur trois parmi ceux qui l'ont testé n'est pas au vert. */
+  function fragiles(l) {
+    const P = window.PARCOURS;
+    const envoient = l.filter(e => e.bilan && e.bilan.criteres);
+    const anciens = l.length - envoient.length;
+    const lignes = [];
+    P.chapitres.forEach(ch => ch.sequences.forEach(sid => {
+      const s = P.sequences.find(x => x.id === sid);
+      if (!s) return;
+      s.criteres.forEach(c => {
+        const t = envoient.filter(e => e.bilan.criteres[c.id] != null);
+        if (!t.length) return;
+        const niv = n => t.filter(e => e.bilan.criteres[c.id] === n);
+        lignes.push({ ch, s, c, n: t.length, vert: niv(2).length, orange: niv(1), rouge: niv(0) });
+      });
+    }));
+    const liste = lignes.map(x => Object.assign(x, { part: (x.orange.length + x.rouge.length) / x.n }))
+      .filter(x => x.part >= 1 / 3)
+      .sort((a, b) => b.rouge.length + b.orange.length - (a.rouge.length + a.orange.length) || b.part - a.part || b.rouge.length - a.rouge.length);
+    // Questions ratées par le plus d'élèves (dernier essai), rangées sous leur critère.
+    const questionsDe = x => {
+      const q = [];
+      P.tests.forEach(t => t.questions.forEach((qu, i) => {
+        if (qu.critere !== x.c.id) return;
+        const n = envoient.filter(e => ((e.bilan.ratees || {})[t.id] || []).includes(i)).length;
+        if (n) q.push({ qu, n });
+      }));
+      return q.sort((a, b) => b.n - a.n).slice(0, 3);
+    };
+    const noms = (t, cl, mot) => t.length ? `<p class="noms-frag"><span class="lampe-niv p ${cl}">${cl === "rouge" ? ic("x") : "~"}</span><span>${mot} : ${t.map(e => esc(e.prenom)).join(", ")}</span></p>` : "";
+    const note = anciens ? `<p class="petit">${anciens} tablette${anciens > 1 ? "s n'ont" : " n'a"} pas encore envoyé ce détail (l'app doit être ouverte une fois avec le wifi).</p>` : "";
+    if (!liste.length) return `<div class="carte-plate bloc"><p>${lignes.length ? "Aucun critère fragile : au moins deux élèves sur trois maîtrisent ce qu'ils ont testé." : "Pas encore de test à analyser."}</p>${note}</div>`;
+    return `<div class="fragiles bloc">
+      <p>Ce que la classe doit revoir, du plus au moins raté. Seuls les élèves qui ont passé un test sur le critère sont comptés.</p>${note}
+      <ol>${liste.map(x => {
+        const rate = x.orange.length + x.rouge.length, qs = questionsDe(x);
+        const lab = o => typeof o === "string" ? o : fr(o);
+        return `<li class="fragile" data-espace="${x.ch.discipline}">
+          <div class="frag-chiffre"><b>${rate}</b><span>sur ${x.n}</span></div>
+          <div class="frag-corps"><h3>${esc(fr(x.c.t))}</h3>
+            <p class="petit">${esc(fr((A.D.disciplines.find(d => d.id === x.ch.discipline) || {}).t))}, ${esc(fr(x.ch.titre))}, « ${esc(fr(x.s.titre))} »</p>
+            <span class="frag-barre" role="img" aria-label="${x.rouge.length} pas encore, ${x.orange.length} presque, ${x.vert} maîtrisent">${[["rouge", x.rouge.length], ["orange", x.orange.length], ["vert", x.vert]].map(([k, n]) => n ? `<i class="${k}" style="flex:${n}"></i>` : "").join("")}</span>
+            ${noms(x.rouge, "rouge", "Pas encore")}${noms(x.orange, "orange", "Presque")}
+            ${qs.length ? `<details><summary>Questions les plus ratées</summary><ul>${qs.map(({ qu, n }) => `<li><b>${esc(fr(qu.consigne))}</b><br>Bonne réponse : ${esc(lab(qu.options.find(o => o.correct).label))} <span class="petit">(ratée par ${n} élève${n > 1 ? "s" : ""})</span></li>`).join("")}</ul></details>` : ""}
+          </div></li>`;
+      }).join("")}</ol></div>`;
   }
 
   function panneauFeedback(e) {
@@ -278,7 +329,7 @@
   }
   function cahier(l) {
     const tousTests = [];
-    l.forEach(e => Object.entries((e.bilan || {}).tests || {}).forEach(([id, t]) => { if (!tousTests.find(x => x.id === id)) tousTests.push({ id, titre: t.titre }); }));
+    l.forEach(e => Object.entries((e.bilan || {}).tests || {}).forEach(([id, t]) => { if (!tousTests.find(x => x.id === id)) tousTests.push({ id, titre: t.titre || titreTest(id) }); }));
     return `<div class="cahier bloc">
       <p class="petit">Le cahier de cotes reste sur cette tablette (il est dans la sauvegarde). « Proposition » = moitié avancement, moitié critères maîtrisés, sur 20 : c'est une aide, la cote finale est la tienne.</p>
       <div class="defile"><table class="tableau-prof tableau-cahier">
@@ -304,7 +355,7 @@
   function tableauTexte() {
     const l = eleves();
     const tests = [];
-    l.forEach(e => Object.entries((e.bilan || {}).tests || {}).forEach(([id, t]) => { if (!tests.find(x => x.id === id)) tests.push({ id, titre: t.titre }); }));
+    l.forEach(e => Object.entries((e.bilan || {}).tests || {}).forEach(([id, t]) => { if (!tests.find(x => x.id === id)) tests.push({ id, titre: t.titre || titreTest(id) }); }));
     const lignes = [["Élève", "Tablette", "Avancement %", "Critères maîtrisés", ...tests.map(t => t.titre), "Travail en classe", "Proposition /20", "Cote /20", "Remarque"]];
     l.forEach(e => {
       const g = (e.bilan && e.bilan.global) || { pct: 0, critOk: 0, crit: 0 };
@@ -318,16 +369,24 @@
   /* ---------- Démo ---------- */
   function donneesDemo() {
     const maintenant = Date.now();
+    // Critères et erreurs fictifs, pris dans les vrais tests des rappels et du premier module d'histoire.
+    const P = window.PARCOURS, seqs = ["pr-histoire", "hist-prehistoire"].flatMap(id => (P.chapitres.find(c => c.id === id) || { sequences: [] }).sequences).map(id => P.sequences.find(s => s.id === id)).filter(Boolean);
+    const faux = (k, force) => {
+      const criteres = {}, ratees = {};
+      seqs.forEach((s, i) => s.criteres.forEach((c, j) => { criteres[c.id] = (i * 3 + j * 2 + k) % 5 < force ? 2 : (i + k) % 2; }));
+      P.tests.forEach(t => { const l = t.questions.map((q, i) => criteres[q.critere] != null && criteres[q.critere] < 2 && (i + k) % 2 === 0 ? i : -1).filter(i => i >= 0); if (l.length) ratees[t.id] = l; });
+      return { criteres, ratees };
+    };
     const mk = (tab, prenom, pctH, pctE, crit, vuMin, fb) => {
       const fH = Math.round(pctH * 4 / 100), fE = Math.round(pctE * 5 / 100);
       return { tablette: tab, prenom, langue: "uk", vu: maintenant - vuMin * 60000, feedbacks: fb || [],
-        bilan: { global: { f: fH + fE, n: 9, pct: Math.round((fH + fE) / 9 * 100), crit: 4, critOk: crit },
+        bilan: Object.assign(pctH ? faux(+tab, crit + 1) : { criteres: {}, ratees: {} }, { global: { f: fH + fE, n: 9, pct: Math.round((fH + fE) / 9 * 100), crit: 4, critOk: crit },
           disciplines: { histoire: { pct: pctH, f: fH, n: 4, crit: 2, critOk: Math.min(2, crit) }, eco: { pct: pctE, f: fE, n: 5, crit: 2, critOk: Math.max(0, crit - 2) } },
           tests: pctE > 50 ? { "test-euro": { titre: "Mini-test : les euros", meilleurNb: 3, total: 4, essais: 2 } } : {},
           enCours: { titre: pctH < 100 ? "Les dates et les siècles" : "Reconnaître et compter les euros", discipline: "histoire" },
           jours: Object.fromEntries([0, 1, 3, 4].map(i => [new Date(maintenant - i * 86400000).toISOString().slice(0, 10), Array.from({ length: (i * 2 + crit) % 5 + 1 }, (_, k) => "d" + k)])),
           aides: { [new Date(maintenant).toISOString().slice(0, 10)]: { trad: crit * 2 + 1, son: 3, mots: crit } },
-          derniereActivite: maintenant - vuMin * 60000 } };
+          derniereActivite: maintenant - vuMin * 60000 }) };
     };
     return { maintenant, eleves: [
       mk("1", "Élève A", 100, 100, 4, 1), mk("2", "Élève B", 50, 20, 1, 2),

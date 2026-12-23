@@ -19,7 +19,7 @@
     maitrise: { fr: "Maîtrise", uk: "Засвоєння", pl: "Opanowanie", es: "Dominio", rn: null },
     guide: { fr: "Guide de maîtrise", uk: "Що я маю вміти", pl: "Co mam umieć", es: "Lo que tengo que saber hacer", rn: null },
     guideConsigne: { fr: "TOUCHE une couleur pour dire où tu en es.", uk: "ТОРКНИСЬ кольору, щоб показати, де ти зараз.", pl: "DOTKNIJ koloru, żeby pokazać, gdzie jesteś.", es: "TOCA un color para decir cómo vas.", rn: null },
-    dejaVu: { fr: "Déjà vu en classe", uk: "Уже бачили в класі", pl: "Już było na lekcji", es: "Ya visto en clase", rn: null },
+    dejaVu: { fr: "Dans ce module", uk: "У цьому модулі", pl: "W tym module", es: "En este módulo", rn: null },
     prochaine: { fr: "Prochaine étape", uk: "Наступний крок", pl: "Następny krok", es: "Siguiente paso", rn: null },
     commencer: { fr: "Commencer", uk: "Почати", pl: "Zacznij", es: "Empezar", rn: null },
     refaire: { fr: "Refaire", uk: "Повторити", pl: "Powtórz", es: "Repetir", rn: null },
@@ -28,15 +28,15 @@
     termine: { fr: "Terminé", uk: "Завершено", pl: "Ukończone", es: "Terminado", rn: null },
     etapes: { fr: "Les étapes", uk: "Кроки", pl: "Kroki", es: "Los pasos", rn: null },
     objectif: { fr: "Objectif", uk: "Мета", pl: "Cel", es: "Objetivo", rn: null },
-    chapitre: { fr: "Chapitre", uk: "Розділ", pl: "Rozdział", es: "Capítulo", rn: null },
+    chapitre: { fr: "Module", uk: "Модуль", pl: "Moduł", es: "Módulo", rn: null },
     ressources: { fr: "Mes ressources", uk: "Мої матеріали", pl: "Moje materiały", es: "Mis recursos", rn: null },
     ressource: { fr: "Ressource", uk: "Матеріал", pl: "Materiał", es: "Recurso", rn: null },
     activite: { fr: "Activité", uk: "Завдання", pl: "Zadanie", es: "Actividad", rn: null },
     minitest: { fr: "Mini-test", uk: "Міні-тест", pl: "Mini-test", es: "Mini-prueba", rn: null },
     synthese: { fr: "Synthèse", uk: "Підсумок", pl: "Podsumowanie", es: "Síntesis", rn: null },
-    bilan: { fr: "Test de fin de chapitre", uk: "Тест у кінці розділу", pl: "Test na koniec rozdziału", es: "Prueba de fin de capítulo", rn: null },
+    bilan: { fr: "Test de fin de module", uk: "Тест у кінці модуля", pl: "Test na koniec modułu", es: "Prueba de fin de módulo", rn: null },
     etapeVerrou: { fr: "Les étapes s'ouvrent une par une. Termine d'abord l'étape d'avant.", uk: "Кроки відкриваються по одному. Спочатку заверши попередній крок.", pl: "Kroki otwierają się po kolei. Najpierw ukończ poprzedni krok.", es: "Los pasos se abren uno a uno. Primero termina el paso anterior.", rn: null },
-    bilanVerrou: { fr: "Termine d'abord toutes les séquences du chapitre.", uk: "Спочатку закінчи всі частини розділу.", pl: "Najpierw skończ wszystkie części rozdziału.", es: "Primero termina todas las partes del capítulo.", rn: null },
+    bilanVerrou: { fr: "Termine d'abord toutes les séquences du module.", uk: "Спочатку закінчи усі частини модуля.", pl: "Najpierw skończ wszystkie części modułu.", es: "Primero termina todas las partes del módulo.", rn: null },
     moi: { fr: "Moi", uk: "Я", pl: "Ja", es: "Yo", rn: null },
     test: { fr: "Test", uk: "Тест", pl: "Test", es: "Prueba", rn: null },
     jeMaitrise: { fr: "Je maîtrise", uk: "Я вмію", pl: "Umiem", es: "Lo domino", rn: null },
@@ -50,12 +50,24 @@
     bonnes: { fr: "bonnes réponses", uk: "правильних відповідей", pl: "dobrych odpowiedzi", es: "respuestas correctas", rn: null },
     meilleur: { fr: "Meilleur résultat", uk: "Найкращий результат", pl: "Najlepszy wynik", es: "Mejor resultado", rn: null },
     testConsigne: { fr: "Un mini-test sert à voir ce que tu sais déjà. Tu peux le refaire.", uk: "Міні-тест показує, що ти вже знаєш. Його можна пройти ще раз.", pl: "Mini-test pokazuje, co już umiesz. Możesz go powtórzyć.", es: "Una mini-prueba sirve para ver lo que ya sabes. Puedes repetirla.", rn: null },
-    bilanConsigne: { fr: "Ce test montre ce que tu as appris dans tout le chapitre.", uk: "Цей тест показує, чого ти навчився в усьому розділі.|Цей тест показує, чого ти навчилася в усьому розділі.", pl: "Ten test pokazuje, czego nauczyłeś się w całym rozdziale.|Ten test pokazuje, czego nauczyłaś się w całym rozdziale.", es: "Esta prueba muestra lo que has aprendido en todo el capítulo.", rn: null },
+    bilanConsigne: { fr: "Ce test montre ce que tu as appris dans tout le module.", uk: "Цей тест показує, чого ти навчився в усьому модулі.|Цей тест показує, чого ти навчилася в усьому модулі.", pl: "Ten test pokazuje, czego nauczyłeś się w całym module.|Ten test pokazuje, czego nauczyłaś się w całym module.", es: "Esta prueba muestra lo que has aprendido en todo el módulo.", rn: null },
     questions: { fr: "questions", uk: "питань", pl: "pytań", es: "preguntas", rn: null },
     bonne: { fr: "Bonne réponse.", uk: "Правильно.", pl: "Dobra odpowiedź.", es: "Respuesta correcta.", rn: null },
     laBonne: { fr: "La bonne réponse est :", uk: "Правильна відповідь:", pl: "Poprawna odpowiedź:", es: "La respuesta correcta es:", rn: null },
     retourSeq: { fr: "Retour à la séquence", uk: "Назад до теми", pl: "Wróć do tematu", es: "Volver al tema", rn: null },
     retourMatiere: { fr: "Retour à la matière", uk: "Назад до предмета", pl: "Wróć do przedmiotu", es: "Volver a la asignatura", rn: null },
+    erreurs: { fr: "Revoir mes erreurs", uk: "Переглянути мої помилки", pl: "Powtórz moje błędy", es: "Repasar mis errores", rn: null },
+    erreursOk: { fr: "Tu as corrigé toutes tes erreurs. Tu peux refaire le test pour améliorer ton résultat.", uk: "Усі помилки виправлено. Можеш пройти тест ще раз, щоб покращити результат.", pl: "Wszystkie błędy poprawione. Możesz powtórzyć test, żeby poprawić wynik.", es: "Has corregido todos tus errores. Puedes repetir la prueba para mejorar tu resultado.", rn: null },
+    erreursReste: { fr: "Il reste des erreurs. Relis l'explication, puis recommence.", uk: "Ще є помилки. Прочитай пояснення ще раз і спробуй знову.", pl: "Zostały jeszcze błędy. Przeczytaj wyjaśnienie i spróbuj ponownie.", es: "Quedan errores. Vuelve a leer la explicación y empieza otra vez.", rn: null },
+    echauff: { fr: "Échauffement", uk: "Розминка", pl: "Rozgrzewka", es: "Calentamiento", rn: null },
+    echauffBut: { fr: "Quelques questions sur ce que tu as déjà appris.", uk: "Кілька питань про те, що ти вже вивчив.|Кілька питань про те, що ти вже вивчила.", pl: "Kilka pytań o tym, czego już się nauczyłeś.|Kilka pytań o tym, czego już się nauczyłaś.", es: "Unas preguntas sobre lo que ya has aprendido.", rn: null },
+    echauffFait: { fr: "Échauffement fait. À demain !", uk: "Розминку завершено. До завтра!", pl: "Rozgrzewka zrobiona. Do jutra!", es: "Calentamiento hecho. ¡Hasta mañana!", rn: null },
+    echauffRien: { fr: "Rien à revoir aujourd'hui. Continue tes leçons.", uk: "Сьогодні нічого повторювати. Продовжуй уроки.", pl: "Dziś nie ma nic do powtórki. Kontynuuj lekcje.", es: "Hoy no hay nada que repasar. Sigue con tus lecciones.", rn: null },
+    autreMatiere: { fr: "Choisir une autre matière", uk: "Вибрати інший предмет", pl: "Wybierz inny przedmiot", es: "Elegir otra asignatura", rn: null },
+    premier: { fr: "Commence ta première leçon", uk: "Почни свій перший урок", pl: "Zacznij pierwszą lekcję", es: "Empieza tu primera lección", rn: null },
+    retourAccueil: { fr: "Retour à l'accueil", uk: "На головну", pl: "Wróć do startu", es: "Volver al inicio", rn: null },
+    nouveauDoc: { fr: "Un nouveau document entre dans ton musée.", uk: "У твоєму музеї новий документ.", pl: "W twoim muzeum jest nowy dokument.", es: "Un nuevo documento entra en tu museo.", rn: null },
+    monMusee: { fr: "Mon musée", uk: "Мій музей", pl: "Moje muzeum", es: "Mi museo", rn: null },
     rien: { fr: "Tout est fini ici. Bravo !", uk: "Тут усе зроблено. Молодець!", pl: "Tu wszystko zrobione. Brawo!", es: "Aquí todo está hecho. ¡Bien!", rn: null }
   };
   const TYPE_ICONE = { ressource: "lire", activite: "jouer", minitest: "cible", synthese: "etoile", bilan: "trophee" };
@@ -280,7 +292,7 @@
   /* Chapitre encore fermé : on montre ce qui arrive (titres) et comment l'ouvrir. */
   const T_FERME = {
     verrou: { fr: "Réussis d'abord le test des rappels pour ouvrir ce module.", uk: "Спочатку склади тест повторення, щоб відкрити цей модуль.", pl: "Najpierw zalicz test powtórki, żeby otworzyć ten moduł.", es: "Primero aprueba la prueba de repaso para abrir este módulo.", rn: null },
-    ordre: { fr: "Réussis d'abord le test de fin du chapitre d'avant :", uk: "Спочатку склади підсумковий тест попереднього розділу:", pl: "Najpierw zalicz test końcowy poprzedniego rozdziału:", es: "Primero aprueba la prueba final del capítulo anterior:", rn: null },
+    ordre: { fr: "Réussis d'abord le test de fin du module d'avant :", uk: "Спочатку склади підсумковий тест попереднього модуля:", pl: "Najpierw zalicz test końcowy poprzedniego modułu:", es: "Primero aprueba la prueba final del módulo anterior:", rn: null },
     bonus: { fr: "Module bonus : réussis 2 tests de fin de module pour l'ouvrir.", uk: "Бонусний модуль: склади 2 тести в кінці модулів, щоб його відкрити.", pl: "Moduł bonusowy: zalicz 2 testy końcowe modułów, żeby go otworzyć.", es: "Módulo extra: aprueba 2 pruebas de fin de módulo para abrirlo.", rn: null }
   };
   /* Contenu d'un chapitre : ses séquences, puis son test de fin. */
@@ -476,15 +488,25 @@
           <p class="consigne-texte">${T2(estBilan ? "bilanConsigne" : "testConsigne")}</p>
           <p class="petit">${t.questions.length} ${esc(fr(T.questions))}</p>
           ${r ? `<p class="meilleur">${esc(fr(T.meilleur))} : <b>${r.meilleurNb} / ${r.total}</b></p>` : ""}
-          <button class="btn btn-principal" data-test-start="${id}">${esc(fr(r ? T.refaire : T.commencer))} ${ic("droite")}</button>
+          <div class="ligne-boutons">
+            ${r && rateesDe(t).length ? `<button class="btn btn-principal" data-erreurs-start="${id}">${esc(fr(T.erreurs))} (${rateesDe(t).length})</button>` : ""}
+            <button class="btn ${r && rateesDe(t).length ? "btn-secondaire" : "btn-principal"}" data-test-start="${id}">${esc(fr(r ? T.refaire : T.commencer))} ${ic("droite")}</button>
+          </div>
         </div>`, d, "lecons");
     }
 
-    if (Q.n >= t.questions.length) return finTest(t, estBilan, retour, d);
+    if (Q.n >= Q.items.length) return Q.mode === "erreurs" ? finErreurs(t, retour, d) : finTest(t, estBilan, retour, d);
+    ecranQuestion(t.titre, retour, d);
+  }
 
-    const q = t.questions[Q.n];
+  /* ---------- Une question (test, erreurs à revoir, échauffement) ----------
+     Q = { mode, id, items: [{ t: test, i: numéro de la question }], n, choix, valide, bonnes, ordres } */
+  const nouveauQ = (mode, id, items) => ({ mode, id, items, n: 0, choix: null, valide: false, bonnes: [], ordres: [] });
+  const questionDe = it => it.t.questions[it.i];
+  function ecranQuestion(titre, retour, d) {
+    const it = Q.items[Q.n], q = questionDe(it);
     const lettres = "ABCDEF";
-    const pastilles = `<div class="etapes">${t.questions.map((_, i) => `<i class="${i < Q.n ? "fait" : i === Q.n ? "actuel" : ""}"></i>`).join("")}</div>`;
+    const pastilles = `<div class="etapes">${Q.items.map((_, i) => `<i class="${i < Q.n ? "fait" : i === Q.n ? "actuel" : ""}"></i>`).join("")}</div>`;
     // Réponses au hasard à chaque essai (ordre gardé pendant la question). k = numéro d'origine.
     const ordreOpts = Q.ordres[Q.n] = Q.ordres[Q.n] || auHasard(q.options.map((o, k) => k));
     const opts = ordreOpts.map((k, pos) => {
@@ -495,10 +517,11 @@
     }).join("");
     const juste = Q.valide && Q.bonnes[Q.n];
     const bonneRep = q.options.find(o => o.correct);
-    cadre(entete(t.titre, retour, pastilles) + `
-      <div class="consigne">
+    const origine = Q.mode === "echauffement" ? chapitreDeTest(it.t.id) : null;
+    cadre(entete(titre, retour, pastilles, Q.mode === "echauffement" ? "neutre" : "") + `
+      <div class="consigne" ${origine ? `style="--espace:var(--marque)"` : ""}>
         <span class="num">${Q.n + 1}</span>
-        <div class="corps"><p class="consigne-texte">${texte(q.consigne, { gras: true })}</p></div>
+        <div class="corps">${origine ? `<p class="petit">${esc(fr(origine.titre))}</p>` : ""}<p class="consigne-texte">${texte(q.consigne, { gras: true })}</p></div>
         <div style="display:flex;flex-direction:column;gap:8px">${boutonsSon(q.consigne)}</div>
       </div>
       ${q.doc ? figureDoc(q.doc) : ""}
@@ -509,10 +532,80 @@
           ${q.explication ? texte(q.explication) : ""}</p></div>` : ""}
       <div class="actions"><div class="droite">
         ${Q.valide
-          ? `<button class="btn btn-principal" data-qsuivant>${esc(fr(Q.n + 1 >= t.questions.length ? T.resultatVoir : A.D.ui.suivant))} ${ic("droite")}</button>`
+          ? `<button class="btn btn-principal" data-qsuivant>${esc(fr(Q.n + 1 >= Q.items.length ? T.resultatVoir : A.D.ui.suivant))} ${ic("droite")}</button>`
           : `<button class="btn btn-principal" data-qvalider ${Q.choix == null ? "disabled" : ""}>${esc(fr(T.valider))}</button>`}
       </div></div>`, d, "lecons");
   }
+  const chapitreDeTest = id => chapitreDeBilan(id) || P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.test === id)));
+
+  /* ---------- Erreurs du dernier essai ---------- */
+  const rateesDe = t => ((E().tests[t.id] || {}).ratees || []).filter(i => t.questions[i]);
+  function finErreurs(t, retour, d) {
+    const nb = Q.bonnes.filter(Boolean).length, reste = rateesDe(t).length;
+    cadre(entete(t.titre, retour) + `
+      <div class="carte fin bloc">
+        <div class="etoile">${ic(reste ? "cible" : "fini")}</div>
+        <h1>${esc(fr(T.erreurs))}${ligneTrad(T.erreurs)}</h1>
+        <p class="score"><b>${nb}</b> / ${Q.items.length}</p>
+        <p class="consigne-texte">${T2(reste ? "erreursReste" : "erreursOk")}</p>
+        <div class="ligne-boutons bloc">
+          ${reste ? `<button class="btn btn-principal" data-erreurs-start="${t.id}">${esc(fr(T.erreurs))} (${reste})</button>` : `<button class="btn btn-principal" data-test-start="${t.id}">${esc(fr(T.refaire))}</button>`}
+          <a class="btn btn-secondaire" href="#${retour}" data-fin-test>${esc(fr(retour.startsWith("seq-") ? T.retourSeq : T.retourMatiere))}</a>
+        </div>
+      </div>`, d, "lecons");
+  }
+
+  /* ---------- Échauffement : 3 questions d'anciens tests, une fois par jour ----------
+     Chaque question répondue garde un rang (b) et une date de retour (d). Bonne réponse : elle revient de plus en plus tard.
+     Mauvaise réponse : elle revient dès le lendemain. */
+  const DELAIS = [1, 2, 5, 10, 21, 45], NB_ECHAUFF = 3;
+  const plusJours = (iso, n) => { const x = new Date(iso + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  function noterReponse(it, juste) {
+    const m = E().memo = E().memo || {}, k = it.t.id + ":" + it.i;
+    const b = juste ? Math.min(((m[k] || { b: 0 }).b) + 1, DELAIS.length - 1) : 0;
+    m[k] = { b, d: plusJours(aujourdhui(), DELAIS[b]) };
+  }
+  function aRevoir() {
+    const auj = aujourdhui(), m = E().memo || {}, l = [];
+    P.tests.forEach(t => {
+      const r = E().tests[t.id];
+      if (!r) return;
+      t.questions.forEach((q, i) => {
+        if (/document/i.test(fr(q.consigne)) && !q.doc) return; // la question a besoin d'un document vu ailleurs
+        const x = m[t.id + ":" + i], d = x ? x.d : plusJours(r.date || "2026-12-01", 1);
+        if (d <= auj) l.push({ t, i, d, rang: (r.ratees || []).includes(i) || (x && x.b === 0) ? 0 : 1, h: Math.random() });
+      });
+    });
+    return l.sort((a, b) => a.rang - b.rang || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || a.h - b.h);
+  }
+  function choisirEchauff() {
+    const l = aRevoir(), pris = [];
+    const autreTest = x => !pris.some(p => p.t === x.t);
+    l.forEach(x => { if (pris.length < NB_ECHAUFF && autreTest(x)) pris.push(x); });
+    l.forEach(x => { if (pris.length < NB_ECHAUFF && !pris.includes(x)) pris.push(x); });
+    return pris.map(({ t, i }) => ({ t, i }));
+  }
+  const echauffFait = () => { const e = E().echauff; return e && e.j === aujourdhui() ? e : null; };
+  function ecranEchauffement() {
+    if (!Q || Q.mode !== "echauffement") {
+      const items = echauffFait() ? [] : choisirEchauff();
+      if (!items.length) return finEchauffement();
+      Q = nouveauQ("echauffement", "echauffement", items);
+    }
+    if (Q.n >= Q.items.length) return finEchauffement();
+    ecranQuestion(T.echauff, "accueil", "");
+  }
+  function finEchauffement() {
+    const e = echauffFait(), txt = e ? "echauffFait" : "echauffRien";
+    cadre(entete(T.echauff, "accueil", "", "neutre") + `
+      <div class="carte fin bloc" style="--espace:var(--marque)">
+        <div class="etoile">${ic("fini")}</div>
+        ${e ? `<p class="score"><b>${e.ok}</b> / ${e.n}</p>` : ""}
+        <p class="consigne-texte">${T2(txt)}</p>
+        <div class="ligne-boutons bloc"><a class="btn btn-principal" href="#accueil">${esc(fr(T.retourAccueil))}</a></div>
+      </div>`, "", "accueil");
+  }
+
   function auHasard(t) {
     for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
     return t;
@@ -532,12 +625,14 @@
     const r = E().tests[t.id] || { essais: 0, meilleurNb: 0, total, criteres: {} };
     r.essais++; r.total = total; r.dernierNb = nb; r.date = aujourdhui();
     r.meilleurNb = Math.max(r.meilleurNb, nb);
+    r.ratees = Q.bonnes.map((ok, i) => ok ? -1 : i).filter(i => i >= 0); // questions ratées au dernier essai
     Object.entries(parCrit).forEach(([k, v]) => { r.criteres[k] = Math.max(r.criteres[k] || 0, v.ok / v.n); });
     E().tests[t.id] = r;
     A.sauver();
   }
 
   function finTest(t, estBilan, retour, d) {
+    const nouveau = estBilan && Q.nouveauDoc && window.MUSEE ? window.MUSEE.annonce(chapitreDeBilan(t.id).id) : "";
     const nb = Q.bonnes.filter(Boolean).length;
     const crits = [...new Set(t.questions.map(q => q.critere).filter(Boolean))];
     const tousCrit = P.sequences.flatMap(s => s.criteres);
@@ -554,8 +649,10 @@
         <div class="etoile">${ic(estBilan ? "trophee" : "cible")}</div>
         <h1>${esc(fr(T.resultat))}${ligneTrad(T.resultat)}</h1>
         <p class="score"><b>${nb}</b> / ${t.questions.length} <span class="petit">${esc(fr(T.bonnes))}</span></p>
+        ${nouveau}
         ${lignes ? `<h2 class="bloc">${esc(fr(T.guide))}${ligneTrad(T.guide)}</h2><ul class="bilan-crit">${lignes}</ul>` : ""}
         <div class="ligne-boutons bloc">
+          ${rateesDe(t).length ? `<button class="btn btn-secondaire" data-erreurs-start="${t.id}">${esc(fr(T.erreurs))} (${rateesDe(t).length})</button>` : ""}
           <button class="btn btn-secondaire" data-test-start="${t.id}">${esc(fr(T.refaire))}</button>
           <a class="btn btn-principal" href="#${retour}" data-fin-test>${esc(fr(retour.startsWith("seq-") ? T.retourSeq : T.retourMatiere))} ${ic("droite")}</a>
         </div>
@@ -576,9 +673,10 @@
     if (r.startsWith("seq-")) { Q = null; return ecranSeq(r.slice(4)); }
     if (r.startsWith("res-")) return ecranRes(r.slice(4));
     if (r.startsWith("test-")) return ecranTest(r.slice(5));
+    if (r === "echauffement") return ecranEchauffement();
     return ecranChoix();
   }
-  const gere = r => r === "lecons" || r === "tout" || /^(disc|seq|res|test)-/.test(r);
+  const gere = r => r === "lecons" || r === "tout" || r === "echauffement" || /^(disc|seq|res|test)-/.test(r);
 
   /* ---------- Événements ---------- */
   // Avant la navigation : on retient où revenir.
@@ -600,21 +698,34 @@
     if (d.lu) {
       E().faits[d.lu] = true; A.sauver(); window.scrollTo(0, 0); return aller(d.vers);
     }
-    if (d.testStart) { Q = { id: d.testStart, n: 0, choix: null, valide: false, bonnes: [], ordres: [] }; window.scrollTo(0, 0); return A.rendre(); }
+    if (d.testStart) { const t = test(d.testStart); Q = nouveauQ("test", t.id, t.questions.map((_, i) => ({ t, i }))); window.scrollTo(0, 0); return A.rendre(); }
+    if (d.erreursStart) { const t = test(d.erreursStart); Q = nouveauQ("erreurs", t.id, rateesDe(t).map(i => ({ t, i }))); window.scrollTo(0, 0); return A.rendre(); }
     if (!Q) return;
-    const t = test(Q.id);
     if (d.qopt !== undefined && !Q.valide) { Q.choix = parseInt(d.qopt, 10); return A.rendre(); }
     if (d.qvalider !== undefined && Q.choix != null) {
-      Q.bonnes[Q.n] = !!t.questions[Q.n].options[Q.choix].correct;
-      Q.valide = true; return A.rendre();
+      const it = Q.items[Q.n];
+      Q.bonnes[Q.n] = !!questionDe(it).options[Q.choix].correct;
+      noterReponse(it, Q.bonnes[Q.n]);
+      Q.valide = true; A.sauver(); return A.rendre();
     }
     if (d.qsuivant !== undefined) {
       Q.n++; Q.choix = null; Q.valide = false;
-      if (Q.n >= t.questions.length) enregistrerTest(t);
+      if (Q.n >= Q.items.length) terminer();
       window.scrollTo(0, 0); return A.rendre();
     }
   });
-  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#test-")) Q = null; });
+  function terminer() {
+    if (Q.mode === "test") {
+      const t = test(Q.id), ch = chapitreDeBilan(t.id), avant = ch && reussi(t.id);
+      enregistrerTest(t);
+      Q.nouveauDoc = !!ch && !avant && reussi(t.id);
+    } else if (Q.mode === "erreurs") {
+      const r = E().tests[Q.id];
+      if (r) r.ratees = Q.items.filter((_, k) => !Q.bonnes[k]).map(it => it.i); // le résultat du test, lui, ne change pas
+    } else E().echauff = { j: aujourdhui(), n: Q.items.length, ok: Q.bonnes.filter(Boolean).length };
+    A.sauver();
+  }
+  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#test-") && location.hash !== "#echauffement") Q = null; });
 
   /* ---------- Résumé pour le mode prof (sert à l'évaluation) ---------- */
   function resumeProf() {
@@ -634,27 +745,36 @@
       ${jours ? `<p class="petit"><b>Matières choisies (10 derniers jours)</b><br>${jours}</p>` : ""}`;
   }
 
-  /* Bloc de l'accueil : la prochaine étape de chaque matière. */
+  /* Haut de l'accueil : un seul grand bouton « Continuer », puis l'échauffement du jour. */
   function blocAccueil() {
-    const items = A.D.disciplines.map(d => {
-      if (!avDisc(d.id)) return "";
+    const dispo = A.D.disciplines.filter(d => avDisc(d.id));
+    // La matière travaillée en dernier, sinon la première qui a encore quelque chose à faire.
+    const der = A.S.dernier && /^seq-/.test(A.S.dernier.r) ? espaceSeq(A.S.dernier.r.slice(4)) : "";
+    const surRoute = x => { const p = prochaine(x.id); return !!p && window.CARTEJEU.surCarte(p.bilan ? p.ch : chapitreDeSeq(p.s.id)); };
+    const d = dispo.find(x => x.id === der && surRoute(x)) || dispo.find(surRoute) || dispo.find(x => prochaine(x.id));
+    let grand = "";
+    if (d) {
       const pr = prochaine(d.id);
-      if (!pr) return "";
       const href = pr.bilan ? "test-" + pr.bilan : lienEtape(pr.s, pr.i);
       const titre = pr.bilan ? fr(T.bilan) : titreEtape(pr.e);
-      const sous = pr.bilan ? fr(pr.ch.titre) : fr(pr.s.titre);
-      const retour = pr.bilan ? "disc-" + d.id : "seq-" + pr.s.id;
-      return `<a class="tuile" href="#${href}" data-retour="${retour}" data-espace="${d.id}">
-        ${extrait(d.id)}
-        <span class="corps-tuile"><span class="etiquette" style="justify-self:start">${esc(fr(d.t))}</span>
-          <h2>${esc(titre)}</h2><span class="petit">${ic(pr.bilan ? "trophee" : TYPE_ICONE[pr.e.type])} ${esc(sous)}</span>
-          ${ligneAv(d.id)}</span></a>`;
-    }).join("");
-    return `<section class="bloc">
-      <h2>${esc(fr(T.prochaine))}${ligneTrad(T.prochaine)}</h2>
-      ${items ? `<div class="tuiles">${items}</div>` : ""}
-      <p style="margin-top:16px"><a class="btn btn-secondaire" href="#lecons">${ic("book")} ${esc(fr(T.choisis))}</a></p>
-    </section>`;
+      const ch = pr.bilan ? pr.ch : chapitreDeSeq(pr.s.id);
+      const deb = Object.keys(E().faits).length || Object.keys(E().tests).length;
+      const v = window.CARTEJEU ? window.CARTEJEU.vignette(ch.id) : "";
+      grand = `<div class="continuer" data-espace="${d.id}">${extrait(d.id)}
+        <div class="continuer-corps">
+          ${v ? `<img class="continuer-img" src="${v}" alt="">` : ""}
+          <div class="continuer-txt"><span class="continuer-mat">${esc(fr(d.t))}, ${esc(fr(ch.titre).replace(/^\d+\.\s*/, ""))}</span>
+            <h2>${esc(deb ? titre : fr(T.premier))}</h2>${deb ? "" : ligneTrad(T.premier)}
+            ${ligneAv(d.id)}</div>
+          <div class="continuer-btns"><a class="btn btn-principal" href="#${href}" data-retour="${pr.bilan ? "disc-" + d.id : "seq-" + pr.s.id}">${esc(fr(deb ? A.D.ui.continuer : T.commencer))} ${ic("droite")}</a>
+            <a class="btn-discret" href="#lecons">${esc(fr(T.autreMatiere))}</a></div>
+        </div></div>`;
+    }
+    const fait = echauffFait(), n = fait ? 0 : Math.min(NB_ECHAUFF, aRevoir().length);
+    const echauff = fait || n ? `<a class="porte ${fait ? "faite" : ""}" href="#echauffement"><span class="porte-ico">${ic(fait ? "ok" : "cible")}</span>
+        <span><b>${esc(fr(T.echauff))}</b>${ligneTrad(T.echauff)}<span class="petit">${fait ? `${fait.ok} / ${fait.n}` : `${n} ${esc(fr(T.questions))}`}</span></span></a>` : "";
+    const musee = window.MUSEE ? window.MUSEE.porte() : "";
+    return `<section class="depart">${grand}${echauff || musee ? `<div class="portes">${echauff}${musee}</div>` : ""}</section>`;
   }
 
   /* Bilan envoyé au prof (suivi de la classe). Rien de personnel : seulement l'avancement. */
@@ -672,7 +792,16 @@
     const dern = A.S.dernier && A.S.dernier.r;
     if (dern && dern.startsWith("seq-")) { const s = seq(dern.slice(4)); if (s) enCours = { titre: fr(s.titre), discipline: espaceSeq(s.id) }; }
     const jours = Object.fromEntries(Object.entries(E().jours).sort().slice(-7));
-    return { global: n ? { f, n, pct: Math.round((f / n) * 100), crit, critOk } : null, disciplines, tests, enCours, jours };
+    // Critères testés : 2 = maîtrisé, 1 = presque, 0 = pas encore. Et questions ratées au dernier essai de chaque test.
+    const criteres = {};
+    P.sequences.forEach(s => s.criteres.forEach(c => { const v = niveauTest(c.id); if (v) criteres[c.id] = { vert: 2, orange: 1, rouge: 0 }[v]; }));
+    const ratees = {};
+    P.tests.forEach(t => { const l = rateesDe(t); if (l.length) ratees[t.id] = l; });
+    // Le serveur refuse un bilan de plus de 20 000 caractères : si c'est long, on enlève les titres (le prof les a déjà dans son app).
+    if (JSON.stringify(tests).length > 12000) Object.values(tests).forEach(t => delete t.titre);
+    const b = { criteres, ratees, global: n ? { f, n, pct: Math.round((f / n) * 100), crit, critOk } : null, disciplines, tests, enCours, jours };
+    if (JSON.stringify(b).length > 18000) delete b.ratees; // dernier recours : le suivi passe avant le détail des questions
+    return b;
   }
 
   const titreSeq = id => { const s = seq(id); return s ? fr(s.titre) : ""; };
@@ -690,5 +819,5 @@
   }
   const espaceSeq = id => { const ch = chapitreDeSeq(id); return ch ? ch.discipline : ""; };
 
-  window.LECONS = { fiche, activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
+  window.LECONS = { reussi, avCarte, ouvertProf: id => !!(E().ouverts || {})[id], titreTest: id => { const t = test(id); return t ? fr(t.titre) : id; }, fiche, activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
 })();

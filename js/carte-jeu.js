@@ -18,6 +18,7 @@
     bas: { fr: "Pantalon", uk: "Штани", pl: "Spodnie", es: "Pantalón", rn: null },
     fermer: { fr: "Fermer", uk: "Закрити", pl: "Zamknij", es: "Cerrar", rn: null },
     arrivee: { fr: "Arrivée", uk: "Фініш", pl: "Meta", es: "Meta", rn: null },
+    bonusHuy: { fr: "Bonus : Huy", uk: "Бонус: Юї", pl: "Bonus: Huy", es: "Extra: Huy", rn: null },
     rappels: { fr: "Rappels", uk: "Повторення", pl: "Powtórka", es: "Repaso", rn: null },
     fin: { fr: "Bravo ! Tu es arrivé au bout du chemin.|Bravo ! Tu es arrivée au bout du chemin.", uk: "Молодець! Ти дійшов до кінця шляху.|Молодець! Ти дійшла до кінця шляху.", pl: "Brawo! Doszedłeś do końca drogi.|Brawo! Doszłaś do końca drogi.", es: "¡Bravo! Has llegado al final del camino.", rn: null },
     ici: { fr: "Tu es ici", uk: "Ти тут", pl: "Jesteś tutaj", es: "Estás aquí", rn: null }
@@ -169,8 +170,9 @@
         <span class="nom"><span>${esc(court(ch))}</span></span></button>`;
     }).join("");
     const [fx, fy] = pts[chs.length];
-    const arrivee = `<div class="niveau arrivee ${fini ? "fait" : ""}" style="left:${pc(fx, G.W)};top:${pc(fy, G.H)}"><span class="medaille">${I.drapeau}</span><span class="nom"><span>${esc(fr(T.arrivee))}</span></span>
-      ${fini ? `<span class="confettis" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 120}px;animation-delay:${(k % 7) * 0.18}s;background:${HAUTS[k % HAUTS.length]}"></i>`).join("")}</span>` : ""}</div>`;
+    const bonus = window.HUY && ["histoire", "geo"].includes(info.disc); // au bout de la route : la carte de Huy
+    const arrivee = `<${bonus ? 'a href="#huy"' : "div"} class="niveau arrivee ${fini || (bonus && window.HUY.ouvert()) ? "fait" : ""}" style="left:${pc(fx, G.W)};top:${pc(fy, G.H)}"><span class="medaille">${bonus ? '<img src="img/histoire/ma-huy-1595.jpg" alt="">' : I.drapeau}${bonus ? `<span class="insigne">${window.HUY.ouvert() ? I.drapeau : I.verrou}</span>` : ""}</span><span class="nom"><span>${esc(fr(bonus ? T.bonusHuy : T.arrivee))}</span></span>
+      ${fini ? `<span class="confettis" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 120}px;animation-delay:${(k % 7) * 0.18}s;background:${HAUTS[k % HAUTS.length]}"></i>`).join("")}</span>` : ""}</${bonus ? "a" : "div"}>`;
     const vu = (A.S.parcours && A.S.parcours.carteVue || {})[info.disc];
     const depart = vu == null || vu > cur ? cur : vu;
     // Le personnage se tient à côté du niveau : à droite, ou à gauche (ajuster() choisit).
@@ -178,7 +180,8 @@
     const frac = pts.length > 1 ? depart / (pts.length - 1) : 0;
     const p = A.S.profil, nom = p && p.prenom ? esc(p.prenom) : "";
     const av = info.av;
-    const s = info.suite;
+    // Toute la carte est finie : « Continuer » mène au bonus.
+    const s = fini && window.HUY && ["histoire", "geo"].includes(info.disc) ? { href: "huy", retour: "disc-" + info.disc, titre: fr(T.bonusHuy) } : info.suite;
     return `<section class="carte-jeu forme-${G.k}" data-disc="${info.disc}">
       <div class="plateau" style="aspect-ratio:${G.W}/${G.H}">
         <img class="fond" src="${fond(info.disc, G.k)}" alt="" width="${G.W}" height="${G.H}">

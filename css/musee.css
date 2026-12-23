@@ -1,0 +1,110 @@
+/* Haut de l'accueil (Continuer, échauffement, musée), Mon musée, carte de Huy. */
+
+/* ---------- Départ ---------- */
+.depart { display: grid; gap: var(--s-3); margin-top: var(--s-3); }
+.continuer { background: var(--papier); border: 1px solid var(--bordure); border-radius: var(--r-lg); overflow: hidden; }
+.continuer .extrait { display: block; height: 112px; background-size: 1180px auto; background-position: 40% 48%; }
+.continuer-corps { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4) var(--s-4); }
+.continuer-img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; margin-top: -58px; border: 5px solid var(--papier); box-shadow: 0 0 0 3px var(--espace); flex-shrink: 0; background: var(--papier); }
+.continuer-txt { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.continuer-txt h2 { font: 600 30px/35px var(--font-titre); text-wrap: balance; }
+.continuer-mat { font: 600 17px/22px var(--font-fr); color: var(--espace); }
+.continuer .barre i { background: var(--espace); }
+.continuer-btns { display: grid; justify-items: center; gap: 2px; flex-shrink: 0; }
+.continuer-btns .btn { min-height: 64px; padding: 0 var(--s-5); font-size: 21px; }
+.continuer-btns .btn-discret { display: grid; place-items: center; min-height: 48px; font-size: 16px; }
+.portes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.porte { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: var(--trait-fort); border-radius: var(--r-lg); background: var(--papier); box-shadow: var(--ombre); color: var(--ink); text-decoration: none; }
+.porte:active { transform: translateY(2px); box-shadow: none; }
+.porte b { font: 600 22px/27px var(--font-titre); display: block; }
+.porte .petit { display: block; margin-top: 2px; }
+.porte-ico { width: 56px; height: 56px; border-radius: var(--r-md); background: var(--marque); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+.porte-ico svg { width: 30px; height: 30px; }
+.porte.faite .porte-ico { background: var(--ok); }
+
+/* ---------- Musée ---------- */
+.musee-total { margin-left: auto; font: 600 18px/1.2 var(--font-fr); white-space: nowrap; }
+.salle { margin-top: var(--s-5); }
+.salle header { display: flex; align-items: baseline; gap: var(--s-3); border-top: 2px solid var(--ink); padding-top: var(--s-3); }
+.salle h2 { font: 600 30px/36px var(--font-titre); }
+.salle-nb { font: 400 18px/1 var(--font-fr); color: var(--ink-muted); }
+.salle-tri { margin-left: auto; display: flex; }
+.salle-tri button { min-height: 44px; padding: 0 var(--s-3); border: var(--trait-fort); background: var(--papier); font: 500 16px/1 var(--font-fr); }
+.salle-tri button:first-child { border-radius: var(--r-md) 0 0 var(--r-md); } .salle-tri button:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; border-left: 0; }
+.salle-tri button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.mur { list-style: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-5) var(--s-4); margin-top: var(--s-4); }
+.tableau { display: grid; gap: 10px; color: var(--ink); text-decoration: none; justify-items: start; width: min-content; min-width: 176px; }
+.tableau-cadre { position: relative; display: inline-block; background: #fff; padding: 9px; border: 3px solid var(--ink); }
+.tableau .tableau-cadre img { height: 176px; width: auto; max-width: 300px; object-fit: contain; }
+.a-classer .tableau-cadre img { filter: grayscale(1) contrast(.85); opacity: .5; }
+.a-classer-txt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--craie); color: var(--ink); font: 600 18px/1 var(--font-fr); padding: 10px 14px 11px; border-radius: var(--r-sm); white-space: nowrap; }
+.cartel { display: grid; gap: 1px; font: 400 15px/20px var(--font-fr); color: var(--ink-muted); }
+.cartel b { font: 600 18px/22px var(--font-fr); color: var(--ink); }
+.cartel q { font: 400 15px/21px var(--font-lire); color: var(--ink); margin-top: 5px; quotes: "« " " »"; }
+.place-vide { display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; width: 150px; height: 176px; padding: 12px; border: 2px solid var(--bordure); color: var(--ink-muted); font: 400 16px/20px var(--font-fr); }
+.place-vide b { font: 600 30px/1 var(--font-titre); }
+
+.piece { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); align-items: start; }
+.piece-image { display: grid; gap: var(--s-3); margin: 0; }
+.piece-image .tableau-cadre { justify-self: center; padding: 12px; }
+.piece-image img { width: auto; max-width: 100%; max-height: 38vh; object-fit: contain; }
+.piece-image img[src$=".svg"] { width: 100%; }
+.piece-image figcaption { font: 400 18px/27px var(--font-lire); }
+.piece > div:has(> .plan-huy) { justify-self: center; width: min-content; max-width: 100%; }
+.piece-droite { display: grid; gap: var(--s-4); }
+.cartel-grand { background: var(--papier); border: 1px solid var(--bordure); border-radius: var(--r-md); padding: var(--s-4); gap: var(--s-3); color: var(--ink); }
+.cartel-grand h2 { font: 600 30px/35px var(--font-titre); }
+.cartel-grand dl { display: grid; grid-template-columns: auto 1fr; gap: 8px var(--s-4); font: 400 19px/27px var(--font-fr); }
+.cartel-grand dt { color: var(--ink-muted); } .cartel-grand dd { font-weight: 600; }
+.cartel-grand dd .trad { font-weight: 400; margin: 0; }
+.piece-note { border-top: 1px solid var(--bordure); padding-top: var(--s-3); font: 400 18px/27px var(--font-lire); }
+.champ-cartel { border: 0; display: grid; gap: 8px; }
+.champ-cartel legend { font: 600 18px/24px var(--font-fr); margin-bottom: 6px; }
+.champ-cartel legend .trad { display: inline; margin-left: 8px; }
+.choix-cartel { display: flex; flex-wrap: wrap; gap: 10px; }
+.choix-cartel button { min-height: var(--cible); padding: 7px 16px 9px; border: var(--trait-fort); border-radius: var(--r-md); background: var(--papier); box-shadow: var(--ombre); font: 600 18px/23px var(--font-fr); text-align: left; }
+.choix-cartel button .trad { font-weight: 400; font-size: 14px; line-height: 19px; margin: 0; }
+.choix-cartel button:active { transform: translateY(2px); }
+.choix-cartel button.juste { background: #e6f2e7; border-color: var(--ok); box-shadow: none; color: var(--ink); }
+.choix-cartel button.faux { background: #fbe9e9; border-color: var(--erreur); }
+.choix-cartel button[disabled]:not(.juste) { opacity: .55; box-shadow: none; cursor: default; }
+.relis { display: flex; gap: 8px; align-items: flex-start; font: 400 17px/25px var(--font-lire); color: var(--erreur); }
+.piece-ecrire { display: grid; gap: var(--s-3); justify-items: start; }
+.piece-ecrire .amorces { margin: 0; }
+.piece-ecrire textarea.ecrit { min-height: 132px; }
+.annonce-musee { display: flex; align-items: center; gap: var(--s-4); text-align: left; margin: var(--s-4) auto 0; max-width: 640px; padding: var(--s-3); border: 2px solid var(--craie); border-radius: var(--r-md); background: #fff; color: var(--ink); text-decoration: none; }
+.annonce-musee img { width: 120px; height: 96px; object-fit: cover; }
+.annonce-musee b { font: 600 20px/26px var(--font-fr); }
+.annonce-musee .lien { display: block; margin-top: 6px; font: 600 17px/22px var(--font-fr); color: var(--marque); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Huy ---------- */
+.huy { display: grid; grid-template-columns: auto 1fr; gap: var(--s-5); align-items: start; }
+.huy-carte { width: min-content; }
+.huy-cote { display: grid; gap: var(--s-4); }
+/* toute la carte tient à l'écran : on voit les sept lieux et l'échelle en même temps */
+.plan-huy { width: clamp(400px, calc((100vh - 306px) * .829), 620px); max-width: 100%; position: relative; border-radius: var(--r-md); overflow: hidden; }
+.plan-huy > img { width: 100%; height: auto; }
+.plan-ferme > img { filter: grayscale(1) blur(5px); opacity: .6; }
+.epingle { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; text-decoration: none; color: var(--ink); }
+.epingle b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--histoire); color: #fff; border: 3px solid #fff; font: 600 18px/1 var(--font-fr); box-shadow: 0 3px 0 rgba(43, 36, 24, .35); }
+.epingle b svg { width: 18px; height: 18px; stroke-width: 3; }
+.epingle.fait b { background: var(--ok); } .epingle.ici b { background: var(--craie); color: var(--ink); transform: scale(1.25); }
+.epingle span { position: absolute; top: 5px; white-space: nowrap; background: rgba(255, 255, 255, .92); padding: 3px 8px 4px; border-radius: 4px; font: 600 16px/20px var(--font-titre); }
+.cote-d span { left: 44px; } .cote-g span { right: 44px; } .cote-b span { top: 42px; left: 50%; transform: translateX(-50%); }
+.huy-liste { list-style: none; border-top: 1px solid var(--bordure); }
+.huy-liste a { display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--bordure); color: var(--ink); text-decoration: none; font: 600 19px/24px var(--font-fr); }
+.huy-liste .trad { font-weight: 400; font-size: 15px; line-height: 20px; margin: 0; }
+.huy-liste b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--histoire); color: #fff; font: 600 17px/1 var(--font-fr); flex-shrink: 0; }
+.huy-liste b.fait { background: var(--ok); } .huy-liste b svg { width: 17px; height: 17px; stroke-width: 3; }
+.huy-verrou { list-style: none; display: grid; gap: var(--s-3); }
+.huy-verrou li { display: grid; grid-template-columns: 110px 1fr auto; gap: var(--s-3); align-items: center; font: 400 17px/22px var(--font-fr); }
+.huy-question { display: grid; gap: var(--s-3); background: var(--creme); border-radius: var(--r-md); padding: var(--s-4); }
+.huy-question .retour-msg { margin-top: 0; }
+.guide-huy { list-style: none; display: grid; gap: var(--s-4); max-width: 820px; }
+.guide-huy li { border-top: 2px solid var(--histoire); padding-top: var(--s-3); }
+
+@media (max-width: 900px) {
+  .continuer-corps { flex-wrap: wrap; } .continuer-btns { width: 100%; } .continuer-btns .btn { width: 100%; }
+  .piece, .huy { grid-template-columns: 1fr; }
+  .huy-carte, .piece > div:has(> .plan-huy) { width: 100%; } .plan-huy { width: 100%; }
+}

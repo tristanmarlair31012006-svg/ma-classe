@@ -296,27 +296,29 @@
 
   const BONJOUR = { fr: "Bonjour", uk: "Добрий день", pl: "Dzień dobry", es: "Buenos días", rn: "Amahoro" };
 
+  /* Message, programme et objectif ne s'affichent que le jour prévu : "date" (un jour) ou "du" et "au" (une période) dans jour.json.
+     Sans date, ou date passée : rien. Un vieux message ne reste donc jamais à l'écran. */
+  const isoLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  function pourAujourdhui() {
+    if (!JOUR) return false;
+    const j = isoLocal(), du = JOUR.date || JOUR.du, au = JOUR.date || JOUR.au || JOUR.du;
+    return !!du && du <= j && j <= au;
+  }
+
   const numJour = () => Math.floor(Date.now() / 86400000);
   const choisirJour = (liste, id) => (id && liste.find(x => x.id === id)) || liste[numJour() % liste.length];
 
   /* ---------- Blocs ---------- */
   function blocMessage() {
-    if (!JOUR || !JOUR.message || !JOUR.message.fr) return "";
+    if (!pourAujourdhui() || !JOUR.message || !JOUR.message.fr) return "";
     return `<div class="message-prof">${ic("megaphone")}<div><span class="petit">${esc(fr(T2.messageProf))}</span><p class="consigne-texte">${esc(JOUR.message.fr)}</p>${ligneTrad(JOUR.message)}</div><button class="rond mini" data-dire="${esc(JOUR.message.fr)}" data-lg="fr" aria-label="Écouter">${ic("son")}</button></div>`;
   }
 
-  function dernier() {
-    const d = A.S.dernier; if (!d) return null;
-    if (d.r.startsWith("act-")) { const a = A.D.activites.find(x => "act-" + x.id === d.r); if (a && !(A.S.progres[a.id] || {}).fini) return { r: d.r, titre: fr(a.titre), icone: "book" }; }
-    if (d.r.startsWith("seq-") && window.LECONS) { const t = window.LECONS.titreSeq(d.r.slice(4)); if (t) return { r: d.r, titre: t, icone: "book", espace: window.LECONS.espaceSeq(d.r.slice(4)) }; }
-    if (d.r.startsWith("atelier-")) { const c = (A.S.creations || []).find(x => d.r.slice(8).split("--")[0] === x.id); if (c) return { r: "atelier-" + c.id, titre: c.titre, icone: "palette" }; }
-    return null;
-  }
   function blocAujourdhui() {
-    const prog = (JOUR && JOUR.programme) || [];
-    const obj = JOUR && JOUR.objectif && JOUR.objectif.fr ? JOUR.objectif : null;
-    const rep = dernier();
-    if (!prog.length && !obj && !rep) return "";
+    if (!pourAujourdhui()) return "";
+    const prog = JOUR.programme || [];
+    const obj = JOUR.objectif && JOUR.objectif.fr ? JOUR.objectif : null;
+    if (!prog.length && !obj) return "";
     const nomDisc = id => { const d = A.D.disciplines.find(x => x.id === id); return d ? fr(d.t) : ""; };
     return `<section class="bloc aujourdhui carte">
       <h2>${ic("calendrier")} ${esc(fr(T2.aujourdhui))}${ligneTrad(T2.aujourdhui)}</h2>
@@ -326,7 +328,6 @@
           ${p.lien ? `<a class="rond mini" href="#${esc(p.lien)}" aria-label="Ouvrir">${ic("droite")}</a>` : ""}
         </li>`).join("")}</ol>` : ""}
       ${obj ? `<p class="objectif-jour">${ic("cible")} <span><span class="petit">${esc(fr(T2.objectif))}</span><b>${esc(obj.fr)}</b>${ligneTrad(obj)}</span></p>` : ""}
-      ${rep ? `<a class="btn btn-principal reprendre" data-espace="${rep.espace || (rep.icone === "palette" ? "atelier" : "eco")}" href="#${rep.r}">${ic("jouer")} ${esc(fr(T2.reprendre))} : ${esc(rep.titre)}</a>` : ""}
     </section>`;
   }
 

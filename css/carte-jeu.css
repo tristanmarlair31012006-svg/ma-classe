@@ -55,8 +55,11 @@ button.niveau:active .medaille { transform: translateY(2px); }
 .niveau.ferme .insigne { background: #66756d; }
 .niveau.ferme .nom { color: #44564e; font-weight: 600; }
 .niveau.ferme[aria-pressed="true"] .nom > span { color: #fff; background: #44564e; }
+.niveau.arrivee { text-decoration: none; }
+.niveau.arrivee:not(.fait) .medaille > img { filter: grayscale(1); opacity: .6; }
+.niveau.arrivee .insigne { background: #66756d; } .niveau.arrivee.fait .insigne { background: var(--craie); color: var(--ink); }
 .niveau.arrivee .medaille { background: #fff; color: #66756d; display: grid; place-items: center; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #8c9a92; }
-.niveau.arrivee .medaille svg { width: 58%; height: 58%; }
+.niveau.arrivee .medaille > svg { width: 58%; height: 58%; }
 .niveau.arrivee.fait .medaille { background: var(--craie); color: var(--ink); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink); }
 .confettis { position: absolute; top: -50px; left: 50%; margin-left: -60px; width: 120px; }
 .confettis i { position: absolute; width: 7px; height: 12px; animation: confetti 1.6s ease-in infinite; }

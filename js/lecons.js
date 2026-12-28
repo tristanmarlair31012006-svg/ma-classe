@@ -34,6 +34,16 @@
     activite: { fr: "Activité", uk: "Завдання", pl: "Zadanie", es: "Actividad", rn: null },
     minitest: { fr: "Mini-test", uk: "Міні-тест", pl: "Mini-test", es: "Mini-prueba", rn: null },
     synthese: { fr: "Synthèse", uk: "Підсумок", pl: "Podsumowanie", es: "Síntesis", rn: null },
+    plus: { fr: "Aller plus loin", uk: "Дізнатися більше", pl: "Dla chętnych", es: "Para ir más lejos", rn: null },
+    plusTxt: { fr: "Cette étape est au choix. Elle ne bloque pas la suite.", uk: "Цей крок — за бажанням. Він не блокує наступні.", pl: "Ten krok jest dla chętnych. Nie blokuje dalszej drogi.", es: "Este paso es opcional. No bloquea los siguientes.", rn: null },
+    boussole: { fr: "Mes idées", uk: "Мої ідеї", pl: "Moje poglądy", es: "Mis ideas", rn: null },
+    bPrive: { fr: "Tes choix restent secrets. Rien n'est gardé, rien n'est envoyé au professeur, et il n'y a pas de points.", uk: "Твій вибір — таємниця. Нічого не зберігається й не надсилається вчителю, балів немає.", pl: "Twoje wybory są tajne. Nic nie jest zapisywane ani wysyłane do nauczyciela i nie ma punktów.", es: "Tus elecciones son secretas. No se guarda nada, no se envía nada al profesor y no hay puntos.", rn: null },
+    bConsigne: { fr: "CHOISIS une ou deux propositions qui te plaisent. Les noms des partis sont cachés.", uk: "ВИБЕРИ одну або дві пропозиції, які тобі подобаються. Назви партій приховано.", pl: "WYBIERZ jedną lub dwie propozycje, które ci się podobają. Nazwy partii są ukryte.", es: "ELIGE una o dos propuestas que te gusten. Los nombres de los partidos están ocultos.", rn: null },
+    bPasser: { fr: "Passer cette activité", uk: "Пропустити це завдання", pl: "Pomiń to zadanie", es: "Saltar esta actividad", rn: null },
+    bFin: { fr: "Qui a proposé tes idées préférées ?", uk: "Хто запропонував ідеї, які тобі сподобалися?", pl: "Kto zaproponował pomysły, które wybrałeś?|Kto zaproponował pomysły, które wybrałaś?", es: "¿Quién propuso tus ideas preferidas?", rn: null },
+    bAucun: { fr: "Tu n'as rien choisi, et c'est ton droit.", uk: "Ти нічого не вибрав, і це твоє право.|Ти нічого не вибрала, і це твоє право.", pl: "Nic nie wybrałeś i masz do tego prawo.|Nic nie wybrałaś i masz do tego prawo.", es: "No has elegido nada, y estás en tu derecho.", rn: null },
+    bNuance: { fr: "Attention : ces quelques phrases ne résument pas un programme. Elles datent de 2024 et un parti peut changer d'avis. Pour te faire une opinion, lis les programmes et compare.", uk: "Увага: ці кілька речень — не вся програма. Вони з 2024 року, і партія може змінити думку. Щоб мати власну думку, читай програми й порівнюй.", pl: "Uwaga: tych kilka zdań to nie cały program. Pochodzą z 2024 roku, a partia może zmienić zdanie. Żeby wyrobić sobie opinię, czytaj programy i porównuj.", es: "Atención: estas frases no resumen un programa. Son de 2024 y un partido puede cambiar de opinión. Para formarte una opinión, lee los programas y compara.", rn: null },
+    bEffacer: { fr: "Effacer et recommencer", uk: "Стерти й почати знову", pl: "Usuń i zacznij od nowa", es: "Borrar y empezar de nuevo", rn: null },
     bilan: { fr: "Test de fin de module", uk: "Тест у кінці модуля", pl: "Test na koniec modułu", es: "Prueba de fin de módulo", rn: null },
     etapeVerrou: { fr: "Les étapes s'ouvrent une par une. Termine d'abord l'étape d'avant.", uk: "Кроки відкриваються по одному. Спочатку заверши попередній крок.", pl: "Kroki otwierają się po kolei. Najpierw ukończ poprzedni krok.", es: "Los pasos se abren uno a uno. Primero termina el paso anterior.", rn: null },
     bilanVerrou: { fr: "Termine d'abord toutes les séquences du module.", uk: "Спочатку закінчи усі частини модуля.", pl: "Najpierw skończ wszystkie części modułu.", es: "Primero termina todas las partes del módulo.", rn: null },
@@ -70,7 +80,7 @@
     monMusee: { fr: "Mon musée", uk: "Мій музей", pl: "Moje muzeum", es: "Mi museo", rn: null },
     rien: { fr: "Tout est fini ici. Bravo !", uk: "Тут усе зроблено. Молодець!", pl: "Tu wszystko zrobione. Brawo!", es: "Aquí todo está hecho. ¡Bien!", rn: null }
   };
-  const TYPE_ICONE = { ressource: "lire", activite: "jouer", minitest: "cible", synthese: "etoile", bilan: "trophee" };
+  const TYPE_ICONE = { ressource: "lire", activite: "jouer", minitest: "cible", synthese: "etoile", bilan: "trophee", boussole: "question" };
 
   /* ---------- État (dans le profil de la tablette) ---------- */
   function E() {
@@ -143,7 +153,7 @@
     if (etapeFaite(s, i)) return true;
     for (const x of seqsDe(ch)) {
       const n = x.id === s.id ? i : x.etapes.length;
-      for (let k = 0; k < n; k++) if (!etapeFaite(x, k)) return false;
+      for (let k = 0; k < n; k++) if (!x.etapes[k].plus && !etapeFaite(x, k)) return false; // « Aller plus loin » (plus: true) ne bloque jamais la suite
       if (x.id === s.id) return true;
     }
     return true;
@@ -158,9 +168,9 @@
     return null;
   }
   function avSeq(s) {
-    const n = s.etapes.length;
+    const n = s.etapes.filter(e => !e.plus).length;
     if (!n) return null;
-    const f = s.etapes.filter((_, i) => etapeFaite(s, i)).length;
+    const f = s.etapes.filter((e, i) => !e.plus && etapeFaite(s, i)).length;
     return { f, n, pct: Math.round((f / n) * 100) };
   }
   const seqFinie = s => { const a = avSeq(s); return !!a && a.f === a.n; };
@@ -206,7 +216,7 @@
   function prochaine(d) {
     for (const ch of chapitresDe(d)) {
       for (const s of seqsDe(ch)) {
-        const i = s.etapes.findIndex((_, k) => !etapeFaite(s, k));
+        const i = s.etapes.findIndex((e, k) => !e.plus && !etapeFaite(s, k));
         if (i >= 0) return { s, i, e: s.etapes[i] };
       }
       if (bilanOuvert(ch) && ch.bilan && !E().tests[ch.bilan]) return { bilan: ch.bilan, ch };
@@ -219,6 +229,7 @@
     const e = s.etapes[i];
     if (e.type === "activite") return "act-" + e.activite;
     if (e.type === "minitest") return "test-" + e.test;
+    if (e.type === "boussole") return "bous-" + s.id + "--" + i;
     return "res-" + s.id + "--" + i;
   }
   /* Une case par étape : on voit combien il en reste. */
@@ -393,16 +404,16 @@
     const d = ch ? ch.discipline : "";
     if (!A.S.dernier || A.S.dernier.r !== "seq-" + id) { A.S.dernier = { r: "seq-" + id, t: Date.now() }; A.sauver(); }
     const a = avSeq(s) || { f: 0, n: 0, pct: 0 };
-    const prochain = s.etapes.findIndex((_, i) => !etapeFaite(s, i));
-    const pastilles = `<div class="etapes">${s.etapes.map((_, i) => `<i class="${etapeFaite(s, i) ? "fait" : i === prochain ? "actuel" : ""}"></i>`).join("")}</div>`;
+    const prochain = s.etapes.findIndex((e, i) => !e.plus && !etapeFaite(s, i));
+    const pastilles = `<div class="etapes">${s.etapes.map((e, i) => e.plus ? "" : `<i class="${etapeFaite(s, i) ? "fait" : i === prochain ? "actuel" : ""}"></i>`).join("")}</div>`;
     const etapes = s.etapes.map((e, i) => {
       const fait = etapeFaite(s, i);
       const lien = lienEtape(s, i);
-      const lbl = fait ? (e.type === "ressource" || e.type === "synthese" ? T.revoir : T.refaire) : T.commencer;
+      const lbl = fait ? (["ressource", "synthese", "boussole"].includes(e.type) ? T.revoir : T.refaire) : T.commencer;
       const libre = etapeOuverte(s, i);
-      return `<li class="ligne-etape ${fait ? "fait" : ""} ${libre && i === prochain ? "actuelle" : ""} ${libre ? "" : "verrou"}">
+      return `<li class="ligne-etape ${e.plus ? "plus" : ""} ${fait ? "fait" : ""} ${libre && i === prochain ? "actuelle" : ""} ${libre ? "" : "verrou"}">
         <span class="ico-etape">${fait ? ic("ok") : ic(libre ? TYPE_ICONE[e.type] : "verrou")}</span>
-        <span class="txt"><span class="petit">${esc(fr(T[e.type]))}${fait ? `, ${esc(fr(T.fait)).toLowerCase()}` : ""}</span><b>${esc(titreEtape(e))}</b></span>
+        <span class="txt"><span class="petit">${e.plus ? `<b class="marque-plus">${esc(fr(T.plus))}</b> ` : ""}${esc(fr(T[e.type]))}${fait ? `, ${esc(fr(T.fait)).toLowerCase()}` : ""}</span><b>${esc(titreEtape(e))}</b></span>
         ${libre ? `<a class="btn ${i === prochain ? "btn-principal" : "btn-secondaire"} btn-etape" href="#${lien}" data-retour="seq-${id}">${esc(fr(lbl))}</a>` : ""}
       </li>`;
     }).join("");
@@ -435,6 +446,10 @@
      doc = { n, src, legende: {fr, uk…}, credit, alt } — la légende ne dit jamais « trace » ou « travail postérieur ». */
   const T_DOC = { fr: "Document N°", uk: "Документ №", pl: "Dokument nr ", es: "Documento N.º ", rn: null };
   function figureDoc(d) {
+    if (d.texte) return `<figure class="doc">
+      <blockquote class="doc-cadre doc-texte">${d.texte.map(x => `<div class="paragraphe"><p>${texte(x)}</p><div class="sons">${boutonsSon(x)}</div></div>`).join("")}</blockquote>
+      <figcaption><p><b class="doc-num">${esc(fr(T_DOC))}${esc(String(d.n))}</b> : ${texte(d.legende)}</p>${d.credit ? `<p class="doc-credit">${esc(d.credit)}</p>` : ""}</figcaption>
+    </figure>`;
     return `<figure class="doc">
       <div class="doc-cadre"><img src="${esc(d.src)}" alt="${esc(d.alt ? fr(d.alt) : fr(d.legende))}" loading="lazy"></div>
       <figcaption><div class="paragraphe"><p><b class="doc-num">${esc(fr(T_DOC))}${esc(String(d.n))}</b> : ${texte(d.legende)}</p><div class="sons">${boutonsSon(d.legende)}</div></div>
@@ -455,16 +470,52 @@
     const fait = !!E().faits[sid + ":" + i];
     cadre(entete(e.titre, retour) + `
       <div class="ressource-corps ${e.type} bloc">
-        <span class="etiquette">${ic(TYPE_ICONE[e.type])} ${esc(fr(T[e.type]))}</span>
+        <span class="etiquette">${ic(TYPE_ICONE[e.type])} ${esc(fr(T[e.type]))}</span>${e.plus ? ` <span class="etiquette marque-plus">${esc(fr(T.plus))}</span><p class="petit">${texte(T.plusTxt)}</p>` : ""}
         ${(c.docs || []).map(figureDoc).join("")}
         ${(c.textes || []).map(p => `<div class="paragraphe"><p class="consigne-texte">${texte(p)}</p><div class="sons">${boutonsSon(p)}</div></div>`).join("")}
         ${(c.liste || []).length ? `<ul class="liste-res">${c.liste.map(p => `<li><div><p>${texte(p)}</p></div><div class="sons">${boutonsSon(p)}</div></li>`).join("")}</ul>` : ""}
+        ${(c.liens || []).length ? `<ul class="liens-utiles">${c.liens.map(l => `<li><a class="lien-recherche" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ic("loupe")}<span><strong>${texte(l.label)}</strong><span class="petit">${esc(l.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</span></span></a></li>`).join("")}</ul>` : ""}
         ${c.lien ? `<p><a class="btn btn-secondaire" href="${esc(c.lien.url)}" target="_blank" rel="noopener">${ic("droite")} ${esc(c.lien.label || c.lien.url)}</a></p>` : ""}
       </div>
       <div class="actions"><div class="droite">
         ${fait ? `<a class="btn btn-principal" href="#${retour}">${ic("ok")} ${esc(fr(T.fait))}</a>`
                : `<button class="btn btn-principal" data-lu="${sid}:${i}" data-vers="${retour}">${ic("ok")} ${esc(fr(T.jaiLu))}</button>`}
       </div></div>`, ch ? ch.discipline : "", "lecons");
+  }
+
+  /* ---------- « Mes idées » : l'élève choisit des propositions de partis sans voir les noms, puis il les découvre ----------
+     DONNÉES SENSIBLES (opinion politique) : les choix restent dans la variable B, en mémoire vive. Ils ne vont NI dans A.S (stockage),
+     NI dans bilan() (serveur), NI dans le mode prof. Ils disparaissent dès qu'on quitte l'écran. Seul « étape vue » est noté, même si l'élève passe. */
+  let B = null;
+  function ecranBoussole(r) {
+    const [sid, idx] = r.split("--");
+    const s = seq(sid), i = parseInt(idx, 10), e = s && s.etapes[i];
+    if (!e || e.type !== "boussole") return aller("lecons");
+    if (!etapeOuverte(s, i)) return aller("seq-" + sid);
+    const ch = chapitreDeSeq(sid), b = e.boussole;
+    if (!B || B.r !== r) B = { r, n: -1, choix: b.themes.map(() => []), ordre: b.themes.map(t => auHasard(t.props.map((_, k) => k))) };
+    const pied = x => `<div class="actions"><button class="btn btn-secondaire" data-lu="${sid}:${i}" data-vers="seq-${sid}">${esc(fr(T.bPasser))}</button><div class="droite">${x}</div></div>`;
+    let corps;
+    if (B.n < 0) corps = `<div class="ressource-corps bloc"><p class="note-privee">${ic("verrou")}<span>${texte(T.bPrive)}</span></p>
+        ${b.intro.map(p => `<div class="paragraphe"><p class="consigne-texte">${texte(p)}</p><div class="sons">${boutonsSon(p)}</div></div>`).join("")}</div>
+      ${pied(`<button class="btn btn-principal" data-bnav="1">${esc(fr(T.commencer))} ${ic("droite")}</button>`)}`;
+    else if (B.n < b.themes.length) {
+      const t = b.themes[B.n];
+      corps = `<div class="consigne"><span class="num">${B.n + 1}</span><div class="corps"><p class="consigne-texte"><b>${esc(fr(t.t))}</b>${ligneTrad(t.t)}</p><p class="petit">${texte(T.bConsigne, { gras: true })}</p></div></div>
+        <div class="options boussole">${B.ordre[B.n].map(k => `<button class="option" data-bchoix="${k}" aria-pressed="${B.choix[B.n].includes(k)}"><span>${texte(t.props[k].x)}</span></button>`).join("")}</div>
+        ${pied(`${B.n ? `<button class="btn btn-secondaire" data-bnav="-1">${ic("gauche")}</button>` : ""}<button class="btn btn-principal" data-bnav="1">${esc(fr(A.D.ui.suivant))} ${ic("droite")}</button>`)}`;
+    } else {
+      const nb = {};
+      B.choix.forEach((l, n) => l.forEach(k => { const p = b.themes[n].props[k].p; nb[p] = (nb[p] || 0) + 1; }));
+      const tri = Object.keys(b.partis).sort((x, y) => (nb[y] || 0) - (nb[x] || 0) || x.localeCompare(y));
+      const total = Object.values(nb).reduce((x, y) => x + y, 0);
+      corps = `<div class="ressource-corps bloc"><h2>${esc(fr(T.bFin))}${ligneTrad(T.bFin)}</h2>
+        ${total ? `<table class="table-idees"><tbody>${tri.map(p => `<tr><th><a href="${esc(b.partis[p].url)}" target="_blank" rel="noopener noreferrer">${esc(b.partis[p].nom)}</a></th><td><span class="jetons" aria-hidden="true">${"<i></i>".repeat(nb[p] || 0)}</span></td><td>${nb[p] || 0}</td></tr>`).join("")}</tbody></table>
+        <ul class="liste-res">${B.choix.flatMap((l, n) => l.map(k => { const x = b.themes[n].props[k]; return `<li><div><p><b>${esc(b.partis[x.p].nom)}</b></p><p>${texte(x.x)}</p></div></li>`; })).join("")}</ul>` : `<p>${texte(T.bAucun)}</p>`}
+        <p class="note-privee">${ic("ampoule")}<span>${texte(T.bNuance)}</span></p><p class="note-privee">${ic("verrou")}<span>${texte(T.bPrive)}</span></p><p class="doc-credit">${esc(b.source)}</p></div>
+        <div class="actions"><button class="btn btn-secondaire" data-bnav="0">${esc(fr(T.bEffacer))}</button><div class="droite"><button class="btn btn-principal" data-lu="${sid}:${i}" data-vers="seq-${sid}">${ic("ok")} ${esc(fr(T.fait))}</button></div></div>`;
+    }
+    cadre(entete(e.titre, "seq-" + sid) + corps, ch ? ch.discipline : "", "lecons");
   }
 
   /* ---------- Écran 6 : mini-test ou test de fin de chapitre ---------- */
@@ -672,11 +723,12 @@
     if (r.startsWith("disc-")) return ecranDisc(r.slice(5));
     if (r.startsWith("seq-")) { Q = null; return ecranSeq(r.slice(4)); }
     if (r.startsWith("res-")) return ecranRes(r.slice(4));
+    if (r.startsWith("bous-")) return ecranBoussole(r.slice(5));
     if (r.startsWith("test-")) return ecranTest(r.slice(5));
     if (r === "echauffement") return ecranEchauffement();
     return ecranChoix();
   }
-  const gere = r => r === "lecons" || r === "tout" || r === "echauffement" || /^(disc|seq|res|test)-/.test(r);
+  const gere = r => r === "lecons" || r === "tout" || r === "echauffement" || /^(disc|seq|res|test|bous)-/.test(r);
 
   /* ---------- Événements ---------- */
   // Avant la navigation : on retient où revenir.
@@ -695,7 +747,14 @@
       const [cid, k] = d.auto.split(":");
       E().auto[cid] = E().auto[cid] === k ? null : k; A.sauver(); return A.rendre();
     }
+    if (d.bchoix !== undefined && B) {
+      const l = B.choix[B.n], k = parseInt(d.bchoix, 10), j = l.indexOf(k);
+      if (j >= 0) l.splice(j, 1); else { l.push(k); if (l.length > 2) l.shift(); }
+      return A.rendre();
+    }
+    if (d.bnav !== undefined && B) { if (d.bnav === "0") B = null; else B.n += parseInt(d.bnav, 10); window.scrollTo(0, 0); return A.rendre(); }
     if (d.lu) {
+      B = null;
       E().faits[d.lu] = true; A.sauver(); window.scrollTo(0, 0); return aller(d.vers);
     }
     if (d.testStart) { const t = test(d.testStart); Q = nouveauQ("test", t.id, t.questions.map((_, i) => ({ t, i }))); window.scrollTo(0, 0); return A.rendre(); }
@@ -725,7 +784,7 @@
     } else E().echauff = { j: aujourdhui(), n: Q.items.length, ok: Q.bonnes.filter(Boolean).length };
     A.sauver();
   }
-  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#test-") && location.hash !== "#echauffement") Q = null; });
+  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#bous-")) B = null; if (!location.hash.startsWith("#test-") && location.hash !== "#echauffement") Q = null; });
 
   /* ---------- Résumé pour le mode prof (sert à l'évaluation) ---------- */
   function resumeProf() {
@@ -811,7 +870,7 @@
     h = (h || "").replace(/^#/, "");
     let ch = null;
     if (h.startsWith("seq-")) ch = chapitreDeSeq(h.slice(4));
-    else if (h.startsWith("res-")) ch = chapitreDeSeq(h.slice(4).split("--")[0]);
+    else if (/^(res|bous)-/.test(h)) ch = chapitreDeSeq(h.replace(/^(res|bous)-/, "").split("--")[0]);
     else if (h.startsWith("test-")) { const id = h.slice(5); ch = chapitreDeBilan(id) || P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.test === id))); }
     else if (h.startsWith("act-")) { const id = h.slice(4); ch = P.chapitres.find(c => seqsDe(c).some(s => s.etapes.some(e => e.activite === id))); }
     if (ch) choix[ch.discipline] = ch.id;
@@ -819,5 +878,5 @@
   }
   const espaceSeq = id => { const ch = chapitreDeSeq(id); return ch ? ch.discipline : ""; };
 
-  window.LECONS = { reussi, avCarte, ouvertProf: id => !!(E().ouverts || {})[id], titreTest: id => { const t = test(id); return t ? fr(t.titre) : id; }, fiche, activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
+  window.LECONS = { figureDoc, reussi, avCarte, ouvertProf: id => !!(E().ouverts || {})[id], titreTest: id => { const t = test(id); return t ? fr(t.titre) : id; }, fiche, activiteBloquee, chapDeRoute, ecran, gere, resumeProf, titreSeq, espaceSeq, blocAccueil, bilan };
 })();

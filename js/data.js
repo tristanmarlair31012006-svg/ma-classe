@@ -30,6 +30,7 @@ window.DATA = {
     continuer: { fr: "Continuer", uk: "Продовжити", pl: "Dalej", es: "Continuar", rn: null },
     suivant: { fr: "Suivant", uk: "Далі", pl: "Dalej", es: "Siguiente", rn: null },
     verifier: { fr: "Vérifier", uk: "Перевірити", pl: "Sprawdź", es: "Comprobar", rn: null },
+    voirDoc: { fr: "Regarder le document", uk: "Подивитися документ", pl: "Zobacz dokument", es: "Ver el documento", rn: null },
     coupDePouce: { fr: "Coup de pouce", uk: "Підказка", pl: "Podpowiedź", es: "Una ayuda", rn: null },
     bloque: { fr: "Je suis bloqué|Je suis bloquée", uk: "Я не можу далі", pl: "Utknąłem|Utknęłam", es: "No puedo seguir", rn: null },
     question: { fr: "J'ai une question", uk: "У мене питання", pl: "Mam pytanie", es: "Tengo una pregunta", rn: null },

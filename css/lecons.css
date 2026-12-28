@@ -195,3 +195,21 @@ a.ligne-seq:active { background: var(--espace-clair); }
 main[data-chap] .bandeau { background: var(--espace); }
 /* Tests : de l'air entre la question et son document */
 .consigne + .doc { margin-top: 16px; }
+
+/* Sciences sociales : documents-textes, liens utiles, « Aller plus loin », « Mes idées » */
+.doc-texte { padding: var(--s-4); display: grid; gap: var(--s-3); font: var(--t-texte); margin: 0; }
+.liens-utiles { list-style: none; display: grid; gap: var(--s-3); padding: 0; }
+.liens-utiles .lien-recherche { display: flex; gap: var(--s-3); align-items: center; min-height: 56px; }
+.liens-utiles .petit { display: block; }
+.marque-plus { color: var(--espace); }
+.ligne-etape.plus { border-style: solid; background: var(--espace-clair); }
+.note-privee { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); background: var(--creme); border-radius: var(--r-md); }
+.note-privee > svg { flex: none; margin-top: 4px; }
+.options.boussole { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.options.boussole .option { text-align: left; }
+.table-idees { border-collapse: collapse; width: 100%; font: var(--t-texte); }
+.table-idees th, .table-idees td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--bordure); }
+.table-idees .jetons i { display: inline-block; width: 18px; height: 18px; margin-right: 4px; border-radius: 4px; background: var(--espace); vertical-align: middle; }
+.doc-activite { background: var(--papier); border: 1px solid var(--bordure); border-radius: var(--r-md); padding: var(--s-3); }
+.doc-activite summary { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 40px; font-weight: 700; cursor: pointer; }
+.doc-activite .doc { margin-top: var(--s-3); }

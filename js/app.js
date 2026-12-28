@@ -366,6 +366,7 @@
         <div style="display:flex;flex-direction:column;gap:8px">${boutonsSon(e.consigne)}</div>
       </div>
       ${e.image ? `<div class="doc-cadre bloc"><img src="${esc(e.image)}" alt="">${e.legendeImage ? `<p class="petit legende-image">${texte(e.legendeImage)}</p>` : ""}</div>` : ""}
+      ${e.doc && window.LECONS ? `<details class="doc-activite bloc" ${e.type === "choix" ? "open" : ""}><summary>${ic("lire")} ${esc(fr(D.ui.voirDoc))}${ligneTrad(D.ui.voirDoc)}</summary>${window.LECONS.figureDoc(e.doc)}</details>` : ""}
       ${e.lien ? `<a class="lien-recherche bloc" href="${esc(e.lien.url)}" target="_blank" rel="noopener noreferrer">${ic("loupe")}<span><strong>${esc(fr(e.lien.label))}</strong><br><span class="petit">${esc(e.lien.site)}</span></span></a>` : ""}
       <div class="zone">${zoneEtape(e)}</div>
       ${retourEtape(e)}

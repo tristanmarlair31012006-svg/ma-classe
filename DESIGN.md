@@ -175,3 +175,12 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - Tant que c'est automatique, l'app le dit en haut de page (`D.ui.rnAuto`).
 - Un nouveau texte de l'app se traduit en relançant le workflow « Kirundi ».
 - Discussion : la case pour écrire reste visible sans défiler. Un message refusé revient dans la case, avec la raison.
+
+## 18. Sciences sociales (12 modules)
+
+- **Un fichier par module** : `js/parcours-social-<module>.js`, écrit avec la fabrique `js/social-outils.js` (chargée avant). Un texte = « français § ukrainien § polonais § espagnol » ; bonne réponse = `*` devant. Une erreur s'affiche s'il manque une langue.
+- **« Aller plus loin »** : une étape `plus: true` est au choix. Elle ne compte ni dans l'avancement, ni dans les pastilles, et ne bloque jamais la suite.
+- **« De quoi je me sens proche ? »** (étape `boussole`, module 6) : les choix restent en mémoire vive et disparaissent quand on quitte l'écran. Jamais dans `S`, `bilan()`, le serveur ou le mode prof. Pas de points, l'élève peut passer. Même place et même longueur pour chaque parti ; propositions datées (programmes de juin 2024).
+- **Jamais** de question à l'élève sur ses papiers, son statut, sa santé, sa famille, son parcours ou sa religion. Personnages inventés. Pas de cas qui vise un pays d'origine.
+- **Documents** : `img/social/*.svg` et vignettes `img/carte/soc-*.svg`, produits par `outils-dessin/social.py`. Marques et publications inventées. Texte de 24 unités au minimum pour 900 de large ; ces documents ne sont pas réduits par la hauteur de l'écran.
+- **À revoir chaque année** : tarifs INAMI, sièges et gouvernement, chiffres Unia, Statbel et écart salarial, job étudiant, âges. La date de vérification est en haut de chaque fichier.

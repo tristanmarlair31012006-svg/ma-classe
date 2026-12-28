@@ -44,7 +44,9 @@
     if (Object.keys(RN).length) rendre();
   }
   // Mise en forme du verbe en MAJUSCULES : on met en gras les mots tout en capitales.
-  const grasVerbes = s => esc(s).replace(/(^|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])([A-ZÀ-ÖØ-ÞА-ЯІЇЄҐĄĆĘŁŃÓŚŹŻÑ]{3,})(?=$|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])/g, "$1<b>$2</b>");
+  // Les sigles ne sont pas des verbes (et un parti ne doit pas ressortir plus qu'un autre).
+  const SIGLES = new Set("PTB PVDA CESS CPAS CPMS DASPA DMG BIM SNCB TEC ASBL CEFA IFAPME INAMI RTBF CSC FGTB CGSLB FEB UCM SMS LOLA".split(" "));
+  const grasVerbes = s => esc(s).replace(/(^|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])([A-ZÀ-ÖØ-ÞА-ЯІЇЄҐĄĆĘŁŃÓŚŹŻÑ]{3,})(?=$|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])/g, (m, a, b) => SIGLES.has(b) ? m : `${a}<b>${b}</b>`);
   function ligneTrad(o, opts) {
     const l = langue();
     if (l === "fr") return "";

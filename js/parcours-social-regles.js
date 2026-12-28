@@ -108,7 +108,7 @@
             "Des parents décident de l'option de leur fille sans lui demander son avis. § Батьки вибирають профіль навчання доньки, не питаючи її. § Rodzice wybierają profil nauki córki, nie pytając jej o zdanie. § Unos padres deciden la opción de su hija sin preguntarle.",
             "Un élève de 17 ans arrête l'école pour travailler à temps plein. § 17-річний учень кидає школу, щоб працювати повний день. § 17-letni uczeń rzuca szkołę, żeby pracować na pełny etat. § Un alumno de 17 años deja la escuela para trabajar a tiempo completo.",
             "Le règlement interdit de parler sa langue dans la cour. § Правила забороняють говорити рідною мовою на подвір'ї. § Regulamin zakazuje mówienia w swoim języku na podwórku. § El reglamento prohíbe hablar su idioma en el patio."],
-            liens: [["https://www.senate.be/doc/const_fr.html", "Lire la Constitution belge (Sénat) § Читати Конституцію Бельгії (Сенат) § Przeczytaj konstytucję Belgii (Senat) § Leer la Constitución belga (Senado)"]] })
+            liens: [["https://senate.be/doc/20250625_CONSTITUTION.pdf", "Lire la Constitution belge (Sénat) § Читати Конституцію Бельгії (Сенат) § Przeczytaj konstytucję Belgii (Senat) § Leer la Constitución belga (Senado)"]] })
         ] },
       { titre: "Quel âge pour quoi ? § Скільки років — для чого? § Ile lat trzeba mieć? § ¿Qué edad para qué?",
         objectif: "Je sais ce qui change à 13, 15, 16 et 18 ans en Belgique. § Я знаю, що змінюється в 13, 15, 16 і 18 років у Бельгії. § Wiem, co się zmienia w Belgii w wieku 13, 15, 16 i 18 lat. § Sé qué cambia a los 13, 15, 16 y 18 años en Bélgica.",

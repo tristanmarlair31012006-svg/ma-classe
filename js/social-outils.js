@@ -5,7 +5,9 @@
 (function () {
   "use strict";
   const P = window.PARCOURS, D = window.DATA;
-  const L = s => { const p = s.split("§").map(x => x.trim()); if (p.length === 1) return s.trim(); if (p.length !== 4) throw new Error("4 langues attendues : " + s); return { fr: p[0], uk: p[1], pl: p[2], es: p[3], rn: null }; };
+  // Espaces insécables du français : « mot », 12 500 €, « oui ? » ne se coupent jamais en fin de ligne.
+  const nb = t => /https?:/.test(t) ? t : t.replace(/« /g, "«\u00a0").replace(/ ([»?!:;€%])/g, "\u00a0$1").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+  const L = s => { const p = s.split("§").map(x => x.trim()); if (p.length === 1) return nb(s.trim()); if (p.length !== 4) throw new Error("4 langues attendues : " + s); return { fr: nb(p[0]), uk: p[1], pl: p[2], es: p[3], rn: null }; };
   const O = s => { const l = L(s); return typeof l === "string" ? { fr: l, uk: l, pl: l, es: l, rn: null } : l; };
   const opt = s => { const ok = s[0] === "*"; return Object.assign({ label: L(ok ? s.slice(1) : s) }, ok ? { correct: true } : {}); };
   const F = {

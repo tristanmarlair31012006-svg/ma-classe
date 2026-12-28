@@ -112,7 +112,7 @@
     ],
     bilan: [
       Q("eg-notions", "CHOISIS : une bibliothèque a des livres en gros caractères. C'est une mesure… § ВИБЕРИ: бібліотека має книжки з великим шрифтом. Це захід… § WYBIERZ: biblioteka ma książki z dużym drukiem. To środek… § ELIGE: una biblioteca tiene libros en letra grande. Es una medida…",
-        ["d'égalité stricte § суворої рівності § ścisłej równości § de igualdad estricta", "*d'équité § équité (справедливості) § équité (sprawiedliwości) § de equidad", "de discrimination § дискримінації § dyskryminacji § de discriminación"],
+        ["d'égalité § рівності § równości § de igualdad", "*d'équité § équité (справедливості) § équité (sprawiedliwości) § de equidad", "de discrimination § дискримінації § dyskryminacji § de discriminación"],
         "Elle permet à ceux qui voient mal de lire aussi. § Він дає змогу читати й тим, хто погано бачить. § Pozwala czytać także tym, którzy słabo widzą. § Permite leer también a quienes ven mal."),
       Q("eg-chiffres", "CHOISIS : quel titre de journal est correct ? § ВИБЕРИ: який газетний заголовок правильний? § WYBIERZ: który nagłówek jest poprawny? § ELIGE: ¿qué titular es correcto?",
         ["« Les femmes travaillent 19 % moins bien » § «Жінки працюють на 19 % гірше» § „Kobiety pracują o 19 % gorzej” § «Las mujeres trabajan un 19 % peor»", "« 19 % des femmes ont un salaire » § «19 % жінок мають зарплату» § „19 % kobiet ma pensję” § «El 19 % de las mujeres tiene salario»", "*« Les femmes gagnent 19 % de moins sur l'année » § «Жінки за рік заробляють на 19 % менше» § „Kobiety zarabiają rocznie o 19 % mniej” § «Las mujeres ganan un 19 % menos al año»"],
@@ -126,7 +126,7 @@
         ["un abonnement de téléphone § телефонний абонемент § abonament telefoniczny § un abono de teléfono", "*la rue et son éclairage § вулиця та її освітлення § ulica i jej oświetlenie § la calle y su iluminación", "une place de concert § квиток на концерт § bilet na koncert § una entrada de concierto"],
         "Les routes, les écoles et les pompiers profitent à tout le monde. § Дороги, школи й пожежники корисні всім. § Drogi, szkoły i straż służą wszystkim. § Las carreteras, las escuelas y los bomberos benefician a todos."),
       Q("eg-avis", "CHOISIS : que manque-t-il à cet avis ? « Il faut aider plus, 1 565 € c'est peu. » § ВИБЕРИ: чого бракує думці «Треба більше допомагати, 1 565 € — це мало»? § WYBIERZ: czego brakuje opinii „Trzeba więcej pomagać, 1 565 € to mało”? § ELIGE: ¿qué le falta a esta opinión? «Hay que ayudar más, 1 565 € es poco».",
-        ["un sentiment § почуття § uczucia § un sentimiento", "un chiffre § числа § liczby § una cifra", "*la source du chiffre § джерела числа § źródła liczby § la fuente de la cifra"],
+        ["un mot de sentiment fort § слова з сильним почуттям § słowa z silnym uczuciem § una palabra de sentimiento fuerte", "un chiffre § числа § liczby § una cifra", "*la source du chiffre § джерела числа § źródła liczby § la fuente de la cifra"],
         "Il faut dire d'où vient le nombre : Statbel, 2025. § Треба сказати, звідки число: Statbel, 2025. § Trzeba podać, skąd pochodzi liczba: Statbel, 2025. § Hay que decir de dónde viene el número: Statbel, 2025.")
     ] });
 })();

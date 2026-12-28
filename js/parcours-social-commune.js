@@ -41,7 +41,7 @@
           ], { doc: SCH }),
           M([
             Q("sc-schema", "CHOISIS : dans le schéma, qui élit le conseil communal ? § ВИБЕРИ: хто на схемі обирає комунальну раду? § WYBIERZ: kto na schemacie wybiera radę gminy? § ELIGE: en el esquema, ¿quién elige el consejo municipal?",
-              ["le bourgmestre § бургомістр § burmistrz § el burgomaestre", "les échevins § ешевени § ławnicy § los échevins", "*les habitants qui votent § мешканці, які голосують § mieszkańcy, którzy głosują § los habitantes que votan"],
+              ["le bourgmestre § бургомістр § burmistrz § el burgomaestre", "les échevins et le bourgmestre § ешевени й бургомістр § ławnicy i burmistrz § los échevins y el burgomaestre", "*les habitants qui votent § мешканці, які голосують § mieszkańcy, którzy głosują § los habitantes que votan"],
               "La première flèche part des habitants. § Перша стрілка йде від мешканців. § Pierwsza strzałka wychodzi od mieszkańców. § La primera flecha sale de los habitantes.", SCH),
             Q("sc-roles", "CHOISIS : la commune veut dépenser 200 000 € pour un nouveau parc. Qui doit voter cette dépense ? § ВИБЕРИ: комуна хоче витратити 200 000 € на новий парк. Хто має за це проголосувати? § WYBIERZ: gmina chce wydać 200 000 € na nowy park. Kto musi nad tym głosować? § ELIGE: el municipio quiere gastar 200 000 € en un parque nuevo. ¿Quién debe votar ese gasto?",
               ["*le conseil communal § комунальна рада § rada gminy § el consejo municipal", "le bourgmestre seul § лише бургомістр § sam burmistrz § solo el burgomaestre", "le service Population § служба населення § biuro ludności § el servicio de Población"],
@@ -127,7 +127,7 @@
               ["j'appelle le 101 § дзвоню на 101 § dzwonię na 101 § llamo al 101", "*j'appelle le 112 § дзвоню на 112 § dzwonię na 112 § llamo al 112", "j'appelle le 103 § дзвоню на 103 § dzwonię na 103 § llamo al 103"],
               "Une personne blessée : c'est l'ambulance, au 112. § Поранена людина — це швидка, 112. § Ranna osoba: karetka, 112. § Una persona herida: ambulancia, al 112."),
             Q("sc-aide", "CHOISIS : quel service paie-t-on pour parler de son orientation ? § ВИБЕРИ: за яку службу треба платити, щоб поговорити про вибір навчання? § WYBIERZ: za którą instytucję się płaci, żeby porozmawiać o wyborze szkoły? § ELIGE: ¿qué servicio hay que pagar para hablar de orientación?",
-              ["le CPMS § CPMS § CPMS § el CPMS", "Infor Jeunes § Infor Jeunes § Infor Jeunes § Infor Jeunes", "*aucun des deux : c'est gratuit § жодну: це безкоштовно § żadną: to bezpłatne § ninguno: es gratis"],
+              ["le CPMS, comme chez un médecin § CPMS, як у лікаря § CPMS, jak u lekarza § el CPMS, como en el médico", "Infor Jeunes, avec un abonnement § Infor Jeunes, за абонементом § Infor Jeunes, z abonamentem § Infor Jeunes, con un abono", "*aucun des deux : c'est gratuit § жодну: це безкоштовно § żadną: to bezpłatne § ninguno: es gratis"],
               "Le CPMS et Infor Jeunes sont gratuits. § CPMS та Infor Jeunes безкоштовні. § CPMS i Infor Jeunes są bezpłatne. § El CPMS e Infor Jeunes son gratuitos.")
           ]),
           S(["112 ambulance et pompiers, 101 police, 103 pour parler. § 112 швидка й пожежники, 101 поліція, 103 — поговорити. § 112 karetka i straż, 101 policja, 103 rozmowa. § 112 ambulancia y bomberos, 101 policía, 103 para hablar.",

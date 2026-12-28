@@ -213,3 +213,6 @@ main[data-chap] .bandeau { background: var(--espace); }
 .doc-activite { background: var(--papier); border: 1px solid var(--bordure); border-radius: var(--r-md); padding: var(--s-3); }
 .doc-activite summary { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 40px; font-weight: 700; cursor: pointer; }
 .doc-activite .doc { margin-top: var(--s-3); }
+/* Documents de sciences sociales : du texte à lire (24 unités au minimum pour 900 de large). Largeur fixe, jamais réduits par la hauteur : le texte reste à 16 px ou plus. */
+.doc-cadre img[src^="img/social/"] { max-width: 720px; max-height: none !important; margin: 0 auto; }
+.doc-cadre img[src^="img/social/post-"] { max-width: 480px; }

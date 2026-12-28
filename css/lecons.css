@@ -195,3 +195,5 @@ a.ligne-seq:active { background: var(--espace-clair); }
 main[data-chap] .bandeau { background: var(--espace); }
 /* Tests : de l'air entre la question et son document */
 .consigne + .doc { margin-top: 16px; }
+/* Téléphone : la photo du module passe au-dessus du texte */
+@media (max-width: 620px) { .fiche { grid-template-columns: minmax(0, 1fr); } .fiche-image img { aspect-ratio: 16 / 9; } .fiche-image img[src$=".svg"] { aspect-ratio: 16 / 9; } }

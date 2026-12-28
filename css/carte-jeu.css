@@ -97,3 +97,9 @@ button.niveau:active .medaille { transform: translateY(2px); }
   #bonhomme, .route .fait { transition: none; }
   #bonhomme .anim, #bonhomme .jambe, #bonhomme .bras { animation: none !important; }
 }
+/* Téléphone : le panneau passe au-dessus du chemin, sinon il cache les premiers niveaux */
+@media (max-width: 620px) {
+  .carte-jeu .plateau { margin-top: 206px; overflow: visible; }
+  .carte-jeu .cartouche h1 { font-size: 23px; line-height: 26px; }
+  .carte-jeu .cartouche { top: auto; bottom: calc(100% + 12px); }
+}

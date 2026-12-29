@@ -124,7 +124,7 @@
     "hist-belgique": ["belgique/soubre-1878.jpg", "62% 40%"], "hist-industrie": ["histoire/ind-blegny.jpg", "55% 50%"], "hist-congo": ["histoire/cg-lumumba-1960.jpg", "50% 45%"],
     "hist-migrations": ["histoire/mig-cazier.jpg", "50% 50%"], "hist-europe": ["histoire/eu-berlaymont-2026.jpg", "45% 50%"], "hist-droits": ["histoire/dr-onu-1949.jpg", "35% 50%"], "hist-historien": ["histoire/mh-bassinia-2005.jpg", "50% 45%"]
   };
-  const DESSINS = ["pr-geo", "geo-lire", "geo-habitants", "geo-ville", "geo-foret", "geo-agri", "geo-situer", "geo-colis", "geo-ports", "geo-seismes", "geo-inondations", "geo-climat", "geo-geographe", "eco-consommer", "soc-regles", "soc-commune", "soc-sante", "soc-apres", "soc-niveaux", "soc-voter", "soc-justice", "soc-stereotypes", "soc-cultures", "soc-egalite", "soc-informer", "soc-engager"];
+  const DESSINS = ["pr-geo", "geo-lire", "geo-habitants", "geo-ville", "geo-foret", "geo-agri", "geo-situer", "geo-colis", "geo-ports", "geo-seismes", "geo-inondations", "geo-climat", "geo-geographe", "eco-consommer", "eco-prix", "eco-origine", "eco-circuit", "eco-salaire", "eco-etat", "soc-regles", "soc-commune", "soc-sante", "soc-apres", "soc-niveaux", "soc-voter", "soc-justice", "soc-stereotypes", "soc-cultures", "soc-egalite", "soc-informer", "soc-engager"];
   const vignette = id => PHOTOS[id] ? `img/carte/${id}.jpg` : DESSINS.includes(id) ? `img/carte/${id}.svg` : "";
   const fond = (disc, k) => `img/carte/${disc}-${k || "l"}.webp`;
   function creditDe(src) {

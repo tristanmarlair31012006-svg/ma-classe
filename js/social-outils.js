@@ -1,4 +1,4 @@
-/* Sciences sociales : fabrique commune des 12 modules (js/parcours-social-*.js).
+/* Sciences sociales et économiques : fabrique commune (js/parcours-social-*.js et js/parcours-eco-*.js, modules 2 à 6 avec matiere: "eco").
    Un texte s'écrit « français § ukrainien § polonais § espagnol » ; un texte sans § reste tel quel (nombre, sigle).
    Bonne réponse : * devant. rn (kirundi) reste à null : il vient de js/langues/rn.json.
    Dans chaque séquence : R = ressource, A = activité, M = mini-test, S = à garder ; { plus: true } = « Aller plus loin », au choix, ne bloque rien. */
@@ -39,13 +39,13 @@
   const avant = (a, t) => { const y = L(t); return { fr: a[0] + " : " + y.fr, uk: a[1] + ": " + y.uk, pl: a[2] + ": " + y.pl, es: a[3] + ": " + y.es, rn: null }; };
 
   X.MODULE = function (m) {
-    const id = "soc-" + m.id;
+    const d = m.matiere || "social", id = (d === "social" ? "soc-" : d + "-") + m.id;
     P.sequences.push(...m.seqs.map((s, k) => {
       const sid = id + "-" + (k + 1), etapes = [];
       s.etapes.forEach((e, i) => {
         if (e.type === "activite") {
           const aid = sid + "-act" + (e.plus ? "-plus" : "");
-          D.activites.push({ id: aid, discipline: "social", picto: null, motsAppris: [], titre: e.titreAct, objectif: L(s.objectif), etapes: [...e.etapesAct.map((x, i) => e.doc && !x.image && !(e.sans || []).includes(i + 1) ? Object.assign({ doc: e.doc }, x) : x), AUTO()] });
+          D.activites.push({ id: aid, discipline: d, picto: null, motsAppris: [], titre: e.titreAct, objectif: L(s.objectif), etapes: [...e.etapesAct.map((x, i) => e.doc && !x.image && !(e.sans || []).includes(i + 1) ? Object.assign({ doc: e.doc }, x) : x), AUTO()] });
           etapes.push(Object.assign({ type: "activite", activite: aid }, e.plus ? { plus: true } : {}));
         } else if (e.type === "minitest") {
           P.tests.push({ id: "test-" + sid, titre: avant(["Mini-test", "Міні-тест", "Mini-test", "Mini-prueba"], s.titre), questions: e.questions });
@@ -56,7 +56,7 @@
     }));
     P.tests.push({ id: "bilan-" + id, titre: avant(["Test de fin", "Підсумковий тест", "Test końcowy", "Prueba final"], m.titre), questions: m.bilan });
     const t = L(m.titre), num = x => m.n + ". " + x;
-    P.chapitres.push({ id, discipline: "social", verrou: { min: 0.5 }, titre: { fr: num(t.fr), uk: num(t.uk), pl: num(t.pl), es: num(t.es), rn: null }, dejaVu: m.vu.map(L), sequences: m.seqs.map((_, k) => id + "-" + (k + 1)), bilan: "bilan-" + id });
+    P.chapitres.push({ id, discipline: d, verrou: { min: 0.5 }, titre: { fr: num(t.fr), uk: num(t.uk), pl: num(t.pl), es: num(t.es), rn: null }, dejaVu: m.vu.map(L), sequences: m.seqs.map((_, k) => id + "-" + (k + 1)), bilan: "bilan-" + id });
   };
   window.SOCIAL = X;
 })();

@@ -1,6 +1,6 @@
 import sys,json,time,threading,functools,http.server
 from playwright.sync_api import sync_playwright
-ROOT=__import__("os").path.abspath(__import__("os").path.join(__import__("os").path.dirname(__file__),"../..")); lang=sys.argv[1]; genre=sys.argv[2]; W,H=int(sys.argv[3]),int(sys.argv[4]); out=sys.argv[5]
+ROOT=__import__("os").path.abspath(__import__("os").path.join(__import__("os").path.dirname(__file__),"../..")); lang=sys.argv[1]; genre=sys.argv[2]; W,H=int(sys.argv[3]),int(sys.argv[4]); out=sys.argv[5]; MAT=sys.argv[6] if len(sys.argv)>6 and sys.argv[6] in('eco','social') else 'social'
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a): pass
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Hd,directory=ROOT)); port=srv.server_address[1]; threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -22,7 +22,7 @@ with sync_playwright() as p:
           if(/undefined|\\[object|\\bnull\\b/.test(document.querySelector('main').innerText))o.push('undefined visible');return [...new Set(o)]}""")
         for x in r: pb.append(ou+" : "+x)
         if shot: pg.wait_for_timeout(120); pg.screenshot(path=f"{out}/{shot}.png",full_page=True)
-    data=pg.evaluate("()=>({ch:PARCOURS.chapitres.filter(c=>c.discipline==='social'),seq:PARCOURS.sequences,tests:PARCOURS.tests,act:DATA.activites})")
+    data=pg.evaluate("()=>({ch:PARCOURS.chapitres.filter(c=>c.discipline==='"+MAT+"'&&!c.exemple),seq:PARCOURS.sequences,tests:PARCOURS.tests,act:DATA.activites})")
     seq={s["id"]:s for s in data["seq"]}; tst={t["id"]:t for t in data["tests"]}; act={a["id"]:a for a in data["act"]}
     def test(tid,shots,rate=0):
         r=va("test-"+tid); 
@@ -60,8 +60,8 @@ with sync_playwright() as p:
             elif t=="auto": pg.locator('[data-feu="vert"]').click()
             pg.locator("[data-suivant]").click(); pg.wait_for_timeout(20)
         ctrl(aid+" fin")
-    ch=data["ch"]; sh=set(sys.argv[6].split(",")) if len(sys.argv)>6 else set()
-    ctrl("disc",None); va("disc-social"); pg.wait_for_timeout(400); ctrl("carte","carte-debut")
+    ch=data["ch"]; sh=set(sys.argv[-1].split(",")) if len(sys.argv)>6 else set()
+    ctrl("disc",None); va("disc-"+MAT); pg.wait_for_timeout(400); ctrl("carte","carte-debut")
     if va("seq-"+ch[1]["sequences"][0]).startswith("seq-"): pb.append("module 2 ouvert dès le début")
     for m,cx in enumerate(ch):
         shots=cx["id"][4:] in sh or "tout" in sh
@@ -91,7 +91,7 @@ with sync_playwright() as p:
         for sid,i,e in plus:
             if e["type"]=="activite": activite(e["activite"],shots)
             else: va(f"res-{sid}--{i}"); ctrl(f"{sid} plus{i}",f"{sid}-plus{i}" if shots else None); pg.locator("[data-lu]").click()
-    va("disc-social"); pg.wait_for_timeout(2500); ctrl("carte fin","carte-fin")
+    va("disc-"+MAT); pg.wait_for_timeout(2500); ctrl("carte fin","carte-fin")
     print("bilan() octets",pg.evaluate("new Blob([JSON.stringify(LECONS.bilan())]).size"),"localStorage",pg.evaluate("JSON.stringify(localStorage).length"))
     for h in("accueil","lecons","tout","atelier","mots"): va(h); pg.wait_for_timeout(150); ctrl(h,"p-"+h)
     b.close()

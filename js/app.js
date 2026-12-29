@@ -51,6 +51,7 @@
     const l = langue();
     if (l === "fr") return "";
     const t = tr(o);
+    if (t && t === fr(o)) return ""; // « 6 % », un nom propre : inutile de l'écrire deux fois
     if (t) return `<span class="trad" lang="${l}">${opts && opts.gras ? grasVerbes(t) : esc(t)}</span>`;
     return ""; // traduction pas encore relue : on n'affiche rien plutôt qu'un texte incertain
   }
@@ -445,8 +446,8 @@
         <div class="saisie-nombre"><span>=</span><input id="nombre" inputmode="numeric" pattern="[0-9]*" aria-label="Ta réponse" value="${A.choix != null ? esc(A.choix) : ""}"><span>${esc(e.unite)}</span></div></div>`;
     }
     if (e.type === "ecrire") {
-      return `<div class="amorces">${e.amorces.map(a => `<button class="amorce" data-amorce="${esc(a)}">${esc(a)}…</button>`).join("")}</div>
-        <textarea class="ecrit" id="ecrit" aria-label="Ta phrase" placeholder="${esc(e.placeholder || "Avec 9 €, j'achète…")}"></textarea>
+      return `<div class="amorces">${e.amorces.map(a => `<button class="amorce" data-amorce="${esc(a)}">${esc(a.replace(/[,.]$/, ""))}…</button>`).join("")}</div>
+        <textarea class="ecrit" id="ecrit" aria-label="Ta phrase" placeholder="${esc((e.placeholder || "Avec 9 €, j'achète…").replace(/[,.]…$/, "…"))}"></textarea>
         <p class="petit" style="margin-top:8px">${texte(e.astuce)}</p>`;
     }
     if (e.type === "auto") {

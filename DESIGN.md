@@ -192,3 +192,10 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - Réponses de plus de 48 caractères : `.options.longues`, deux colonnes au plus.
 - Boutons de lecture côte à côte à l'horizontale (`.sons`).
 - Un document n'est proposé que s'il sert à l'étape (`sans: [2, 3]` dans la fabrique).
+
+## Sciences économiques, modules 2 à 6
+
+- Même fabrique que les sciences sociales (`js/social-outils.js`, `MODULE({ matiere: "eco", … })`).
+- Documents : `img/eco/m2-…` à `m6-…`, dessinés par `outils-dessin/eco.py` ; outils communs dans `outils-dessin/outils_docs.py` (à ne pas confondre avec `base.py`, les fonds de carte).
+- Les chiffres réels portent leur année et leur source ; les exemples inventés le disent sous le document.
+- La colonne des réponses reste en vue quand on fait défiler un grand document.

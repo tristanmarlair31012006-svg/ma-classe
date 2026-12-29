@@ -214,7 +214,7 @@ main[data-chap] .bandeau { background: var(--espace); }
 .doc-activite summary { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 40px; font-weight: 700; cursor: pointer; }
 .doc-activite .doc { margin-top: var(--s-3); }
 /* Documents de sciences sociales : du texte à lire (24 unités au minimum pour 900 de large). Largeur fixe, jamais réduits par la hauteur : le texte reste à 16 px ou plus. */
-.doc-cadre img[src^="img/social/"] { max-width: 720px; max-height: none !important; margin: 0 auto; }
+.doc-cadre img[src^="img/social/"], .doc-cadre img[src^="img/eco/m"] { max-width: 720px; max-height: none !important; margin: 0 auto; }
 .doc-cadre img[src^="img/social/post-"] { max-width: 480px; }
 
 /* Lire et répondre sans défiler. À l'horizontale : document à gauche, réponses à droite. À la verticale : l'un sous l'autre. */
@@ -226,6 +226,7 @@ main[data-chap] .bandeau { background: var(--espace); }
   .avec-doc { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
   .cote-doc .doc-cadre img { max-height: 56vh; }
   .cote-rep .options { grid-template-columns: 1fr; }
+  .cote-rep { position: sticky; top: var(--s-3); } /* la réponse reste en vue quand on fait défiler un grand document */
 }
 /* Remettre dans l'ordre : les étiquettes à toucher restent en vue. */
 .ordre > .stock { order: -1; }

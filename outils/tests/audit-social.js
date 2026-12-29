@@ -15,7 +15,7 @@ function lang(o,ou){ if(!o||typeof o!=="object")return; if("fr"in o&&"uk"in o){f
   const N=t=>(t.replace(/(\d)[ \u00a0.](?=\d{3}\b)/g,"$1").replace(/,/g,".").match(/\d+(\.\d+)?/g)||[]).sort().join(" "); const n=N(o.fr);for(const l of["uk","pl","es"])if(N(o[l])!==n)W.push(ou+" nombres "+l+" ["+n+"] / ["+N(o[l])+"] "+o.fr.slice(0,70));
   return;} for(const k in o)lang(o[k],ou)}
 let tot=0,longue=0,nq=0,pos=[0,0,0];const parM={};
-for(const c of P.chapitres.filter(c=>c.discipline==="social")){
+for(const c of P.chapitres.filter(c=>c.discipline===(process.argv[2]||"social"))){
   lang(c,c.id); const crits=new Set,vus=new Set,bv=new Set; let q0=0,l0=0,c0=0;
   const teste=(t,b)=>{t.questions.forEach((q,i)=>{const ou=t.id+" q"+(i+1);nq++;q0++;lang(q,ou);const ok=q.options.filter(o=>o.correct);if(ok.length!==1)E.push(ou+" bonnes="+ok.length);if(!crits.has(q.critere))E.push(ou+" critère "+q.critere);(b?bv:vus).add(q.critere);
     if(new Set(q.options.map(o=>FR(o.label))).size!==q.options.length)E.push(ou+" options doubles");

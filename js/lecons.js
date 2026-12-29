@@ -451,7 +451,7 @@
       <figcaption><p><b class="doc-num">${esc(fr(T_DOC))}${esc(String(d.n))}</b> : ${texte(d.legende)}</p>${d.credit ? `<p class="doc-credit">${esc(d.credit)}</p>` : ""}</figcaption>
     </figure>`;
     return `<figure class="doc">
-      <div class="doc-cadre"><img src="${esc(d.src)}" alt="${esc(d.alt ? fr(d.alt) : fr(d.legende))}" loading="lazy"></div>
+      <div class="doc-cadre"><img src="${esc(d.src)}" alt="${esc(d.alt ? fr(d.alt) : fr(d.legende))}"></div>
       <figcaption><div class="paragraphe"><p><b class="doc-num">${esc(fr(T_DOC))}${esc(String(d.n))}</b> : ${texte(d.legende)}</p><div class="sons">${boutonsSon(d.legende)}</div></div>
         ${d.credit ? `<p class="doc-credit">${esc(d.credit)}</p>` : ""}</figcaption>
     </figure>`;
@@ -566,6 +566,8 @@
       if (Q.valide) { if (o.correct) etat = "juste"; else if (Q.choix === k) etat = "faux"; }
       return `<button class="option ${etat}" data-qopt="${k}" aria-pressed="${Q.choix === k}" ${Q.valide ? "disabled" : ""}><span class="symb">${lettres[pos]}</span><span>${lab(o.label)}</span></button>`;
     }).join("");
+    // Réponses longues : moins de colonnes, pour garder des lignes lisibles.
+    const longues = q.options.some(o => labTxt(o.label).length > 48);
     const juste = Q.valide && Q.bonnes[Q.n];
     const bonneRep = q.options.find(o => o.correct);
     const origine = Q.mode === "echauffement" ? chapitreDeTest(it.t.id) : null;
@@ -573,14 +575,15 @@
       <div class="consigne" ${origine ? `style="--espace:var(--marque)"` : ""}>
         <span class="num">${Q.n + 1}</span>
         <div class="corps">${origine ? `<p class="petit">${esc(fr(origine.titre))}</p>` : ""}<p class="consigne-texte">${texte(q.consigne, { gras: true })}</p></div>
-        <div style="display:flex;flex-direction:column;gap:8px">${boutonsSon(q.consigne)}</div>
+        <div class="sons">${boutonsSon(q.consigne)}</div>
       </div>
-      ${q.doc ? figureDoc(q.doc) : ""}
+      ${q.doc ? `<div class="avec-doc"><div class="cote-doc">${figureDoc(q.doc)}</div><div class="cote-rep">` : ""}
       ${q.visuel ? `<div class="carte-plate visuel-test"><div class="visuel">${q.visuel.map((v, i) => (i ? '<span class="plus">+</span>' : "") + A.argent(v)).join("")}</div></div>` : ""}
-      <div class="zone"><div class="options">${opts}</div></div>
+      <div class="zone"><div class="options ${longues ? "longues" : ""}">${opts}</div></div>
       ${Q.valide ? `<div class="retour-msg ${juste ? "ok" : "ko"}" role="status">${ic(juste ? "ok" : "x")}<p>
           <span class="etat">${juste ? esc(fr(T.bonne)) : `${esc(fr(T.laBonne))} ${labTxt(bonneRep.label)}.`}</span>
           ${q.explication ? texte(q.explication) : ""}</p></div>` : ""}
+      ${q.doc ? "</div></div>" : ""}
       <div class="actions"><div class="droite">
         ${Q.valide
           ? `<button class="btn btn-principal" data-qsuivant>${esc(fr(Q.n + 1 >= Q.items.length ? T.resultatVoir : A.D.ui.suivant))} ${ic("droite")}</button>`

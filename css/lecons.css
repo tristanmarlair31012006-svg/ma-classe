@@ -216,3 +216,33 @@ main[data-chap] .bandeau { background: var(--espace); }
 /* Documents de sciences sociales : du texte à lire (24 unités au minimum pour 900 de large). Largeur fixe, jamais réduits par la hauteur : le texte reste à 16 px ou plus. */
 .doc-cadre img[src^="img/social/"] { max-width: 720px; max-height: none !important; margin: 0 auto; }
 .doc-cadre img[src^="img/social/post-"] { max-width: 480px; }
+
+/* Lire et répondre sans défiler. À l'horizontale : document à gauche, réponses à droite. À la verticale : l'un sous l'autre. */
+.avec-doc { display: grid; gap: var(--s-3); margin-top: var(--s-4); min-width: 0; }
+.avec-doc > * { min-width: 0; }
+.avec-doc .bloc:first-child, .cote-rep > :first-child { margin-top: 0; }
+.cote-doc .doc-cadre img { max-height: 42vh; }
+@media (min-width: 1000px) {
+  .avec-doc { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+  .cote-doc .doc-cadre img { max-height: 56vh; }
+  .cote-rep .options { grid-template-columns: 1fr; }
+}
+/* Remettre dans l'ordre : les étiquettes à toucher restent en vue. */
+.ordre > .stock { order: -1; }
+@media (min-width: 1000px) {
+  .ordre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-4); align-items: start; }
+  .ordre > * { grid-column: 1; }
+  .ordre > .stock { grid-column: 2; grid-row: 1 / span 5; order: 0; align-content: flex-start; gap: var(--s-2); padding: var(--s-2); }
+  .ordre > .stock .argent.jeton { max-width: calc(50% - var(--s-1)); }
+  .cote-rep .ordre { grid-template-columns: minmax(0, 1fr); }
+  .cote-rep .ordre > .stock { grid-column: 1; grid-row: auto; order: -1; }
+}
+
+/* Boutons de lecture : l'un sous l'autre à la verticale, côte à côte à l'horizontale (la consigne prend moins de hauteur). */
+.sons { display: flex; flex-direction: column; gap: var(--s-2); }
+@media (min-width: 1000px) { .sons { flex-direction: row; } }
+/* Réponses longues : deux colonnes au plus. */
+.options.longues { grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
+/* Case vide de « RANGE » : le musée (musee.css) utilise le même nom de classe pour ses cadres ; on garde ici une simple ligne. */
+.liste-ordre .place-vide { display: flex; justify-items: initial; text-align: left; width: auto; height: auto; min-height: 44px; padding: 0; border: 0; background: none; }
+.table-idees a { color: inherit; font-weight: 700; }

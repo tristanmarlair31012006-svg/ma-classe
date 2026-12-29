@@ -151,6 +151,20 @@ doc("manif",300,"Manifestation à Bruxelles, 23 novembre 2026",o)
 o=barres(84,[("en bus",18,VIO,"18"),("à pied",10,VIO,"10"),("en voiture",9,VIO,"9"),("à vélo",3,VIO,"3")],18,190,560,50,68)
 doc("enquete",400,"Comment viens-tu à l'école ? (nombre d'élèves)",o+note(378,"40 élèves interrogés. Enquête inventée pour la classe."))
 
+# 22. annonce (inventée)
+o=R(0,0,900,470,"#fdf8ee",rx=0)+R(20,20,360,430,"#dcebf4","#2f6b8f",14,3)
+o+='<path d="M60 400V170L200 80L340 170V400z" fill="#e8b48a" stroke="#7a4a2c" stroke-width="5"/><path d="M42 178L200 72L358 178" stroke="#7a4a2c" stroke-width="12" fill="none"/>'
+o+="".join(f'<rect x="{x}" y="{y}" width="62" height="62" fill="#fff" stroke="#7a4a2c" stroke-width="4"/><path d="M{x+31} {y}v62M{x} {y+31}h62" stroke="#7a4a2c" stroke-width="3"/>' for x,y in ((92,196),(246,196),(92,300)))+'<rect x="246" y="296" width="62" height="104" fill="#7a4a2c"/><circle cx="296" cy="352" r="4" fill="#fbecd2"/>'
+o+=R(410,20,470,64,VIO,rx=10)+T(645,63,"À LOUER",36,700,"middle","#fff")+T(410,126,"Appartement, 2 chambres, 1er étage",27,700)+T(410,162,"Huy, près de la gare",26)
+for i,(a,b) in enumerate([("Loyer","650 € par mois"),("Charges (chauffage)","90 € par mois"),("Garantie locative","2 mois de loyer"),("Durée du bail","3 ans"),("Libre","le 1er mars")]):
+    y=184+i*46; o+=R(410,y,470,44,"#fff" if i%2 else CLAIR,rx=4)+T(424,y+31,a,25)+T(866,y+31,b,25,700,"end")
+o+=T(410,448,"Visite sur rendez-vous.",25)
+doc("annonce",470,"",o)
+
+# 23. tri des déchets à Huy
+o,y=table(70,[270,370,220],[["Où ?","On y met…","Collecte"],["Conteneur noir\n(avec une puce)","ce qui ne se trie pas :\nlanges, objets cassés","chaque semaine"],["Conteneur vert","épluchures, restes de repas,\npapier ou carton gras","chaque semaine"],["Sac bleu (PMC)","bouteilles et emballages\nen plastique, canettes, briques","1 semaine sur 2"],["Papiers-cartons","propres, secs et aplatis","1 semaine sur 2"],["Bulle à verre","bouteilles et bocaux vides,\nsans couvercle","on y va soi-même"]],62,25)
+doc("tri",y+88,"Trier ses déchets à Huy (2026)",o+note(y+36,"Au centre-ville, la collecte a lieu le jeudi. Ailleurs, le jour change.")+note(y+68,"Les vieux meubles et les vieux appareils : au recyparc."))
+
 # --- 12 vignettes de la carte des niveaux
 def tetes(x,y,r,c,b): return f'<path d="M{x-r*1.7} {y+r*3.6}q0-{r*2.3} {r*1.7}-{r*2.3}t{r*1.7} {r*2.3}z" fill="{b}"/><circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>'
 PEAU=["#e9b48e","#8d5a3b","#c98b62","#f2c9a5"]

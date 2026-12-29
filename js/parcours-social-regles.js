@@ -47,7 +47,7 @@
               ["*il ne respecte pas la loi § він порушує закон § jest niezgodny z prawem § no respeta la ley", "il est valable, car il est écrit § він чинний, бо записаний § jest ważny, bo jest zapisany § es válido porque está escrito", "il est valable dans ce club seulement § він чинний лише в цьому клубі § jest ważny tylko w tym klubie § solo es válido en este club"],
               "Oui : un règlement ne peut pas aller contre la loi. § Так: правила не можуть суперечити закону. § Tak: regulamin nie może być sprzeczny z prawem. § Sí: un reglamento no puede ir contra la ley.",
               "Qu'est-ce qui est plus fort, la loi ou le règlement ? § Що має більшу силу: закон чи правила? § Co jest ważniejsze: prawo czy regulamin? § ¿Qué tiene más fuerza, la ley o el reglamento?")
-          ], { doc: REGL }),
+          ], { doc: REGL, sans: [1, 3] }),
           M([
             Q("sr-distinguer", "CHOISIS : quelle phrase est une norme sociale ? § ВИБЕРИ: яке речення — соціальна норма? § WYBIERZ: które zdanie to norma społeczna? § ELIGE: ¿qué frase es una norma social?",
               ["*En Belgique, on évite d'arriver en retard à un rendez-vous. § У Бельгії намагаються не запізнюватися на зустріч. § W Belgii unika się spóźniania na spotkania. § En Bélgica se evita llegar tarde a una cita.", "En Belgique, on doit s'arrêter au feu rouge. § У Бельгії треба зупинятися на червоне світло. § W Belgii trzeba zatrzymać się na czerwonym świetle. § En Bélgica hay que parar en el semáforo en rojo.", "Dans ce musée, on laisse son sac à l'entrée. § У цьому музеї сумку залишають біля входу. § W tym muzeum zostawia się torbę przy wejściu. § En este museo se deja la bolsa en la entrada."],
@@ -85,7 +85,7 @@
               "Art. 10 : égalité. Art. 22bis : s'exprimer. Art. 24 : enseignement. § Ст. 10: рівність. Ст. 22bis: висловлюватися. Ст. 24: освіта. § Art. 10: równość. Art. 22bis: wypowiadanie się. Art. 24: nauka. § Art. 10: igualdad. Art. 22 bis: expresarse. Art. 24: enseñanza."),
             ecrire("ÉCRIS deux règles pour une charte de classe : un droit et le devoir qui va avec. § НАПИШИ два правила для класної хартії: право і пов'язаний з ним обов'язок. § NAPISZ dwie zasady do karty klasy: prawo i związany z nim obowiązek. § ESCRIBE dos reglas para una carta de clase: un derecho y el deber que lo acompaña.",
               ["Chacun a le droit de", "Donc chacun doit"], "Exemple : chacun a le droit de parler, donc chacun doit écouter. § Приклад: кожен має право говорити, тому кожен мусить слухати. § Przykład: każdy ma prawo mówić, więc każdy musi słuchać. § Ejemplo: todos tienen derecho a hablar, así que todos deben escuchar.")
-          ], { doc: CONST }),
+          ], { doc: CONST, sans: [1, 3] }),
           M([
             Q("sr-devoirs", "CHOISIS : quelle phrase dit un DEVOIR ? § ВИБЕРИ: яке речення говорить про ОБОВ'ЯЗОК? § WYBIERZ: które zdanie mówi o OBOWIĄZKU? § ELIGE: ¿qué frase expresa un DEBER?",
               ["Chaque enfant peut dire son avis au juge. § Кожна дитина може сказати судді свою думку. § Każde dziecko może powiedzieć sędziemu swoje zdanie. § Cada niño puede dar su opinión al juez.", "*Chaque jeune suit l'école jusqu'à 18 ans. § Кожен підліток навчається до 18 років. § Każdy młody człowiek uczy się do 18 roku życia. § Cada joven sigue la escuela hasta los 18 años.", "Chaque élève reçoit de l'aide pour apprendre. § Кожен учень отримує допомогу в навчанні. § Każdy uczeń dostaje pomoc w nauce. § Cada alumno recibe ayuda para aprender."],

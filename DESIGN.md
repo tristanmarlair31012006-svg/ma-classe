@@ -184,3 +184,11 @@ Dégradés violet-bleu, verre dépoli, sections toutes centrées, trois cartes i
 - **Jamais** de question à l'élève sur ses papiers, son statut, sa santé, sa famille, son parcours ou sa religion. Personnages inventés. Pas de cas qui vise un pays d'origine.
 - **Documents** : `img/social/*.svg` et vignettes `img/carte/soc-*.svg`, produits par `outils-dessin/social.py`. Marques et publications inventées. Texte de 24 unités au minimum pour 900 de large ; ces documents ne sont pas réduits par la hauteur de l'écran.
 - **À revoir chaque année** : tarifs INAMI, sièges et gouvernement, chiffres Unia, Statbel et écart salarial, job étudiant, âges. La date de vérification est en haut de chaque fichier.
+- **Module 2** : 4 séquences (le logement en plus : annonce, bail, tri des déchets à Huy, voisins). Les jours de collecte viennent du calendrier de la ville : à revérifier chaque année.
+
+### Lire et répondre sans défiler (toutes les matières)
+- iPad à l'horizontale : document à gauche, réponses à droite (`.avec-doc`, choix, calculs et tests). À la verticale : l'un sous l'autre.
+- « RANGE » : les étiquettes à toucher sont à côté de la liste (horizontal) ou au-dessus (vertical).
+- Réponses de plus de 48 caractères : `.options.longues`, deux colonnes au plus.
+- Boutons de lecture côte à côte à l'horizontale (`.sons`).
+- Un document n'est proposé que s'il sert à l'étape (`sans: [2, 3]` dans la fabrique).

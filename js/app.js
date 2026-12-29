@@ -45,7 +45,7 @@
   }
   // Mise en forme du verbe en MAJUSCULES : on met en gras les mots tout en capitales.
   // Les sigles ne sont pas des verbes (et un parti ne doit pas ressortir plus qu'un autre).
-  const SIGLES = new Set("PTB PVDA CESS CPAS CPMS DASPA DMG BIM SNCB TEC ASBL CEFA IFAPME INAMI RTBF CSC FGTB CGSLB FEB UCM SMS LOLA".split(" "));
+  const SIGLES = new Set("PTB PVDA CESS CPAS CPMS DASPA DMG BIM SNCB TEC ASBL CEFA IFAPME INAMI RTBF PMC SAJ AMO CSC FGTB CGSLB FEB UCM SMS LOLA".split(" "));
   const grasVerbes = s => esc(s).replace(/(^|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])([A-ZÀ-ÖØ-ÞА-ЯІЇЄҐĄĆĘŁŃÓŚŹŻÑ]{3,})(?=$|[^A-Za-zÀ-ÿА-яІіЇїЄєҐґĄąĆćĘęŁłŃńŚśŹźŻżÑñ])/g, (m, a, b) => SIGLES.has(b) ? m : `${a}<b>${b}</b>`);
   function ligneTrad(o, opts) {
     const l = langue();
@@ -365,13 +365,11 @@
         <div class="corps"><p class="consigne-texte">${texte(e.consigne, { gras: true })}</p>
           ${e.facultatif ? `<p class="petit facultatif">Tu peux aussi passer cette question.</p>` : ""}
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px">${boutonsSon(e.consigne)}</div>
+        <div class="sons">${boutonsSon(e.consigne)}</div>
       </div>
-      ${e.image ? `<div class="doc-cadre bloc"><img src="${esc(e.image)}" alt="">${e.legendeImage ? `<p class="petit legende-image">${texte(e.legendeImage)}</p>` : ""}</div>` : ""}
-      ${e.doc && window.LECONS ? `<details class="doc-activite bloc" ${e.type === "choix" ? "open" : ""}><summary>${ic("book")} ${esc(fr(D.ui.voirDoc))}${ligneTrad(D.ui.voirDoc)}</summary>${window.LECONS.figureDoc(e.doc)}</details>` : ""}
-      ${e.lien ? `<a class="lien-recherche bloc" href="${esc(e.lien.url)}" target="_blank" rel="noopener noreferrer">${ic("loupe")}<span><strong>${esc(fr(e.lien.label))}</strong><br><span class="petit">${esc(e.lien.site)}</span></span></a>` : ""}
+      ${docEtape(e, `${e.lien ? `<a class="lien-recherche bloc" href="${esc(e.lien.url)}" target="_blank" rel="noopener noreferrer">${ic("loupe")}<span><strong>${esc(fr(e.lien.label))}</strong><br><span class="petit">${esc(e.lien.site)}</span></span></a>` : ""}
       <div class="zone">${zoneEtape(e)}</div>
-      ${retourEtape(e)}
+      ${retourEtape(e)}`)}
       ${A.aides ? `<div class="aides">${e.aides.slice(0, A.aides).map((a, i) => `<div class="aide">${ic("ampoule")}<div><span class="n">${esc(fr(D.ui.coupDePouce))} ${i + 1}</span><p>${texte(a)}</p></div></div>`).join("")}</div>` : ""}
       <div class="actions">
         ${e.aides ? `<button class="btn btn-secondaire" data-aide ${A.aides >= e.aides.length ? "disabled" : ""}>${ic("ampoule")} ${esc(fr(D.ui.coupDePouce))} ${Math.min(A.aides + 1, e.aides.length)}/${e.aides.length}</button>` : ""}
@@ -381,11 +379,22 @@
     if (e.type === "ecrire") { const ta = $("#ecrit"); if (ta) ta.value = S.reponses[act.id + "-ecrit"] || ""; }
   }
 
+  /* Document + réponses. Choix, calcul et « RANGE » avec une image : côte à côte sur l'iPad à l'horizontale, pour lire et répondre sans défiler (.avec-doc).
+     Autres étapes : le document se déplie au-dessus. */
+  function docEtape(e, reste) {
+    const cote = ((e.type === "choix" || e.type === "nombre") && (e.image || e.doc)) || (e.type === "ordre" && e.image);
+    const image = e.image ? `<div class="doc-cadre bloc"><img src="${esc(e.image)}" alt="">${e.legendeImage ? `<p class="petit legende-image">${texte(e.legendeImage)}</p>` : ""}</div>` : "";
+    const fig = e.doc && window.LECONS ? window.LECONS.figureDoc(e.doc) : "";
+    if (cote) return `<div class="avec-doc"><div class="cote-doc">${image}${fig}</div><div class="cote-rep">${reste}</div></div>`;
+    return image + (fig ? `<details class="doc-activite bloc"><summary>${ic("book")} ${esc(fr(D.ui.voirDoc))}${ligneTrad(D.ui.voirDoc)}</summary>${fig}</details>` : "") + reste;
+  }
+
   function zoneEtape(e) {
     if (e.type === "choix" || e.type === "partage") {
       // Choix : ordre au hasard, pour que la position ne donne pas la réponse.
       const opts = e.type === "choix" ? auHasard(A.ordres, "choix", e.options) : e.options;
-      return `<div class="options">${opts.map(o => {
+      const longues = opts.some(o => fr(typeof o.label === "string" ? { fr: o.label } : o.label).length > 48);
+      return `<div class="options ${longues ? "longues" : ""}">${opts.map(o => {
         let etat = "";
         if (A.resultat && e.type === "choix" && A.choix === o.id) etat = o.correct ? "juste" : "faux";
         return `<button class="option ${etat}" data-option="${o.id}" aria-pressed="${A.choix === o.id}">${o.symbole ? `<span class="symb">${esc(o.symbole)}</span>` : ""}<span>${typeof o.label === "string" ? esc(o.label) : texte(o.label)}${o.pays ? `<small>${esc(o.pays)}</small>` : ""}</span></button>`;
@@ -483,7 +492,7 @@
     let juste = false;
     if (e.type === "choix") juste = !!(e.options.find(o => o.id === A.choix) || {}).correct;
     if (e.type === "classer") juste = e.elements.every(x => A.place[x.id] === x.bac);
-    if (e.type === "nombre") juste = parseInt(A.choix, 10) === e.reponse;
+    if (e.type === "nombre") juste = parseInt(String(A.choix).replace(/[\s.\u202f]/g, ""), 10) === e.reponse;
     if (e.type === "ordre") juste = e.elements.every((x, i) => A.ordre[i] === x.id);
     if (e.type === "carte") juste = A.choix === e.bonne;
     A.resultat = juste ? "ok" : "ko";

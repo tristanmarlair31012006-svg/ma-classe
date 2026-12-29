@@ -166,7 +166,7 @@ a.tuile:active { transform: translateY(2px); }
 .consigne .facultatif { margin-top: var(--s-2); }
 
 .zone { margin-top: var(--s-4); }
-.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--s-3); }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--s-3); }
 .option {
   display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); min-height: 80px;
   border-radius: var(--r-md); border: var(--trait-fort); background: var(--papier); box-shadow: var(--ombre); text-align: left; font: 700 20px/26px var(--font-fr);

@@ -24,7 +24,7 @@
     doc: (n, src, legende, credit) => ({ n, src, legende: L(legende), credit: credit || "Réalisé par T.Marlair." }),
     extrait: (n, textes, legende, credit) => ({ n, texte: textes.map(L), legende: L(legende), credit }),
     R: (titre, textes, o) => { o = o || {}; return Object.assign({ type: "ressource", titre: L(titre), contenu: { docs: o.docs, textes: textes.map(L), liste: (o.liste || []).map(L), liens: (o.liens || []).map(lien) } }, o.plus ? { plus: true } : {}); },
-    // o.doc : document gardé sous les yeux pendant toute l'activité (replié sous la consigne)
+    // o.doc : document gardé sous les yeux pendant toute l'activité (à côté ou replié) ; o.sans : [numéros des étapes où il ne sert pas]
     A: (titre, etapes, o) => Object.assign({ type: "activite", titreAct: L(titre), etapesAct: etapes }, o || {}),
     M: questions => ({ type: "minitest", questions }),
     S: (liste, liens) => ({ type: "synthese", titre: L(F.retiens), contenu: { liste: liste.map(L), liens: (liens || []).map(lien) } }),
@@ -45,7 +45,7 @@
       s.etapes.forEach((e, i) => {
         if (e.type === "activite") {
           const aid = sid + "-act" + (e.plus ? "-plus" : "");
-          D.activites.push({ id: aid, discipline: "social", picto: null, motsAppris: [], titre: e.titreAct, objectif: L(s.objectif), etapes: [...e.etapesAct.map(x => e.doc && !x.image ? Object.assign({ doc: e.doc }, x) : x), AUTO()] });
+          D.activites.push({ id: aid, discipline: "social", picto: null, motsAppris: [], titre: e.titreAct, objectif: L(s.objectif), etapes: [...e.etapesAct.map((x, i) => e.doc && !x.image && !(e.sans || []).includes(i + 1) ? Object.assign({ doc: e.doc }, x) : x), AUTO()] });
           etapes.push(Object.assign({ type: "activite", activite: aid }, e.plus ? { plus: true } : {}));
         } else if (e.type === "minitest") {
           P.tests.push({ id: "test-" + sid, titre: avant(["Mini-test", "Міні-тест", "Mini-test", "Mini-prueba"], s.titre), questions: e.questions });

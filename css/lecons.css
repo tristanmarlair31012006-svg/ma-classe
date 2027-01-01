@@ -247,3 +247,18 @@ main[data-chap] .bandeau { background: var(--espace); }
 /* Case vide de « RANGE » : le musée (musee.css) utilise le même nom de classe pour ses cadres ; on garde ici une simple ligne. */
 .liste-ordre .place-vide { display: flex; justify-items: initial; text-align: left; width: auto; height: auto; min-height: 44px; padding: 0; border: 0; background: none; }
 .table-idees a { color: inherit; font-weight: 700; }
+/* Téléphone : la photo du module passe au-dessus du texte */
+@media (max-width: 620px) { .fiche { grid-template-columns: minmax(0, 1fr); } .fiche-image img { aspect-ratio: 16 / 9; } .fiche-image img[src$=".svg"] { aspect-ratio: 16 / 9; } }
+/* Téléphone : bandeau, consigne et barre du bas passent à la ligne au lieu de déborder */
+@media (max-width: 620px) {
+  .bandeau { flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
+  .bandeau > div:not(.etapes) { min-width: 0; flex: 1 1 calc(100% - 80px); }
+  .bandeau .retour { flex: none; }
+  .consigne { flex-wrap: wrap; gap: var(--s-3); }
+  .consigne .corps { flex: 1 1 100%; order: 2; min-width: 0; }
+  .consigne .sons { flex-direction: row; margin-left: auto; }
+  .bacs { grid-template-columns: minmax(0, 1fr); }
+  .bac { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  main .actions { position: static; flex-wrap: wrap; }
+  main .option, main .jeton { min-width: 0; overflow-wrap: anywhere; }
+}
